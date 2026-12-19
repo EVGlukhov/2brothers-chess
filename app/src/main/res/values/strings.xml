@@ -29,4 +29,5 @@
     <string name="accept">Accept</string>
     <string name="decline">Decline</string>
     <string name="no_games_found_try_searching_again">No games found? Try searching again.</string>
+    <string name="connecting_to_player">Connecting to player over Bluetooth…</string>
 </resources>

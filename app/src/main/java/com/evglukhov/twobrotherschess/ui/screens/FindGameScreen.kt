@@ -12,6 +12,11 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -27,6 +32,8 @@ import com.evglukhov.twobrotherschess.ui.components.ChessSecondaryButton
 import com.evglukhov.twobrotherschess.ui.components.ChessStatusChip
 import com.evglukhov.twobrotherschess.ui.theme.ChessStatusActive
 import com.evglukhov.twobrotherschess.ui.theme.TwoBrothersChessTheme
+import kotlinx.coroutines.delay
+import kotlin.time.Duration.Companion.seconds
 
 
 @Composable
@@ -34,6 +41,19 @@ fun FindGameScreen(
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    var showInvitation by remember { mutableStateOf(true) }
+    var isConnecting by remember { mutableStateOf(false) }
+    var isSearching by remember { mutableStateOf(false) }
+    var noGamesFound by remember { mutableStateOf(false) }
+
+    LaunchedEffect(isSearching) {
+        if (isSearching) {
+            delay(2.seconds)
+            isSearching = false
+            noGamesFound = true
+        }
+    }
+
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -52,26 +72,50 @@ fun FindGameScreen(
 
         ChessScreenTitle(stringResource(R.string.find_nearby_game))
 
-        ChessPrimaryButton(onClick = {}, modifier = Modifier.fillMaxWidth()) {
+        ChessPrimaryButton(onClick = {
+            noGamesFound = false
+            isSearching = true
+        }, modifier = Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.search_for_nearby_games))
         }
 
-        ChessCard(modifier = Modifier.fillMaxWidth()) {
-            ChessCardTitle(stringResource(R.string.scanning_nearby))
-            ChessBodyText(stringResource(R.string.keep_bluetooth_on_and_stay_nearby))
+        if (isSearching) {
+            ChessCard(modifier = Modifier.fillMaxWidth()) {
+                ChessCardTitle(stringResource(R.string.scanning_nearby))
+                ChessBodyText(stringResource(R.string.keep_bluetooth_on_and_stay_nearby))
+            }
         }
 
-        ChessCard(modifier = Modifier.fillMaxWidth()) {
-            ChessCardTitle(stringResource(R.string.incoming_invitation))
-            ChessBodyText(stringResource(R.string.player_wants_to_play))
-            ChessBodyText(stringResource(R.string.accept_to_connect_over_bluetooth))
-
-            ChessPrimaryButton(onClick = {}, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.accept))
+        if (noGamesFound) {
+            ChessCard(modifier = Modifier.fillMaxWidth()) {
+                ChessBodyText(stringResource(R.string.no_games_found_try_searching_again))
             }
+        }
 
-            ChessSecondaryButton(onClick = {}, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.decline))
+        if (showInvitation) {
+            ChessCard(modifier = Modifier.fillMaxWidth()) {
+                ChessCardTitle(stringResource(R.string.incoming_invitation))
+                ChessBodyText(stringResource(R.string.player_wants_to_play))
+                ChessBodyText(stringResource(R.string.accept_to_connect_over_bluetooth))
+
+                ChessPrimaryButton(onClick = {
+                    showInvitation = false
+                    isConnecting = true
+                }, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.accept))
+                }
+
+                ChessSecondaryButton(onClick = {
+                    showInvitation = false
+                }, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.decline))
+                }
+            }
+        }
+
+        if (isConnecting) {
+            ChessCard(modifier = Modifier.fillMaxWidth()) {
+                ChessCardTitle(stringResource(R.string.connecting_to_player))
             }
         }
     }
