@@ -1,4 +1,4 @@
-  package com.evglukhov.twobrotherschess.ui.screens
+package com.evglukhov.twobrotherschess.ui.screens
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -11,6 +11,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -27,6 +31,7 @@ import com.evglukhov.twobrotherschess.ui.theme.TwoBrothersChessTheme
 
 @Composable
 fun BluetoothLobbyScreen(modifier: Modifier = Modifier) {
+    var isHosting by remember { mutableStateOf(false) }
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -44,17 +49,37 @@ fun BluetoothLobbyScreen(modifier: Modifier = Modifier) {
         ChessBodyText {
             Text(stringResource(R.string.bluetooth_nearby_explanation))
         }
-        ChessCard(modifier = Modifier.fillMaxWidth()) {
-            Text(
-                text = stringResource(R.string.device_visible),
-                style = MaterialTheme.typography.titleMedium
-            )
-            ChessBodyText {
-                Text(stringResource(R.string.nearby_players_can_find_game))
+
+        if (!isHosting) {
+            ChessCard(modifier = Modifier.fillMaxWidth()) {
+                Text(
+                    text = stringResource(R.string.device_visible),
+                    style = MaterialTheme.typography.titleMedium
+                )
+                ChessBodyText {
+                    Text(stringResource(R.string.nearby_players_can_find_game))
+                }
             }
-        }
-        ChessPrimaryButton(onClick = {}, modifier = Modifier.fillMaxWidth()) {
-            Text(stringResource(R.string.create_game))
+            ChessPrimaryButton(onClick = {
+                isHosting = true
+            }, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.create_game))
+            }
+        } else {
+            ChessCard(modifier = Modifier.fillMaxWidth()) {
+                Text(
+                    text = stringResource(R.string.waiting_for_player),
+                    style = MaterialTheme.typography.titleMedium
+                )
+                ChessBodyText {
+                    Text(stringResource(R.string.keep_screen_open))
+                }
+            }
+            ChessPrimaryButton(onClick = {
+                isHosting = false
+            }, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.cancel))
+            }
         }
     }
 }

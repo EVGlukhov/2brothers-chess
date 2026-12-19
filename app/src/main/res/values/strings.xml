@@ -3,7 +3,7 @@
     <string name="create_game">Create game</string>
     <string name="join_game">Join game</string>
     <string name="home_title">Two Brothers Chess</string>
-    <string name="home_subtitle">Play chess with a friend</string>  
+    <string name="home_subtitle">Play chess with a friend</string>
     <string name="play_button">Play</string>
     <string name="nearby_player">Nearby player</string>
     <string name="game_hosted_nearby">Game hosted nearby</string>
@@ -14,4 +14,7 @@
     <string name="device_visible">Your device is visible</string>
     <string name="nearby_players_can_find_game">Nearby players can find this game.</string>
     <string name="offer_draw">Offer draw</string>
+    <string name="waiting_for_player">Waiting for a player…</string>
+    <string name="keep_screen_open">Keep this screen open to stay discoverable.</string>
+    <string name="cancel">Cancel</string>
 </resources>

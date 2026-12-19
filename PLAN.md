@@ -53,6 +53,14 @@ Keep modules cohesive; do not create a separate Gradle module for every class or
 - Screens should compose these shared components and define only their layout and screen-specific behavior.
 - Start in shared `ui/theme` and `ui/components` packages; extract a separate Gradle module only if the project later justifies it.
 
+### Application state
+
+- Do not introduce a global application store or many scattered screen flags during the initial UI-only work.
+- Keep temporary or purely visual screen state local to that Compose screen while the UI layout is being built.
+- When real Bluetooth behavior is implemented, introduce UI state classes and a `ViewModel` for the connection/ lobby feature.
+- Global application state will be introduced only for data shared across screens or features, such as the active connection and game session.
+- Persistent settings such as language or sound will use Android DataStore; they are not required for the UI-only prototype.
+
 ## Delivery plan
 
 ### 0. Select test devices and Android baseline
