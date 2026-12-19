@@ -32,4 +32,10 @@
     <string name="connecting_to_player">Connecting to player over Bluetooth…</string>
     <string name="bluetooth_permissions_required">Bluetooth permissions are required to search for nearby games.</string>
     <string name="bluetooth_visibility_not_enabled">Bluetooth visibility was not enabled. Allow it to host a nearby game.</string>
+    <string name="nearby_devices">Nearby Bluetooth devices</string>
+    <string name="no_nearby_devices_found">No nearby Bluetooth devices found. Try searching again.</string>
+    <string name="bluetooth_is_off">Bluetooth is off. Turn it on and try again.</string>
+    <string name="bluetooth_not_supported">Bluetooth is not supported on this device.</string>
+    <string name="bluetooth_scan_failed">Bluetooth discovery could not be started. Please try again.</string>
+    <string name="bluetooth_scan_already_running">A Bluetooth scan is already in progress.</string>
 </resources>

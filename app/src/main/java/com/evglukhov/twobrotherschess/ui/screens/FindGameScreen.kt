@@ -16,28 +16,30 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.evglukhov.twobrotherschess.R
+import com.evglukhov.twobrotherschess.data.bluetooth.BluetoothDeviceScanner
+import com.evglukhov.twobrotherschess.data.bluetooth.BluetoothScanStartResult
+import com.evglukhov.twobrotherschess.data.bluetooth.NearbyBluetoothDevice
 import com.evglukhov.twobrotherschess.ui.components.ChessBodyText
 import com.evglukhov.twobrotherschess.ui.components.ChessCard
 import com.evglukhov.twobrotherschess.ui.components.ChessCardTitle
 import com.evglukhov.twobrotherschess.ui.components.ChessPrimaryButton
 import com.evglukhov.twobrotherschess.ui.components.ChessScreenTitle
 import com.evglukhov.twobrotherschess.ui.components.ChessSecondaryButton
-import com.evglukhov.twobrotherschess.ui.components.ChessStatusChip
-import com.evglukhov.twobrotherschess.ui.theme.ChessStatusActive
 import com.evglukhov.twobrotherschess.ui.theme.TwoBrothersChessTheme
-import kotlinx.coroutines.delay
-import kotlin.time.Duration.Companion.seconds
 
 private fun bluetoothPermissionsForSearch(): Array<String> =
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -60,6 +62,15 @@ fun FindGameScreen(
     var noGamesFound by remember { mutableStateOf(false) }
     var permissionDenied by remember { mutableStateOf(false) }
 
+    val context = LocalContext.current
+    val isPreview = LocalInspectionMode.current
+    val scanner =
+        remember(context, isPreview) { if (isPreview) null else BluetoothDeviceScanner(context) }
+    val foundDevices = remember { mutableStateListOf<NearbyBluetoothDevice>() }
+    var scanStartResult by remember {
+        mutableStateOf<BluetoothScanStartResult?>(null)
+    }
+
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
     ) { results ->
@@ -69,18 +80,37 @@ fun FindGameScreen(
         if (allGranted) {
             permissionDenied = false
             noGamesFound = false
-            isSearching = true
+
+            foundDevices.clear()
+
+            val result = scanner?.startDiscovery(
+                onDeviceFound = { device -> foundDevices.add(device) },
+                onDiscoveryFinished = {
+                    isSearching = false
+                    noGamesFound = foundDevices.isEmpty()
+                }
+            ) ?: BluetoothScanStartResult.BLUETOOTH_UNAVAILABLE
+
+            scanStartResult = result
+            isSearching = result == BluetoothScanStartResult.STARTED
         } else {
             permissionDenied = true
         }
     }
 
-    LaunchedEffect(isSearching) {
-        if (isSearching) {
-            delay(2.seconds)
-            isSearching = false
-            noGamesFound = true
+    DisposableEffect(scanner) {
+        onDispose {
+            scanner?.stopDiscovery()
         }
+    }
+
+    val scanErrorString = when (scanStartResult) {
+        null, BluetoothScanStartResult.STARTED -> null
+        BluetoothScanStartResult.BLUETOOTH_UNAVAILABLE -> R.string.bluetooth_not_supported
+        BluetoothScanStartResult.BLUETOOTH_DISABLED -> R.string.bluetooth_is_off
+        BluetoothScanStartResult.PERMISSION_DENIED -> R.string.bluetooth_permissions_required
+        BluetoothScanStartResult.ALREADY_SCANNING -> R.string.bluetooth_scan_already_running
+        BluetoothScanStartResult.START_FAILED -> R.string.bluetooth_scan_failed
     }
 
     Column(
@@ -95,10 +125,6 @@ fun FindGameScreen(
             Text(stringResource(R.string.back))
         }
 
-        ChessStatusChip(indicatorColor = ChessStatusActive) {
-            Text(stringResource(R.string.bluetooth_on))
-        }
-
         ChessScreenTitle(stringResource(R.string.find_nearby_game))
 
         ChessPrimaryButton(onClick = {
@@ -106,6 +132,12 @@ fun FindGameScreen(
             permissionLauncher.launch(bluetoothPermissionsForSearch())
         }, modifier = Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.search_for_nearby_games))
+        }
+
+        if (scanErrorString != null) {
+            ChessCard(modifier = Modifier.fillMaxWidth()) {
+                ChessBodyText(stringResource(scanErrorString))
+            }
         }
 
         if (permissionDenied) {
@@ -118,6 +150,13 @@ fun FindGameScreen(
             ChessCard(modifier = Modifier.fillMaxWidth()) {
                 ChessCardTitle(stringResource(R.string.scanning_nearby))
                 ChessBodyText(stringResource(R.string.keep_bluetooth_on_and_stay_nearby))
+            }
+        }
+
+        if (foundDevices.isNotEmpty()) {
+            ChessCard(modifier = Modifier.fillMaxWidth()) {
+                ChessCardTitle(stringResource(R.string.nearby_devices))
+                foundDevices.forEach { device -> ChessBodyText(device.name ?: device.address) }
             }
         }
 
