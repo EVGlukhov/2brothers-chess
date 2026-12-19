@@ -18,4 +18,15 @@
     <string name="keep_screen_open">Keep this screen open to stay discoverable.</string>
     <string name="cancel">Cancel</string>
     <string name="back">Back</string>
+    <string name="find_game">Find a game</string>
+    <string name="find_nearby_game">Find a nearby game</string>
+    <string name="search_for_nearby_games">Search for nearby games</string>
+    <string name="scanning_nearby">Scanning nearby…</string>
+    <string name="keep_bluetooth_on_and_stay_nearby">Keep Bluetooth on and stay nearby.</string>
+    <string name="incoming_invitation">Incoming invitation</string>
+    <string name="player_wants_to_play">A player wants to play</string>
+    <string name="accept_to_connect_over_bluetooth">Accept to connect over nearby Bluetooth.</string>
+    <string name="accept">Accept</string>
+    <string name="decline">Decline</string>
+    <string name="no_games_found_try_searching_again">No games found? Try searching again.</string>
 </resources>

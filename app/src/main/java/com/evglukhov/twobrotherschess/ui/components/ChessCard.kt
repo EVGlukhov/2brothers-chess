@@ -52,13 +52,8 @@ private fun ChessCardPreview() {
         Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 ChessCard(modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp)) {
-                    Text(
-                        text = stringResource(R.string.nearby_player),
-                        style = MaterialTheme.typography.titleMedium
-                    )
-                    ChessBodyText {
-                        Text(stringResource(R.string.game_hosted_nearby))
-                    }
+                    ChessCardTitle(stringResource(R.string.nearby_player))
+                    ChessBodyText(stringResource(R.string.game_hosted_nearby))
                     ChessSecondaryButton(onClick = {}) {
                         Text(stringResource(R.string.join_game))
                     }

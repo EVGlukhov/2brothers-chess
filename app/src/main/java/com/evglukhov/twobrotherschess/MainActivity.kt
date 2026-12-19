@@ -57,12 +57,8 @@ fun HomeScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        ChessScreenTitle {
-            Text(stringResource(R.string.home_title))
-        }
-        ChessBodyText {
-            Text(stringResource(R.string.home_subtitle))
-        }
+        ChessScreenTitle(stringResource(R.string.home_title))
+        ChessBodyText(stringResource(R.string.home_subtitle))
         ChessPrimaryButton(
             onClick = onPlayClick,
             modifier = Modifier

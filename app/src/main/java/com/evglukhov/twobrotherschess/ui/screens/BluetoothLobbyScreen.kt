@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import com.evglukhov.twobrotherschess.R
 import com.evglukhov.twobrotherschess.ui.components.ChessBodyText
 import com.evglukhov.twobrotherschess.ui.components.ChessCard
+import com.evglukhov.twobrotherschess.ui.components.ChessCardTitle
 import com.evglukhov.twobrotherschess.ui.components.ChessPrimaryButton
 import com.evglukhov.twobrotherschess.ui.components.ChessScreenTitle
 import com.evglukhov.twobrotherschess.ui.components.ChessSecondaryButton
@@ -48,22 +49,13 @@ fun BluetoothLobbyScreen(onBackClick: () -> Unit, modifier: Modifier = Modifier)
         ChessStatusChip(indicatorColor = ChessStatusActive) {
             Text(stringResource(R.string.bluetooth_on))
         }
-        ChessScreenTitle {
-            Text(stringResource(R.string.play_together_nearby))
-        }
-        ChessBodyText {
-            Text(stringResource(R.string.bluetooth_nearby_explanation))
-        }
+        ChessScreenTitle(stringResource(R.string.play_together_nearby))
+        ChessBodyText(stringResource(R.string.bluetooth_nearby_explanation))
 
         if (!isHosting) {
             ChessCard(modifier = Modifier.fillMaxWidth()) {
-                Text(
-                    text = stringResource(R.string.device_visible),
-                    style = MaterialTheme.typography.titleMedium
-                )
-                ChessBodyText {
-                    Text(stringResource(R.string.nearby_players_can_find_game))
-                }
+                ChessCardTitle(stringResource(R.string.device_visible))
+                ChessBodyText(stringResource(R.string.nearby_players_can_find_game))
             }
             ChessPrimaryButton(onClick = {
                 isHosting = true
@@ -72,13 +64,8 @@ fun BluetoothLobbyScreen(onBackClick: () -> Unit, modifier: Modifier = Modifier)
             }
         } else {
             ChessCard(modifier = Modifier.fillMaxWidth()) {
-                Text(
-                    text = stringResource(R.string.waiting_for_player),
-                    style = MaterialTheme.typography.titleMedium
-                )
-                ChessBodyText {
-                    Text(stringResource(R.string.keep_screen_open))
-                }
+                ChessCardTitle(stringResource(R.string.waiting_for_player))
+                ChessBodyText(stringResource(R.string.keep_screen_open))
             }
             ChessSecondaryButton(onClick = {
                 isHosting = false

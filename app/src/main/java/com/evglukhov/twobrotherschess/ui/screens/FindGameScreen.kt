@@ -1,0 +1,76 @@
+package com.evglukhov.twobrotherschess.ui.screens
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import com.evglukhov.twobrotherschess.R
+import com.evglukhov.twobrotherschess.ui.components.ChessBodyText
+import com.evglukhov.twobrotherschess.ui.components.ChessCard
+import com.evglukhov.twobrotherschess.ui.components.ChessCardTitle
+import com.evglukhov.twobrotherschess.ui.components.ChessPrimaryButton
+import com.evglukhov.twobrotherschess.ui.components.ChessScreenTitle
+import com.evglukhov.twobrotherschess.ui.components.ChessStatusChip
+import com.evglukhov.twobrotherschess.ui.theme.ChessStatusActive
+import com.evglukhov.twobrotherschess.ui.theme.TwoBrothersChessTheme
+
+
+@Composable
+fun FindGameScreen(
+    onBackClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(24.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+        horizontalAlignment = Alignment.Start
+    ) {
+        TextButton(onClick = onBackClick) {
+            Text(stringResource(R.string.back))
+        }
+
+        ChessStatusChip(indicatorColor = ChessStatusActive) {
+            Text(stringResource(R.string.bluetooth_on))
+        }
+
+        ChessScreenTitle(stringResource(R.string.find_nearby_game))
+
+        ChessPrimaryButton(onClick = {}, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.search_for_nearby_games))
+        }
+
+        ChessCard(modifier = Modifier.fillMaxWidth()) {
+            ChessCardTitle(stringResource(R.string.scanning_nearby))
+            ChessBodyText(stringResource(R.string.keep_bluetooth_on_and_stay_nearby))
+        }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun FindGameScreenPreview() {
+    TwoBrothersChessTheme {
+        Surface(
+            modifier = Modifier.fillMaxSize(),
+            color = MaterialTheme.colorScheme.background
+        ) {
+            FindGameScreen(onBackClick = {})
+        }
+    }
+}
