@@ -1,4 +1,4 @@
-package com.evglukhov.twobrotherschess.ui.screens
+  package com.evglukhov.twobrotherschess.ui.screens
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -21,6 +21,8 @@ import com.evglukhov.twobrotherschess.ui.components.ChessBodyText
 import com.evglukhov.twobrotherschess.ui.components.ChessCard
 import com.evglukhov.twobrotherschess.ui.components.ChessPrimaryButton
 import com.evglukhov.twobrotherschess.ui.components.ChessScreenTitle
+import com.evglukhov.twobrotherschess.ui.components.ChessStatusChip
+import com.evglukhov.twobrotherschess.ui.theme.ChessStatusActive
 import com.evglukhov.twobrotherschess.ui.theme.TwoBrothersChessTheme
 
 @Composable
@@ -33,7 +35,7 @@ fun BluetoothLobbyScreen(modifier: Modifier = Modifier) {
         verticalArrangement = Arrangement.spacedBy(16.dp),
         horizontalAlignment = Alignment.Start
     ) {
-        ChessBodyText {
+        ChessStatusChip(indicatorColor = ChessStatusActive) {
             Text(stringResource(R.string.bluetooth_on))
         }
         ChessScreenTitle {
