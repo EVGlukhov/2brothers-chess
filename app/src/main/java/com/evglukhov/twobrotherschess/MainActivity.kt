@@ -9,9 +9,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -19,7 +19,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.evglukhov.twobrotherschess.ui.components.ChessBodyText
 import com.evglukhov.twobrotherschess.ui.components.ChessPrimaryButton
+import com.evglukhov.twobrotherschess.ui.components.ChessScreenTitle
 import com.evglukhov.twobrotherschess.ui.theme.TwoBrothersChessTheme
 
 
@@ -46,14 +48,16 @@ fun HomeScreen(modifier: Modifier = Modifier) {
         verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text(
-            text = stringResource(R.string.home_title),
-            style = MaterialTheme.typography.headlineMedium
-        )
-        Text(
-            text = stringResource(R.string.home_subtitle)
-        )
-        ChessPrimaryButton(onClick = {}, modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp)) {
+        ChessScreenTitle {
+            Text(stringResource(R.string.home_title))
+        }
+        ChessBodyText {
+            Text(stringResource(R.string.home_subtitle))
+        }
+        ChessPrimaryButton(
+            onClick = {},
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp)
+        ) {
             Text(stringResource(R.string.play_button))
         }
     }
@@ -63,6 +67,8 @@ fun HomeScreen(modifier: Modifier = Modifier) {
 @Composable
 fun HomeScreenPreview() {
     TwoBrothersChessTheme {
-        HomeScreen()
+        Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+            HomeScreen()
+        }
     }
 }
