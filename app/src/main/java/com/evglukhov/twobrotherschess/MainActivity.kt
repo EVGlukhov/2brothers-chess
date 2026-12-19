@@ -17,13 +17,17 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
 import com.evglukhov.twobrotherschess.ui.components.ChessBodyText
 import com.evglukhov.twobrotherschess.ui.components.ChessPrimaryButton
 import com.evglukhov.twobrotherschess.ui.components.ChessScreenTitle
 import com.evglukhov.twobrotherschess.ui.components.ChessSecondaryButton
+import com.evglukhov.twobrotherschess.ui.screens.BluetoothLobbyScreen
 import com.evglukhov.twobrotherschess.ui.theme.TwoBrothersChessTheme
 
 
@@ -34,7 +38,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             TwoBrothersChessTheme {
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    HomeScreen(
+                    AppNavigator(
                         modifier = Modifier.padding(innerPadding)
                     )
                 }
@@ -44,7 +48,10 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-fun HomeScreen(modifier: Modifier = Modifier) {
+fun HomeScreen(
+    onPlayClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
     Column(
         modifier = modifier.fillMaxSize(),
         verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
@@ -57,8 +64,10 @@ fun HomeScreen(modifier: Modifier = Modifier) {
             Text(stringResource(R.string.home_subtitle))
         }
         ChessPrimaryButton(
-            onClick = {},
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp)
+            onClick = onPlayClick,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp)
         ) {
             Text(stringResource(R.string.play_button))
         }
@@ -70,7 +79,7 @@ fun HomeScreen(modifier: Modifier = Modifier) {
 fun HomeScreenPreview() {
     TwoBrothersChessTheme {
         Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-            HomeScreen()
+            HomeScreen(onPlayClick = {})
         }
     }
 }
@@ -85,6 +94,26 @@ private fun ChessSecondaryButtonPreview() {
                     Text(stringResource(R.string.offer_draw))
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun AppNavigator(modifier: Modifier = Modifier) {
+    val navController = rememberNavController()
+
+    NavHost(
+        navController = navController,
+        startDestination = "home",
+        modifier = modifier
+    ) {
+        composable("home") {
+            HomeScreen(
+                onPlayClick = { navController.navigate("lobby") }
+            )
+        }
+        composable("lobby") {
+            BluetoothLobbyScreen()
         }
     }
 }
