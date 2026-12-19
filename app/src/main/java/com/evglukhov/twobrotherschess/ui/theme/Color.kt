@@ -2,10 +2,9 @@ package com.evglukhov.twobrotherschess.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-val Purple80 = Color(0xFFD0BCFF)
-val PurpleGrey80 = Color(0xFFCCC2DC)
-val Pink80 = Color(0xFFEFB8C8)
-
-val Purple40 = Color(0xFF6650a4)
-val PurpleGrey40 = Color(0xFF625b71)
-val Pink40 = Color(0xFF7D5260)
+val ChessBackground = Color(0xFF120C07)
+val ChessSurface = Color(0xFF24180F)
+val ChessPrimary = Color(0xFFE0AA4F)
+val ChessOnPrimary = Color(0xFF1A1108)
+val ChessOnBackground = Color(0xFFF3E7CE)
+val ChessMutedText = Color(0xFFB7A58B)

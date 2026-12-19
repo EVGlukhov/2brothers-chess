@@ -1,3 +1,8 @@
 <resources>
     <string name="app_name">TwoBrothersChess</string>
+    <string name="create_game">Create game</string>
+    <string name="join_game">Join game</string>
+    <string name="home_title">Two Brothers Chess</string>
+    <string name="home_subtitle">Play chess with a friend</string>  
+    <string name="play_button">Play</string>
 </resources>

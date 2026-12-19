@@ -45,6 +45,14 @@ Use a **modular Android application (modular monolith)**, not backend microservi
 
 Keep modules cohesive; do not create a separate Gradle module for every class or helper.
 
+### Shared UI kit
+
+- Build a reusable UI kit/design system so screens share one visual language instead of styling each screen independently.
+- Centralize semantic colors, typography, spacing, shapes, and component states in the Compose theme.
+- Provide reusable Compose components for common UI patterns, such as primary/secondary buttons, screen headings, status indicators, and cards.
+- Screens should compose these shared components and define only their layout and screen-specific behavior.
+- Start in shared `ui/theme` and `ui/components` packages; extract a separate Gradle module only if the project later justifies it.
+
 ## Delivery plan
 
 ### 0. Select test devices and Android baseline
@@ -60,8 +68,9 @@ Keep modules cohesive; do not create a separate Gradle module for every class or
 - Create the Kotlin/Jetpack Compose project and Gradle modules listed above.
 - Set up navigation, dependency wiring, and a basic build/run path.
 - Add module dependency rules so UI and domain code cannot import concrete Bluetooth classes.
+- Establish the shared UI kit before building out feature screens: central theme tokens and reusable Compose components.
 
-**Exit criteria:** the empty app builds and runs on a test phone; module boundaries are clear.
+**Exit criteria:** the app builds and runs on a test phone; module boundaries are clear; a sample screen uses the shared theme and components rather than duplicating their styling.
 
 ### 2. Integrate and verify Chesslib
 
