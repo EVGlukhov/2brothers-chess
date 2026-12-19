@@ -59,7 +59,7 @@ fun FindGameScreen(
     var showInvitation by remember { mutableStateOf(true) }
     var isConnecting by remember { mutableStateOf(false) }
     var isSearching by remember { mutableStateOf(false) }
-    var noGamesFound by remember { mutableStateOf(false) }
+    var noDevicesFound by remember { mutableStateOf(false) }
     var permissionDenied by remember { mutableStateOf(false) }
 
     val context = LocalContext.current
@@ -79,7 +79,7 @@ fun FindGameScreen(
 
         if (allGranted) {
             permissionDenied = false
-            noGamesFound = false
+            noDevicesFound = false
 
             foundDevices.clear()
 
@@ -87,7 +87,7 @@ fun FindGameScreen(
                 onDeviceFound = { device -> foundDevices.add(device) },
                 onDiscoveryFinished = {
                     isSearching = false
-                    noGamesFound = foundDevices.isEmpty()
+                    noDevicesFound = foundDevices.isEmpty()
                 }
             ) ?: BluetoothScanStartResult.BLUETOOTH_UNAVAILABLE
 
@@ -128,8 +128,11 @@ fun FindGameScreen(
         ChessScreenTitle(stringResource(R.string.find_nearby_game))
 
         ChessPrimaryButton(onClick = {
-            permissionDenied = false
-            permissionLauncher.launch(bluetoothPermissionsForSearch())
+            if (!isSearching) {
+                permissionDenied = false
+                scanStartResult = null
+                permissionLauncher.launch(bluetoothPermissionsForSearch())
+            }
         }, modifier = Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.search_for_nearby_games))
         }
@@ -160,9 +163,9 @@ fun FindGameScreen(
             }
         }
 
-        if (noGamesFound) {
+        if (noDevicesFound) {
             ChessCard(modifier = Modifier.fillMaxWidth()) {
-                ChessBodyText(stringResource(R.string.no_games_found_try_searching_again))
+                ChessBodyText(stringResource(R.string.no_nearby_devices_found))
             }
         }
 
