@@ -38,7 +38,6 @@ import com.evglukhov.twobrotherschess.ui.components.ChessCard
 import com.evglukhov.twobrotherschess.ui.components.ChessCardTitle
 import com.evglukhov.twobrotherschess.ui.components.ChessPrimaryButton
 import com.evglukhov.twobrotherschess.ui.components.ChessScreenTitle
-import com.evglukhov.twobrotherschess.ui.components.ChessSecondaryButton
 import com.evglukhov.twobrotherschess.ui.theme.TwoBrothersChessTheme
 
 private fun bluetoothPermissionsForSearch(): Array<String> =
@@ -56,8 +55,6 @@ fun FindGameScreen(
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    var showInvitation by remember { mutableStateOf(true) }
-    var isConnecting by remember { mutableStateOf(false) }
     var isSearching by remember { mutableStateOf(false) }
     var noDevicesFound by remember { mutableStateOf(false) }
     var permissionDenied by remember { mutableStateOf(false) }
@@ -166,33 +163,6 @@ fun FindGameScreen(
         if (noDevicesFound) {
             ChessCard(modifier = Modifier.fillMaxWidth()) {
                 ChessBodyText(stringResource(R.string.no_nearby_devices_found))
-            }
-        }
-
-        if (showInvitation) {
-            ChessCard(modifier = Modifier.fillMaxWidth()) {
-                ChessCardTitle(stringResource(R.string.incoming_invitation))
-                ChessBodyText(stringResource(R.string.player_wants_to_play))
-                ChessBodyText(stringResource(R.string.accept_to_connect_over_bluetooth))
-
-                ChessPrimaryButton(onClick = {
-                    showInvitation = false
-                    isConnecting = true
-                }, modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(R.string.accept))
-                }
-
-                ChessSecondaryButton(onClick = {
-                    showInvitation = false
-                }, modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(R.string.decline))
-                }
-            }
-        }
-
-        if (isConnecting) {
-            ChessCard(modifier = Modifier.fillMaxWidth()) {
-                ChessCardTitle(stringResource(R.string.connecting_to_player))
             }
         }
     }

@@ -61,10 +61,13 @@ fun BluetoothLobbyScreen(
         }
     }
 
-    val advertisePermissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { granted ->
-        if (granted) {
+    val bluetoothPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { permissions ->
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+            permissions[Manifest.permission.BLUETOOTH_ADVERTISE] == true &&
+            permissions[Manifest.permission.BLUETOOTH_CONNECT] == true
+        ) {
             discoverabilityLauncher.launch(
                 Intent(BluetoothAdapter.ACTION_REQUEST_DISCOVERABLE)
             )
@@ -76,7 +79,12 @@ fun BluetoothLobbyScreen(
     val requestVisibility = {
         visibilityRequestFailed = false
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            advertisePermissionLauncher.launch(Manifest.permission.BLUETOOTH_ADVERTISE)
+            bluetoothPermissionLauncher.launch(
+                arrayOf(
+                    Manifest.permission.BLUETOOTH_ADVERTISE,
+                    Manifest.permission.BLUETOOTH_CONNECT
+                )
+            )
         } else {
             discoverabilityLauncher.launch(
                 Intent(BluetoothAdapter.ACTION_REQUEST_DISCOVERABLE)
