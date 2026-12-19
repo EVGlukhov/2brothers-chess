@@ -1,5 +1,9 @@
 package com.evglukhov.twobrotherschess.ui.screens
 
+import android.Manifest
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -35,6 +39,15 @@ import com.evglukhov.twobrotherschess.ui.theme.TwoBrothersChessTheme
 import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.seconds
 
+private fun bluetoothPermissionsForSearch(): Array<String> =
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        arrayOf(
+            Manifest.permission.BLUETOOTH_SCAN,
+            Manifest.permission.BLUETOOTH_CONNECT
+        )
+    } else {
+        arrayOf(Manifest.permission.ACCESS_FINE_LOCATION)
+    }
 
 @Composable
 fun FindGameScreen(
@@ -45,6 +58,22 @@ fun FindGameScreen(
     var isConnecting by remember { mutableStateOf(false) }
     var isSearching by remember { mutableStateOf(false) }
     var noGamesFound by remember { mutableStateOf(false) }
+    var permissionDenied by remember { mutableStateOf(false) }
+
+    val permissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { results ->
+        val allGranted = bluetoothPermissionsForSearch()
+            .all { results[it] == true }
+
+        if (allGranted) {
+            permissionDenied = false
+            noGamesFound = false
+            isSearching = true
+        } else {
+            permissionDenied = true
+        }
+    }
 
     LaunchedEffect(isSearching) {
         if (isSearching) {
@@ -73,10 +102,16 @@ fun FindGameScreen(
         ChessScreenTitle(stringResource(R.string.find_nearby_game))
 
         ChessPrimaryButton(onClick = {
-            noGamesFound = false
-            isSearching = true
+            permissionDenied = false
+            permissionLauncher.launch(bluetoothPermissionsForSearch())
         }, modifier = Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.search_for_nearby_games))
+        }
+
+        if (permissionDenied) {
+            ChessCard(modifier = Modifier.fillMaxWidth()) {
+                ChessBodyText(stringResource(R.string.bluetooth_permissions_required))
+            }
         }
 
         if (isSearching) {
