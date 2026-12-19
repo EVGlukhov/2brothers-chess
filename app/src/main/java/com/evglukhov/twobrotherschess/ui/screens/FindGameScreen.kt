@@ -23,6 +23,7 @@ import com.evglukhov.twobrotherschess.ui.components.ChessCard
 import com.evglukhov.twobrotherschess.ui.components.ChessCardTitle
 import com.evglukhov.twobrotherschess.ui.components.ChessPrimaryButton
 import com.evglukhov.twobrotherschess.ui.components.ChessScreenTitle
+import com.evglukhov.twobrotherschess.ui.components.ChessSecondaryButton
 import com.evglukhov.twobrotherschess.ui.components.ChessStatusChip
 import com.evglukhov.twobrotherschess.ui.theme.ChessStatusActive
 import com.evglukhov.twobrotherschess.ui.theme.TwoBrothersChessTheme
@@ -58,6 +59,20 @@ fun FindGameScreen(
         ChessCard(modifier = Modifier.fillMaxWidth()) {
             ChessCardTitle(stringResource(R.string.scanning_nearby))
             ChessBodyText(stringResource(R.string.keep_bluetooth_on_and_stay_nearby))
+        }
+
+        ChessCard(modifier = Modifier.fillMaxWidth()) {
+            ChessCardTitle(stringResource(R.string.incoming_invitation))
+            ChessBodyText(stringResource(R.string.player_wants_to_play))
+            ChessBodyText(stringResource(R.string.accept_to_connect_over_bluetooth))
+
+            ChessPrimaryButton(onClick = {}, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.accept))
+            }
+
+            ChessSecondaryButton(onClick = {}, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.decline))
+            }
         }
     }
 }

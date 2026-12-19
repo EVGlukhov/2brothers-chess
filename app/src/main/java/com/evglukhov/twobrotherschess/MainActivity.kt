@@ -112,7 +112,7 @@ private fun AppNavigator(modifier: Modifier = Modifier) {
         composable("lobby") {
             BluetoothLobbyScreen(
                 onBackClick = { navController.popBackStack() },
-                onFindBackClick = { navController.navigate("find") }
+                onFindGameClick = { navController.navigate("find") }
             )
         }
         composable("find") {

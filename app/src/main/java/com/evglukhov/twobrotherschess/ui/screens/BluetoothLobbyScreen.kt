@@ -35,7 +35,7 @@ import com.evglukhov.twobrotherschess.ui.theme.TwoBrothersChessTheme
 @Composable
 fun BluetoothLobbyScreen(
     onBackClick: () -> Unit,
-    onFindBackClick: () -> Unit,
+    onFindGameClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     var isHosting by remember { mutableStateOf(false) }
@@ -57,7 +57,7 @@ fun BluetoothLobbyScreen(
         ChessBodyText(stringResource(R.string.bluetooth_nearby_explanation))
 
         if (!isHosting) {
-            ChessSecondaryButton(onClick = onFindBackClick, modifier = Modifier.fillMaxWidth()) {
+            ChessSecondaryButton(onClick = onFindGameClick, modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.find_game))
             }
             ChessCard(modifier = Modifier.fillMaxWidth()) {
@@ -91,7 +91,7 @@ private fun BluetoothLobbyScreenPreview() {
             modifier = Modifier.fillMaxSize(),
             color = MaterialTheme.colorScheme.background
         ) {
-            BluetoothLobbyScreen(onBackClick = {}, onFindBackClick = {})
+            BluetoothLobbyScreen(onBackClick = {}, onFindGameClick = {})
         }
     }
 }
