@@ -17,4 +17,5 @@
     <string name="waiting_for_player">Waiting for a player…</string>
     <string name="keep_screen_open">Keep this screen open to stay discoverable.</string>
     <string name="cancel">Cancel</string>
+    <string name="back">Back</string>
 </resources>

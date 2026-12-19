@@ -10,6 +10,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -25,12 +26,13 @@ import com.evglukhov.twobrotherschess.ui.components.ChessBodyText
 import com.evglukhov.twobrotherschess.ui.components.ChessCard
 import com.evglukhov.twobrotherschess.ui.components.ChessPrimaryButton
 import com.evglukhov.twobrotherschess.ui.components.ChessScreenTitle
+import com.evglukhov.twobrotherschess.ui.components.ChessSecondaryButton
 import com.evglukhov.twobrotherschess.ui.components.ChessStatusChip
 import com.evglukhov.twobrotherschess.ui.theme.ChessStatusActive
 import com.evglukhov.twobrotherschess.ui.theme.TwoBrothersChessTheme
 
 @Composable
-fun BluetoothLobbyScreen(modifier: Modifier = Modifier) {
+fun BluetoothLobbyScreen(onBackClick: () -> Unit, modifier: Modifier = Modifier) {
     var isHosting by remember { mutableStateOf(false) }
     Column(
         modifier = modifier
@@ -40,6 +42,9 @@ fun BluetoothLobbyScreen(modifier: Modifier = Modifier) {
         verticalArrangement = Arrangement.spacedBy(16.dp),
         horizontalAlignment = Alignment.Start
     ) {
+        TextButton(onClick = onBackClick) {
+            Text(stringResource(R.string.back))
+        }
         ChessStatusChip(indicatorColor = ChessStatusActive) {
             Text(stringResource(R.string.bluetooth_on))
         }
@@ -75,7 +80,7 @@ fun BluetoothLobbyScreen(modifier: Modifier = Modifier) {
                     Text(stringResource(R.string.keep_screen_open))
                 }
             }
-            ChessPrimaryButton(onClick = {
+            ChessSecondaryButton(onClick = {
                 isHosting = false
             }, modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.cancel))
@@ -92,7 +97,7 @@ private fun BluetoothLobbyScreenPreview() {
             modifier = Modifier.fillMaxSize(),
             color = MaterialTheme.colorScheme.background
         ) {
-            BluetoothLobbyScreen()
+            BluetoothLobbyScreen(onBackClick = {})
         }
     }
 }

@@ -113,7 +113,9 @@ private fun AppNavigator(modifier: Modifier = Modifier) {
             )
         }
         composable("lobby") {
-            BluetoothLobbyScreen()
+            BluetoothLobbyScreen(
+                onBackClick = { navController.popBackStack() }
+            )
         }
     }
 }
