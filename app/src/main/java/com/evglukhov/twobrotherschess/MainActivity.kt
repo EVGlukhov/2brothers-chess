@@ -82,7 +82,7 @@ private fun ChessSecondaryButtonPreview() {
         Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 ChessSecondaryButton(onClick = {}) {
-                    Text("Offer draw")
+                    Text(stringResource(R.string.offer_draw))
                 }
             }
         }

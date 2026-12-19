@@ -5,4 +5,13 @@
     <string name="home_title">Two Brothers Chess</string>
     <string name="home_subtitle">Play chess with a friend</string>  
     <string name="play_button">Play</string>
+    <string name="nearby_player">Nearby player</string>
+    <string name="game_hosted_nearby">Game hosted nearby</string>
+    <string name="play_with_a_friend">Play with a friend</string>
+    <string name="bluetooth_on">Bluetooth on</string>
+    <string name="play_together_nearby">Play together nearby</string>
+    <string name="bluetooth_nearby_explanation">The other player needs this app open and Bluetooth enabled nearby.</string>
+    <string name="device_visible">Your device is visible</string>
+    <string name="nearby_players_can_find_game">Nearby players can find this game.</string>
+    <string name="offer_draw">Offer draw</string>
 </resources>
