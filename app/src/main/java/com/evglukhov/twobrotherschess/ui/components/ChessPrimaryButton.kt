@@ -1,13 +1,10 @@
 package com.evglukhov.twobrotherschess.ui.components
 
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 
 @Composable
 fun ChessPrimaryButton(
@@ -17,9 +14,9 @@ fun ChessPrimaryButton(
 ) {
     Button(
         onClick = onClick,
-        modifier = modifier.heightIn(min = 56.dp),
-        shape = RoundedCornerShape(16.dp),
-        contentPadding = PaddingValues(horizontal = 24.dp, vertical = 16.dp),
+        modifier = modifier.heightIn(min = ChessButtonDefaults.minHeight),
+        shape = ChessButtonDefaults.shape,
+        contentPadding = ChessButtonDefaults.contentPadding,
         content = content
     )
 }

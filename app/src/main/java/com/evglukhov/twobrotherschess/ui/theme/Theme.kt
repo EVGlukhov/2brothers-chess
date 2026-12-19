@@ -15,7 +15,8 @@ private val ChessColorScheme = darkColorScheme(
     onSurface = ChessOnBackground,
     onSurfaceVariant = ChessMutedText,
     tertiary = ChessPrimary,
-    onTertiary = ChessOnPrimary
+    onTertiary = ChessOnPrimary,
+    outline = ChessOutline
 )
 
 @Composable
