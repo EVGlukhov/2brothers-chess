@@ -27,7 +27,7 @@ import com.evglukhov.twobrotherschess.ui.components.ChessBodyText
 import com.evglukhov.twobrotherschess.ui.components.ChessPrimaryButton
 import com.evglukhov.twobrotherschess.ui.components.ChessScreenTitle
 import com.evglukhov.twobrotherschess.ui.components.ChessSecondaryButton
-import com.evglukhov.twobrotherschess.ui.screens.BluetoothLobbyScreen
+import com.evglukhov.twobrotherschess.ui.screens.bluetoothlobby.BluetoothLobbyRoute
 import com.evglukhov.twobrotherschess.ui.screens.findgame.FindGameRoute
 import com.evglukhov.twobrotherschess.ui.theme.TwoBrothersChessTheme
 
@@ -110,7 +110,7 @@ private fun AppNavigator(modifier: Modifier = Modifier) {
             )
         }
         composable("lobby") {
-            BluetoothLobbyScreen(
+            BluetoothLobbyRoute(
                 onBackClick = { navController.popBackStack() },
                 onFindGameClick = { navController.navigate("find") }
             )
