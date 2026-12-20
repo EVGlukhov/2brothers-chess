@@ -18,6 +18,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -25,10 +26,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.evglukhov.twobrotherschess.R
+import com.evglukhov.twobrotherschess.data.bluetooth.BluetoothGameServer
 import com.evglukhov.twobrotherschess.ui.components.ChessBodyText
 import com.evglukhov.twobrotherschess.ui.components.ChessCard
 import com.evglukhov.twobrotherschess.ui.components.ChessCardTitle
@@ -48,6 +52,18 @@ fun BluetoothLobbyScreen(
     var isHosting by remember { mutableStateOf(false) }
     var visibilityRequestFailed by remember { mutableStateOf(false) }
     var visibilityDurationSeconds by remember { mutableStateOf(0) }
+
+    val context = LocalContext.current
+    val isPreview = LocalInspectionMode.current
+    val gameServer = remember(context, isPreview) {
+        if (isPreview) null else BluetoothGameServer(context)
+    }
+
+    DisposableEffect(gameServer) {
+        onDispose {
+            gameServer?.stop()
+        }
+    }
 
     val discoverabilityLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.StartActivityForResult()
