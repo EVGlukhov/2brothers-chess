@@ -3,14 +3,20 @@ package com.evglukhov.twobrotherschess.data.bluetooth
 import android.Manifest
 import android.annotation.SuppressLint
 import android.bluetooth.BluetoothAdapter
-import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothManager
-import android.content.BroadcastReceiver
+import android.bluetooth.le.BluetoothLeScanner
+import android.bluetooth.le.ScanCallback
+import android.bluetooth.le.ScanFilter
+import android.bluetooth.le.ScanResult
+import android.bluetooth.le.ScanSettings
 import android.content.Context
-import android.content.Intent
-import android.content.IntentFilter
 import android.content.pm.PackageManager
+import android.location.LocationManager
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import android.os.ParcelUuid
+import android.util.Log
 import androidx.core.content.ContextCompat
 
 enum class BluetoothScanStartResult {
@@ -18,6 +24,7 @@ enum class BluetoothScanStartResult {
     BLUETOOTH_UNAVAILABLE,
     BLUETOOTH_DISABLED,
     PERMISSION_DENIED,
+    LOCATION_SERVICES_DISABLED,
     ALREADY_SCANNING,
     START_FAILED
 }
@@ -29,12 +36,16 @@ data class NearbyBluetoothDevice(
 
 class BluetoothDeviceScanner(context: Context) {
     private val applicationContext = context.applicationContext
-
     private val bluetoothAdapter =
         applicationContext.getSystemService(BluetoothManager::class.java)?.adapter
+    private val mainHandler = Handler(Looper.getMainLooper())
 
-    private var receiver: BroadcastReceiver? = null
-    private val discoveredAddresses = mutableSetOf<String>()
+    private var bluetoothLeScanner: BluetoothLeScanner? = null
+    private var scanCallback: ScanCallback? = null
+    private var completionTimeout: Runnable? = null
+    private var discoveryFinishedCallback: (() -> Unit)? = null
+    private var scanErrorCallback: ((Int) -> Unit)? = null
+    private val foundAddresses = mutableSetOf<String>()
 
     private fun hasRequiredPermissions(): Boolean {
         val requiredPermissions = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -54,14 +65,30 @@ class BluetoothDeviceScanner(context: Context) {
         }
     }
 
+    @Suppress("DEPRECATION")
+    private fun areLocationServicesEnabled(): Boolean {
+        val locationManager =
+            applicationContext.getSystemService(Context.LOCATION_SERVICE) as? LocationManager
+                ?: return false
+
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            locationManager.isLocationEnabled
+        } else {
+            locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER) ||
+                locationManager.isProviderEnabled(LocationManager.NETWORK_PROVIDER)
+        }
+    }
+
     @SuppressLint("MissingPermission")
     fun startDiscovery(
         onDeviceFound: (NearbyBluetoothDevice) -> Unit,
-        onDiscoveryFinished: () -> Unit
+        onDiscoveryFinished: () -> Unit,
+        onScanError: (Int) -> Unit
     ): BluetoothScanStartResult {
-        val adapter = bluetoothAdapter ?: return BluetoothScanStartResult.BLUETOOTH_UNAVAILABLE
+        val adapter = bluetoothAdapter
+            ?: return BluetoothScanStartResult.BLUETOOTH_UNAVAILABLE
 
-        if (receiver != null) {
+        if (scanCallback != null) {
             return BluetoothScanStartResult.ALREADY_SCANNING
         }
 
@@ -73,67 +100,118 @@ class BluetoothDeviceScanner(context: Context) {
             return BluetoothScanStartResult.BLUETOOTH_DISABLED
         }
 
-        discoveredAddresses.clear()
+        if (
+            Build.VERSION.SDK_INT < Build.VERSION_CODES.S &&
+            !areLocationServicesEnabled()
+        ) {
+            return BluetoothScanStartResult.LOCATION_SERVICES_DISABLED
+        }
 
-        val discoveryReceiver = object : BroadcastReceiver() {
-            override fun onReceive(context: Context?, intent: Intent?) {
-                when (intent?.action) {
-                    BluetoothDevice.ACTION_FOUND -> {
-                        val device = intent.bluetoothDeviceExtra()
-                        if (device != null && discoveredAddresses.add(device.address)) {
-                            onDeviceFound(
-                                NearbyBluetoothDevice(
-                                    name = device.name,
-                                    address = device.address
-                                )
+        val scanner = adapter.bluetoothLeScanner
+            ?: return BluetoothScanStartResult.BLUETOOTH_UNAVAILABLE
+
+        foundAddresses.clear()
+        discoveryFinishedCallback = onDiscoveryFinished
+        scanErrorCallback = onScanError
+
+        val callback = object : ScanCallback() {
+            override fun onScanResult(callbackType: Int, result: ScanResult) {
+                mainHandler.post {
+                    if (scanCallback !== this) return@post
+
+                    val device = result.device
+                    if (foundAddresses.add(device.address)) {
+                        onDeviceFound(
+                            NearbyBluetoothDevice(
+                                name = device.name,
+                                address = device.address
                             )
-                        }
-
+                        )
                     }
+                }
+            }
 
-                    BluetoothAdapter.ACTION_DISCOVERY_FINISHED -> {
-                        stopDiscovery()
-                        onDiscoveryFinished()
-                    }
+            override fun onBatchScanResults(results: MutableList<ScanResult>) {
+                results.forEach { result ->
+                    onScanResult(ScanSettings.CALLBACK_TYPE_ALL_MATCHES, result)
+                }
+            }
+
+            override fun onScanFailed(errorCode: Int) {
+                mainHandler.post {
+                    if (scanCallback !== this) return@post
+
+                    Log.e(TAG, "BLE scan failed: errorCode=$errorCode")
+                    val errorCallback = scanErrorCallback
+                    stopDiscovery()
+                    errorCallback?.invoke(errorCode)
                 }
             }
         }
 
-        val filter = IntentFilter().apply {
-            addAction(BluetoothDevice.ACTION_FOUND)
-            addAction(BluetoothAdapter.ACTION_DISCOVERY_FINISHED)
-        }
+        bluetoothLeScanner = scanner
+        scanCallback = callback
+        val timeout = Runnable { finishDiscovery() }
+        completionTimeout = timeout
+        mainHandler.postDelayed(timeout, SCAN_DURATION_MS)
 
-        ContextCompat.registerReceiver(
-            applicationContext,
-            discoveryReceiver,
-            filter,
-            ContextCompat.RECEIVER_EXPORTED
+        val filters = listOf(
+            ScanFilter.Builder()
+                .setServiceUuid(ParcelUuid(BluetoothGameService.serviceUuid))
+                .build()
         )
+        val settings = ScanSettings.Builder()
+            .setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY)
+            .build()
 
-        receiver = discoveryReceiver
-
-        if (!adapter.startDiscovery()) {
-            stopDiscovery()
+        try {
+            scanner.startScan(filters, settings, callback)
+        } catch (error: SecurityException) {
+            clearScanState()
+            Log.e(TAG, "Permission denied while starting BLE scan", error)
+            return BluetoothScanStartResult.PERMISSION_DENIED
+        } catch (error: IllegalArgumentException) {
+            clearScanState()
+            Log.e(TAG, "Invalid BLE scan configuration", error)
             return BluetoothScanStartResult.START_FAILED
         }
 
         return BluetoothScanStartResult.STARTED
     }
 
+    private fun finishDiscovery() {
+        val callback = discoveryFinishedCallback ?: return
+        stopDiscovery()
+        callback()
+    }
+
     @SuppressLint("MissingPermission")
     fun stopDiscovery() {
-        val activeReceiver = receiver ?: return
-        receiver = null
-        applicationContext.unregisterReceiver(activeReceiver)
+        val scanner = bluetoothLeScanner
+        val callback = scanCallback
+        clearScanState()
 
-        if (hasRequiredPermissions()) {
-            bluetoothAdapter?.cancelDiscovery()
+        if (scanner != null && callback != null) {
+            try {
+                scanner.stopScan(callback)
+            } catch (error: SecurityException) {
+                Log.e(TAG, "Permission denied while stopping BLE scan", error)
+            }
         }
     }
 
-    @Suppress("DEPRECATION")
-    private fun Intent.bluetoothDeviceExtra(): BluetoothDevice? =
-        getParcelableExtra(BluetoothDevice.EXTRA_DEVICE)
-}
+    private fun clearScanState() {
+        completionTimeout?.let(mainHandler::removeCallbacks)
+        completionTimeout = null
+        bluetoothLeScanner = null
+        scanCallback = null
+        discoveryFinishedCallback = null
+        scanErrorCallback = null
+        foundAddresses.clear()
+    }
 
+    private companion object {
+        const val TAG = "BluetoothDeviceScanner"
+        const val SCAN_DURATION_MS = 15_000L
+    }
+}

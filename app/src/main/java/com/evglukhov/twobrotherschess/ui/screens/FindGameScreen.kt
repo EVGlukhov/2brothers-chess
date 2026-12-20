@@ -17,6 +17,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -58,10 +59,13 @@ fun FindGameScreen(
     modifier: Modifier = Modifier
 ) {
     var isSearching by remember { mutableStateOf(false) }
+    var showSearchAgain by remember { mutableStateOf(false) }
     var noDevicesFound by remember { mutableStateOf(false) }
     var permissionDenied by remember { mutableStateOf(false) }
     var isConnecting by remember { mutableStateOf(false) }
     var isConnected by remember { mutableStateOf(false) }
+    var isWaitingForHostDecision by remember { mutableStateOf(false) }
+    var invitationAccepted by remember { mutableStateOf(false) }
     var selectedDeviceName by remember { mutableStateOf<String?>(null) }
     var connectionErrorMessage by remember { mutableStateOf<Int?>(null) }
 
@@ -88,6 +92,7 @@ fun FindGameScreen(
         if (allGranted) {
             permissionDenied = false
             noDevicesFound = false
+            showSearchAgain = false
 
             foundDevices.clear()
 
@@ -96,13 +101,30 @@ fun FindGameScreen(
                 onDiscoveryFinished = {
                     isSearching = false
                     noDevicesFound = foundDevices.isEmpty()
+                    showSearchAgain = true
+                },
+                onScanError = {
+                    isSearching = false
+                    noDevicesFound = false
+                    scanStartResult = BluetoothScanStartResult.START_FAILED
+                    showSearchAgain = true
                 }
             ) ?: BluetoothScanStartResult.BLUETOOTH_UNAVAILABLE
 
             scanStartResult = result
             isSearching = result == BluetoothScanStartResult.STARTED
+            if (!isSearching) {
+                showSearchAgain = true
+            }
         } else {
             permissionDenied = true
+            showSearchAgain = true
+        }
+    }
+
+    LaunchedEffect(isPreview) {
+        if (!isPreview) {
+            permissionLauncher.launch(bluetoothPermissionsForSearch())
         }
     }
 
@@ -123,6 +145,8 @@ fun FindGameScreen(
         BluetoothScanStartResult.BLUETOOTH_UNAVAILABLE -> R.string.bluetooth_not_supported
         BluetoothScanStartResult.BLUETOOTH_DISABLED -> R.string.bluetooth_is_off
         BluetoothScanStartResult.PERMISSION_DENIED -> R.string.bluetooth_permissions_required
+        BluetoothScanStartResult.LOCATION_SERVICES_DISABLED ->
+            R.string.bluetooth_location_services_required
         BluetoothScanStartResult.ALREADY_SCANNING -> R.string.bluetooth_scan_already_running
         BluetoothScanStartResult.START_FAILED -> R.string.bluetooth_scan_failed
     }
@@ -131,15 +155,38 @@ fun FindGameScreen(
         if (!isConnecting && !isConnected) {
             scanner?.stopDiscovery()
             isSearching = false
+            showSearchAgain = true
             connectionErrorMessage = null
             selectedDeviceName = device.name ?: device.address
             isConnecting = true
+            isWaitingForHostDecision = false
+            invitationAccepted = false
 
             val result = client?.connect(
                 address = device.address,
                 onConnected = {
                     isConnecting = false
                     isConnected = true
+                    isWaitingForHostDecision = true
+
+                    client.awaitInvitationDecision(
+                        onDecision = { accepted ->
+                            isWaitingForHostDecision = false
+                            if (accepted) {
+                                invitationAccepted = true
+                            } else {
+                                isConnected = false
+                                connectionErrorMessage = R.string.bluetooth_invitation_declined
+                                client.stop()
+                            }
+                        },
+                        onError = {
+                            isWaitingForHostDecision = false
+                            isConnected = false
+                            connectionErrorMessage = R.string.bluetooth_connection_failed
+                            client.stop()
+                        }
+                    )
                 },
                 onError = {
                     isConnecting = false
@@ -185,14 +232,19 @@ fun FindGameScreen(
 
         ChessScreenTitle(stringResource(R.string.find_nearby_game))
 
-        ChessPrimaryButton(onClick = {
-            if (!isSearching && !isConnecting && !isConnected) {
-                permissionDenied = false
-                scanStartResult = null
-                permissionLauncher.launch(bluetoothPermissionsForSearch())
+        if (showSearchAgain && !isSearching && !isConnecting && !isConnected) {
+            ChessPrimaryButton(onClick = {
+                if (!isSearching && !isConnecting && !isConnected) {
+                    permissionDenied = false
+                    noDevicesFound = false
+                    scanStartResult = null
+                    foundDevices.clear()
+                    showSearchAgain = false
+                    permissionLauncher.launch(bluetoothPermissionsForSearch())
+                }
+            }, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.search_again))
             }
-        }, modifier = Modifier.fillMaxWidth()) {
-            Text(stringResource(R.string.search_for_nearby_games))
         }
 
         if (scanErrorString != null) {
@@ -223,7 +275,10 @@ fun FindGameScreen(
         if (isConnected) {
             ChessCard(modifier = Modifier.fillMaxWidth()) {
                 ChessCardTitle(stringResource(R.string.connection_established))
-                ChessBodyText(stringResource(R.string.bluetooth_connected_waiting_for_game))
+                when {
+                    isWaitingForHostDecision -> ChessBodyText(stringResource(R.string.bluetooth_waiting_for_host_decision))
+                    invitationAccepted -> ChessBodyText(stringResource(R.string.bluetooth_connected_waiting_for_game))
+                }
             }
         }
 

@@ -163,6 +163,7 @@ class BluetoothGameServer(context: Context) {
         }
 
         if (shouldReport) {
+            Log.e(TAG, "RFCOMM server failed", error)
             mainHandler.post {
                 val stillCurrent = synchronized(lock) {
                     currentGeneration == generation

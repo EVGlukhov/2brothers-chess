@@ -38,12 +38,18 @@
     <string name="bluetooth_not_supported">Bluetooth is not supported on this device.</string>
     <string name="bluetooth_scan_failed">Bluetooth discovery could not be started. Please try again.</string>
     <string name="bluetooth_scan_already_running">A Bluetooth scan is already in progress.</string>
+    <string name="bluetooth_location_services_required">Turn on Location services to search for nearby games.</string>
     <string name="bluetooth_server_already_running">A Bluetooth game server is already running.</string>
     <string name="bluetooth_server_failed">Bluetooth server stopped while waiting for a player.</string>
+    <string name="bluetooth_advertising_failed">Could not advertise this game to nearby devices.</string>
+    <string name="bluetooth_le_advertising_not_supported">Bluetooth LE advertising is not supported on this device.</string>
+    <string name="search_again">Search again</string>
     <string name="connection_established">Connection established</string>
     <string name="bluetooth_connected_waiting_for_game">Connected to the player. Chessboard setup is the next step.</string>
     <string name="bluetooth_connection_failed">Could not connect to this device. Make sure it is hosting a game and try again.</string>
     <string name="bluetooth_connection_already_active">A Bluetooth connection is already active.</string>
     <string name="bluetooth_invalid_device_address">The selected Bluetooth device is not available.</string>
     <string name="sending_invitation_decision">Sending your response…</string>
+    <string name="bluetooth_waiting_for_host_decision">Connected. Waiting for the host to respond.</string>
+    <string name="bluetooth_invitation_declined">The host declined the invitation.</string>
 </resources>

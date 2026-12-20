@@ -32,6 +32,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.evglukhov.twobrotherschess.R
+import com.evglukhov.twobrotherschess.data.bluetooth.BluetoothGameBeacon
+import com.evglukhov.twobrotherschess.data.bluetooth.BluetoothGameBeaconStartResult
 import com.evglukhov.twobrotherschess.data.bluetooth.BluetoothGameServer
 import com.evglukhov.twobrotherschess.data.bluetooth.BluetoothGameServerStartResult
 import com.evglukhov.twobrotherschess.ui.components.ChessBodyText
@@ -63,9 +65,13 @@ fun BluetoothLobbyScreen(
     val gameServer = remember(context, isPreview) {
         if (isPreview) null else BluetoothGameServer(context)
     }
+    val gameBeacon = remember(context, isPreview) {
+        if (isPreview) null else BluetoothGameBeacon(context)
+    }
 
-    DisposableEffect(gameServer) {
+    DisposableEffect(gameServer, gameBeacon) {
         onDispose {
+            gameBeacon?.stop()
             gameServer?.stop()
         }
     }
@@ -81,29 +87,75 @@ fun BluetoothLobbyScreen(
             visibilityDurationSeconds = 0
         } else {
             visibilityRequestFailed = false
-
-            val startResult = gameServer?.start(
-                onConnected = {
-                    hasIncomingInvitation = true
-                    visibilityDurationSeconds = 0
-                },
+            val beaconStartResult = gameBeacon?.start(
                 onError = {
-                    serverErrorMessage = R.string.bluetooth_server_failed
+                    gameServer?.stop()
                     isHosting = false
                     visibilityDurationSeconds = 0
+                    serverErrorMessage = R.string.bluetooth_advertising_failed
                 }
-            ) ?: BluetoothGameServerStartResult.BLUETOOTH_UNAVAILABLE
+            ) ?: BluetoothGameBeaconStartResult.BLUETOOTH_UNAVAILABLE
 
-            serverErrorMessage = when (startResult) {
-                BluetoothGameServerStartResult.STARTED -> null
-                BluetoothGameServerStartResult.BLUETOOTH_UNAVAILABLE -> R.string.bluetooth_not_supported
-                BluetoothGameServerStartResult.BLUETOOTH_DISABLED -> R.string.bluetooth_is_off
-                BluetoothGameServerStartResult.PERMISSION_DENIED -> R.string.bluetooth_permissions_required
-                BluetoothGameServerStartResult.ALREADY_RUNNING -> R.string.bluetooth_server_already_running
+            if (beaconStartResult != BluetoothGameBeaconStartResult.STARTED) {
+                gameBeacon?.stop()
+                gameServer?.stop()
+                serverErrorMessage = when (beaconStartResult) {
+                    BluetoothGameBeaconStartResult.BLUETOOTH_UNAVAILABLE ->
+                        R.string.bluetooth_not_supported
+
+                    BluetoothGameBeaconStartResult.ADVERTISING_UNAVAILABLE ->
+                        R.string.bluetooth_le_advertising_not_supported
+
+                    BluetoothGameBeaconStartResult.BLUETOOTH_DISABLED ->
+                        R.string.bluetooth_is_off
+
+                    BluetoothGameBeaconStartResult.PERMISSION_DENIED ->
+                        R.string.bluetooth_permissions_required
+
+                    BluetoothGameBeaconStartResult.ALREADY_ADVERTISING,
+                    BluetoothGameBeaconStartResult.START_FAILED ->
+                        R.string.bluetooth_advertising_failed
+
+                    BluetoothGameBeaconStartResult.STARTED -> null
+                }
+                isHosting = false
+                visibilityDurationSeconds = 0
+            } else {
+                val serverStartResult = gameServer?.start(
+                    onConnected = {
+                        gameBeacon?.stop()
+                        hasIncomingInvitation = true
+                        visibilityDurationSeconds = 0
+                    },
+                    onError = {
+                        gameBeacon?.stop()
+                        serverErrorMessage = R.string.bluetooth_server_failed
+                        isHosting = false
+                        visibilityDurationSeconds = 0
+                    }
+                ) ?: BluetoothGameServerStartResult.BLUETOOTH_UNAVAILABLE
+
+                serverErrorMessage = when (serverStartResult) {
+                    BluetoothGameServerStartResult.STARTED -> null
+                    BluetoothGameServerStartResult.BLUETOOTH_UNAVAILABLE ->
+                        R.string.bluetooth_not_supported
+
+                    BluetoothGameServerStartResult.BLUETOOTH_DISABLED ->
+                        R.string.bluetooth_is_off
+
+                    BluetoothGameServerStartResult.PERMISSION_DENIED ->
+                        R.string.bluetooth_permissions_required
+
+                    BluetoothGameServerStartResult.ALREADY_RUNNING ->
+                        R.string.bluetooth_server_already_running
+                }
+
+                isHosting = serverStartResult == BluetoothGameServerStartResult.STARTED
+                if (!isHosting) {
+                    gameBeacon?.stop()
+                }
+                visibilityDurationSeconds = if (isHosting) duration else 0
             }
-
-            isHosting = startResult == BluetoothGameServerStartResult.STARTED
-            visibilityDurationSeconds = if (isHosting) duration else 0
         }
     }
 
@@ -155,6 +207,7 @@ fun BluetoothLobbyScreen(
                     invitationAccepted = accepted
 
                     if (!accepted) {
+                        gameBeacon?.stop()
                         server.stop()
                         isHosting = false
                         visibilityDurationSeconds = 0
@@ -163,6 +216,7 @@ fun BluetoothLobbyScreen(
                 onError = {
                     isSendingDecision = false
                     serverErrorMessage = R.string.bluetooth_server_failed
+                    gameBeacon?.stop()
                     server.stop()
                     hasIncomingInvitation = false
                     invitationAccepted = false
@@ -176,6 +230,7 @@ fun BluetoothLobbyScreen(
     LaunchedEffect(visibilityDurationSeconds) {
         if (visibilityDurationSeconds > 0) {
             delay(visibilityDurationSeconds.seconds)
+            gameBeacon?.stop()
             gameServer?.stop()
             isHosting = false
             visibilityDurationSeconds = 0

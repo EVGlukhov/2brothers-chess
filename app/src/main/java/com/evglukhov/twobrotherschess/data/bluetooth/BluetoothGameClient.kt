@@ -185,6 +185,61 @@ class BluetoothGameClient(context: Context) {
         }
     }
 
+    fun awaitInvitationDecision(
+        onDecision: (Boolean) -> Unit,
+        onError: (Exception) -> Unit
+    ) {
+        val socketAndGeneration = synchronized(lock) {
+            activeSocket?.let { it to generation }
+        }
+
+        if (socketAndGeneration == null) {
+            mainHandler.post {
+                onError(IllegalStateException("No active Bluetooth connection"))
+            }
+            return
+        }
+
+        val (socket, currentGeneration) = socketAndGeneration
+
+        Thread({
+            try {
+                val accepted = readInvitationDecision(socket)
+                val stillCurrent = synchronized(lock) {
+                    currentGeneration == generation && activeSocket === socket
+                }
+
+                if (stillCurrent) {
+                    mainHandler.post {
+                        val isCurrent = synchronized(lock) {
+                            currentGeneration == generation && activeSocket === socket
+                        }
+                        if (isCurrent) onDecision(accepted)
+                    }
+                }
+            } catch (error: IOException) {
+                val shouldReport = synchronized(lock) {
+                    if (currentGeneration != generation || activeSocket !== socket) {
+                        false
+                    } else {
+                        activeSocket = null
+                        true
+                    }
+                }
+
+                if (shouldReport) {
+                    closeBluetoothSocket(socket)
+                    mainHandler.post {
+                        val isCurrent = synchronized(lock) {
+                            currentGeneration == generation
+                        }
+                        if (isCurrent) onError(error)
+                    }
+                }
+            }
+        }, "BluetoothGameDecisionReader").start()
+    }
+
     fun stop() {
         val socket = synchronized(lock) {
             generation++
@@ -193,6 +248,24 @@ class BluetoothGameClient(context: Context) {
         }
 
         closeBluetoothSocket(socket)
+    }
+
+    private fun readInvitationDecision(socket: BluetoothSocket): Boolean {
+        val response = buildString {
+            while (true) {
+                val value = socket.inputStream.read()
+                if (value == -1) throw IOException("Connection closed before host response")
+                if (value == '\n'.code) break
+                if (length >= 16) throw IOException("Invalid invitation response")
+                append(value.toChar())
+            }
+        } + "\n"
+
+        return when (response) {
+            BluetoothGameService.INVITATION_ACCEPTED -> true
+            BluetoothGameService.INVITATION_DECLINED -> false
+            else -> throw IOException("Unexpected invitation response")
+        }
     }
 
     private fun closeBluetoothSocket(socket: BluetoothSocket?) {
