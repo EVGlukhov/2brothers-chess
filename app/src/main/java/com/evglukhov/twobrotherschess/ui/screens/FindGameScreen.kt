@@ -31,6 +31,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.evglukhov.twobrotherschess.R
 import com.evglukhov.twobrotherschess.data.bluetooth.BluetoothDeviceScanner
+import com.evglukhov.twobrotherschess.data.bluetooth.BluetoothGameClient
+import com.evglukhov.twobrotherschess.data.bluetooth.BluetoothGameClientStartResult
 import com.evglukhov.twobrotherschess.data.bluetooth.BluetoothScanStartResult
 import com.evglukhov.twobrotherschess.data.bluetooth.NearbyBluetoothDevice
 import com.evglukhov.twobrotherschess.ui.components.ChessBodyText
@@ -58,11 +60,20 @@ fun FindGameScreen(
     var isSearching by remember { mutableStateOf(false) }
     var noDevicesFound by remember { mutableStateOf(false) }
     var permissionDenied by remember { mutableStateOf(false) }
+    var isConnecting by remember { mutableStateOf(false) }
+    var isConnected by remember { mutableStateOf(false) }
+    var selectedDeviceName by remember { mutableStateOf<String?>(null) }
+    var connectionErrorMessage by remember { mutableStateOf<Int?>(null) }
 
     val context = LocalContext.current
     val isPreview = LocalInspectionMode.current
-    val scanner =
-        remember(context, isPreview) { if (isPreview) null else BluetoothDeviceScanner(context) }
+    val scanner = remember(context, isPreview) {
+        if (isPreview) null else BluetoothDeviceScanner(context)
+    }
+    val client = remember(context, isPreview) {
+        if (isPreview) null else BluetoothGameClient(context)
+    }
+
     val foundDevices = remember { mutableStateListOf<NearbyBluetoothDevice>() }
     var scanStartResult by remember {
         mutableStateOf<BluetoothScanStartResult?>(null)
@@ -95,6 +106,12 @@ fun FindGameScreen(
         }
     }
 
+    DisposableEffect(client) {
+        onDispose {
+            client?.stop()
+        }
+    }
+
     DisposableEffect(scanner) {
         onDispose {
             scanner?.stopDiscovery()
@@ -108,6 +125,50 @@ fun FindGameScreen(
         BluetoothScanStartResult.PERMISSION_DENIED -> R.string.bluetooth_permissions_required
         BluetoothScanStartResult.ALREADY_SCANNING -> R.string.bluetooth_scan_already_running
         BluetoothScanStartResult.START_FAILED -> R.string.bluetooth_scan_failed
+    }
+
+    val connectToDevice: (NearbyBluetoothDevice) -> Unit = { device ->
+        if (!isConnecting && !isConnected) {
+            scanner?.stopDiscovery()
+            isSearching = false
+            connectionErrorMessage = null
+            selectedDeviceName = device.name ?: device.address
+            isConnecting = true
+
+            val result = client?.connect(
+                address = device.address,
+                onConnected = {
+                    isConnecting = false
+                    isConnected = true
+                },
+                onError = {
+                    isConnecting = false
+                    connectionErrorMessage = R.string.bluetooth_connection_failed
+                }
+            ) ?: BluetoothGameClientStartResult.BLUETOOTH_UNAVAILABLE
+
+            if (result != BluetoothGameClientStartResult.STARTED) {
+                isConnecting = false
+                connectionErrorMessage = when (result) {
+                    BluetoothGameClientStartResult.BLUETOOTH_UNAVAILABLE ->
+                        R.string.bluetooth_not_supported
+
+                    BluetoothGameClientStartResult.BLUETOOTH_DISABLED ->
+                        R.string.bluetooth_is_off
+
+                    BluetoothGameClientStartResult.PERMISSION_DENIED ->
+                        R.string.bluetooth_permissions_required
+
+                    BluetoothGameClientStartResult.ALREADY_ACTIVE ->
+                        R.string.bluetooth_connection_already_active
+
+                    BluetoothGameClientStartResult.INVALID_ADDRESS ->
+                        R.string.bluetooth_invalid_device_address
+
+                    BluetoothGameClientStartResult.STARTED -> null
+                }
+            }
+        }
     }
 
     Column(
@@ -125,7 +186,7 @@ fun FindGameScreen(
         ChessScreenTitle(stringResource(R.string.find_nearby_game))
 
         ChessPrimaryButton(onClick = {
-            if (!isSearching) {
+            if (!isSearching && !isConnecting && !isConnected) {
                 permissionDenied = false
                 scanStartResult = null
                 permissionLauncher.launch(bluetoothPermissionsForSearch())
@@ -146,6 +207,26 @@ fun FindGameScreen(
             }
         }
 
+        connectionErrorMessage?.let { messageId ->
+            ChessCard(modifier = Modifier.fillMaxWidth()) {
+                ChessBodyText(stringResource(messageId))
+            }
+        }
+
+        if (isConnecting) {
+            ChessCard(modifier = Modifier.fillMaxWidth()) {
+                ChessCardTitle(stringResource(R.string.connecting_to_player))
+                selectedDeviceName?.let { ChessBodyText(it) }
+            }
+        }
+
+        if (isConnected) {
+            ChessCard(modifier = Modifier.fillMaxWidth()) {
+                ChessCardTitle(stringResource(R.string.connection_established))
+                ChessBodyText(stringResource(R.string.bluetooth_connected_waiting_for_game))
+            }
+        }
+
         if (isSearching) {
             ChessCard(modifier = Modifier.fillMaxWidth()) {
                 ChessCardTitle(stringResource(R.string.scanning_nearby))
@@ -156,7 +237,14 @@ fun FindGameScreen(
         if (foundDevices.isNotEmpty()) {
             ChessCard(modifier = Modifier.fillMaxWidth()) {
                 ChessCardTitle(stringResource(R.string.nearby_devices))
-                foundDevices.forEach { device -> ChessBodyText(device.name ?: device.address) }
+                foundDevices.forEach { device ->
+                    TextButton(
+                        onClick = { connectToDevice(device) },
+                        enabled = !isConnecting && !isConnected
+                    ) {
+                        Text(device.name ?: device.address)
+                    }
+                }
             }
         }
 

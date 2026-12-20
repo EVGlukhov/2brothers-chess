@@ -172,6 +172,37 @@ class BluetoothGameServer(context: Context) {
         }
     }
 
+    fun sendInvitationDecision(
+        accepted: Boolean,
+        onSent: () -> Unit,
+        onError: (Exception) -> Unit
+    ) {
+        val socket = synchronized(lock) { activeConnection }
+
+        if (socket == null) {
+            mainHandler.post {
+                onError(IllegalStateException("No active bluetooth connection"))
+            }
+            return
+        }
+
+        Thread({
+            try {
+                val message = if (accepted) {
+                    BluetoothGameService.INVITATION_ACCEPTED
+                } else {
+                    BluetoothGameService.INVITATION_DECLINED
+                }
+
+                socket.outputStream.write(message.toByteArray(Charsets.UTF_8))
+                socket.outputStream.flush()
+                mainHandler.post { onSent() }
+            } catch (error: IOException) {
+                mainHandler.post { onError(error) }
+            }
+        }, "BluetoothGameDecisionWriter").start()
+    }
+
     fun stop() {
         val sockets = synchronized(lock) {
             generation++

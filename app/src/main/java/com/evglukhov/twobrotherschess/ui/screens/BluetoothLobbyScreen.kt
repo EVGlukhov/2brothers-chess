@@ -56,6 +56,7 @@ fun BluetoothLobbyScreen(
     var serverErrorMessage by remember { mutableStateOf<Int?>(null) }
     var hasIncomingInvitation by remember { mutableStateOf(false) }
     var invitationAccepted by remember { mutableStateOf(false) }
+    var isSendingDecision by remember { mutableStateOf(false) }
 
     val context = LocalContext.current
     val isPreview = LocalInspectionMode.current
@@ -139,6 +140,39 @@ fun BluetoothLobbyScreen(
         }
     }
 
+    val sendInvitationDecision: (Boolean) -> Unit = { accepted ->
+        val server = gameServer
+
+        if (server == null) {
+            serverErrorMessage = R.string.bluetooth_server_failed
+        } else if (!isSendingDecision) {
+            isSendingDecision = true
+            server.sendInvitationDecision(
+                accepted = accepted,
+                onSent = {
+                    isSendingDecision = false
+                    hasIncomingInvitation = false
+                    invitationAccepted = accepted
+
+                    if (!accepted) {
+                        server.stop()
+                        isHosting = false
+                        visibilityDurationSeconds = 0
+                    }
+                },
+                onError = {
+                    isSendingDecision = false
+                    serverErrorMessage = R.string.bluetooth_server_failed
+                    server.stop()
+                    hasIncomingInvitation = false
+                    invitationAccepted = false
+                    isHosting = false
+                    visibilityDurationSeconds = 0
+                }
+            )
+        }
+    }
+
     LaunchedEffect(visibilityDurationSeconds) {
         if (visibilityDurationSeconds > 0) {
             delay(visibilityDurationSeconds.seconds)
@@ -181,24 +215,19 @@ fun BluetoothLobbyScreen(
                 ChessBodyText(stringResource(R.string.player_wants_to_play))
                 ChessBodyText(stringResource(R.string.accept_to_connect_over_bluetooth))
 
+                if (isSendingDecision) {
+                    ChessBodyText(stringResource(R.string.sending_invitation_decision))
+                }
+
                 ChessPrimaryButton(
-                    onClick = {
-                        hasIncomingInvitation = false
-                        invitationAccepted = true
-                    },
+                    onClick = { sendInvitationDecision(true) },
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(stringResource(R.string.accept))
                 }
 
                 ChessSecondaryButton(
-                    onClick = {
-                        gameServer?.stop()
-                        hasIncomingInvitation = false
-                        invitationAccepted = false
-                        isHosting = false
-                        visibilityDurationSeconds = 0
-                    },
+                    onClick = { sendInvitationDecision(false) },
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(stringResource(R.string.decline))

@@ -42,4 +42,8 @@
     <string name="bluetooth_server_failed">Bluetooth server stopped while waiting for a player.</string>
     <string name="connection_established">Connection established</string>
     <string name="bluetooth_connected_waiting_for_game">Connected to the player. Chessboard setup is the next step.</string>
+    <string name="bluetooth_connection_failed">Could not connect to this device. Make sure it is hosting a game and try again.</string>
+    <string name="bluetooth_connection_already_active">A Bluetooth connection is already active.</string>
+    <string name="bluetooth_invalid_device_address">The selected Bluetooth device is not available.</string>
+    <string name="sending_invitation_decision">Sending your response…</string>
 </resources>
