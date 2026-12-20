@@ -38,4 +38,8 @@
     <string name="bluetooth_not_supported">Bluetooth is not supported on this device.</string>
     <string name="bluetooth_scan_failed">Bluetooth discovery could not be started. Please try again.</string>
     <string name="bluetooth_scan_already_running">A Bluetooth scan is already in progress.</string>
+    <string name="bluetooth_server_already_running">A Bluetooth game server is already running.</string>
+    <string name="bluetooth_server_failed">Bluetooth server stopped while waiting for a player.</string>
+    <string name="connection_established">Connection established</string>
+    <string name="bluetooth_connected_waiting_for_game">Connected to the player. Chessboard setup is the next step.</string>
 </resources>

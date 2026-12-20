@@ -32,6 +32,7 @@ class BluetoothGameServer(context: Context) {
     private val lock = Any()
 
     private var serverSocket: BluetoothServerSocket? = null
+    private var activeConnection: BluetoothSocket? = null
     private var acceptThread: Thread? = null
     private var generation = 0
 
@@ -110,6 +111,7 @@ class BluetoothGameServer(context: Context) {
                 if (currentGeneration != generation) {
                     false
                 } else {
+                    activeConnection = connectedSocket
                     serverSocket = null
                     acceptThread = null
                     true
@@ -171,12 +173,16 @@ class BluetoothGameServer(context: Context) {
     }
 
     fun stop() {
-        val socket = synchronized(lock) {
+        val sockets = synchronized(lock) {
             generation++
             acceptThread = null
-            serverSocket.also { serverSocket = null }
+            val activeSockets = serverSocket to activeConnection
+            serverSocket = null
+            activeConnection = null
+            activeSockets
         }
-        closeServerSocket(socket)
+        closeServerSocket(sockets.first)
+        closeBluetoothSocket(sockets.second)
     }
 
     private fun closeServerSocket(socket: BluetoothServerSocket?) {
@@ -187,9 +193,9 @@ class BluetoothGameServer(context: Context) {
         }
     }
 
-    private fun closeBluetoothSocket(socket: BluetoothSocket) {
+    private fun closeBluetoothSocket(socket: BluetoothSocket?) {
         try {
-            socket.close()
+            socket?.close()
         } catch (error: IOException) {
             Log.e(TAG, "Failed to close Bluetooth connection", error)
         }

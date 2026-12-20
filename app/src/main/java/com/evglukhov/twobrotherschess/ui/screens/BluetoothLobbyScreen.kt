@@ -33,6 +33,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.evglukhov.twobrotherschess.R
 import com.evglukhov.twobrotherschess.data.bluetooth.BluetoothGameServer
+import com.evglukhov.twobrotherschess.data.bluetooth.BluetoothGameServerStartResult
 import com.evglukhov.twobrotherschess.ui.components.ChessBodyText
 import com.evglukhov.twobrotherschess.ui.components.ChessCard
 import com.evglukhov.twobrotherschess.ui.components.ChessCardTitle
@@ -52,6 +53,9 @@ fun BluetoothLobbyScreen(
     var isHosting by remember { mutableStateOf(false) }
     var visibilityRequestFailed by remember { mutableStateOf(false) }
     var visibilityDurationSeconds by remember { mutableStateOf(0) }
+    var serverErrorMessage by remember { mutableStateOf<Int?>(null) }
+    var hasIncomingInvitation by remember { mutableStateOf(false) }
+    var invitationAccepted by remember { mutableStateOf(false) }
 
     val context = LocalContext.current
     val isPreview = LocalInspectionMode.current
@@ -69,11 +73,36 @@ fun BluetoothLobbyScreen(
         ActivityResultContracts.StartActivityForResult()
     ) { result ->
         val duration = result.resultCode
-        visibilityRequestFailed = duration <= 0
-        isHosting = duration > 0
 
-        if (duration > 0) {
-            visibilityDurationSeconds = duration
+        if (duration <= 0) {
+            visibilityRequestFailed = true
+            isHosting = false
+            visibilityDurationSeconds = 0
+        } else {
+            visibilityRequestFailed = false
+
+            val startResult = gameServer?.start(
+                onConnected = {
+                    hasIncomingInvitation = true
+                    visibilityDurationSeconds = 0
+                },
+                onError = {
+                    serverErrorMessage = R.string.bluetooth_server_failed
+                    isHosting = false
+                    visibilityDurationSeconds = 0
+                }
+            ) ?: BluetoothGameServerStartResult.BLUETOOTH_UNAVAILABLE
+
+            serverErrorMessage = when (startResult) {
+                BluetoothGameServerStartResult.STARTED -> null
+                BluetoothGameServerStartResult.BLUETOOTH_UNAVAILABLE -> R.string.bluetooth_not_supported
+                BluetoothGameServerStartResult.BLUETOOTH_DISABLED -> R.string.bluetooth_is_off
+                BluetoothGameServerStartResult.PERMISSION_DENIED -> R.string.bluetooth_permissions_required
+                BluetoothGameServerStartResult.ALREADY_RUNNING -> R.string.bluetooth_server_already_running
+            }
+
+            isHosting = startResult == BluetoothGameServerStartResult.STARTED
+            visibilityDurationSeconds = if (isHosting) duration else 0
         }
     }
 
@@ -89,11 +118,13 @@ fun BluetoothLobbyScreen(
             )
         } else {
             visibilityRequestFailed = true
+            serverErrorMessage = null
         }
     }
 
     val requestVisibility = {
         visibilityRequestFailed = false
+        serverErrorMessage = null
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             bluetoothPermissionLauncher.launch(
                 arrayOf(
@@ -111,6 +142,7 @@ fun BluetoothLobbyScreen(
     LaunchedEffect(visibilityDurationSeconds) {
         if (visibilityDurationSeconds > 0) {
             delay(visibilityDurationSeconds.seconds)
+            gameServer?.stop()
             isHosting = false
             visibilityDurationSeconds = 0
         }
@@ -137,15 +169,63 @@ fun BluetoothLobbyScreen(
             }
         }
 
-        if (!isHosting) {
-            ChessSecondaryButton(onClick = onFindGameClick, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.find_game))
-            }
-            ChessPrimaryButton(onClick = requestVisibility, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.create_game))
-            }
-        } else {
+        serverErrorMessage?.let { messageId ->
             ChessCard(modifier = Modifier.fillMaxWidth()) {
+                ChessBodyText(stringResource(messageId))
+            }
+        }
+
+        when {
+            hasIncomingInvitation -> ChessCard(modifier = Modifier.fillMaxWidth()) {
+                ChessCardTitle(stringResource(R.string.incoming_invitation))
+                ChessBodyText(stringResource(R.string.player_wants_to_play))
+                ChessBodyText(stringResource(R.string.accept_to_connect_over_bluetooth))
+
+                ChessPrimaryButton(
+                    onClick = {
+                        hasIncomingInvitation = false
+                        invitationAccepted = true
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(stringResource(R.string.accept))
+                }
+
+                ChessSecondaryButton(
+                    onClick = {
+                        gameServer?.stop()
+                        hasIncomingInvitation = false
+                        invitationAccepted = false
+                        isHosting = false
+                        visibilityDurationSeconds = 0
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(stringResource(R.string.decline))
+                }
+            }
+
+            invitationAccepted -> ChessCard(modifier = Modifier.fillMaxWidth()) {
+                ChessCardTitle(stringResource(R.string.connection_established))
+                ChessBodyText(stringResource(R.string.bluetooth_connected_waiting_for_game))
+            }
+
+            !isHosting -> {
+                ChessSecondaryButton(
+                    onClick = onFindGameClick,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(stringResource(R.string.find_game))
+                }
+                ChessPrimaryButton(
+                    onClick = requestVisibility,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(stringResource(R.string.create_game))
+                }
+            }
+
+            else -> ChessCard(modifier = Modifier.fillMaxWidth()) {
                 ChessCardTitle(stringResource(R.string.device_visible))
                 ChessBodyText(stringResource(R.string.nearby_players_can_find_game))
                 ChessCardTitle(stringResource(R.string.waiting_for_player))
