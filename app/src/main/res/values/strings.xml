@@ -5,6 +5,7 @@
     <string name="home_title">Two Brothers Chess</string>
     <string name="home_subtitle">Play chess with a friend</string>
     <string name="play_button">Play</string>
+    <string name="home_tagline">A CLASSIC GAME, SHARED</string>
     <string name="nearby_player">Nearby player</string>
     <string name="game_hosted_nearby">Game hosted nearby</string>
     <string name="play_with_a_friend">Play with a friend</string>
