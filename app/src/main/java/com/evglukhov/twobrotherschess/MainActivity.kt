@@ -2,6 +2,7 @@ package com.evglukhov.twobrotherschess
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.Image
@@ -32,15 +33,20 @@ import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import com.evglukhov.twobrotherschess.ui.components.HostingStatusBanner
-import com.evglukhov.twobrotherschess.ui.components.ChessSecondaryButton
+import com.evglukhov.twobrotherschess.ui.kit.ChessSecondaryButton
+import com.evglukhov.twobrotherschess.ui.kit.ChessSideDrawer
+import com.evglukhov.twobrotherschess.ui.kit.HostingStatusBanner
+import com.evglukhov.twobrotherschess.ui.kit.MainBottomBar
+import com.evglukhov.twobrotherschess.ui.kit.MainTab
 import com.evglukhov.twobrotherschess.ui.screens.bluetoothlobby.BluetoothLobbyStatus
 import com.evglukhov.twobrotherschess.ui.screens.bluetoothlobby.BluetoothLobbyViewModel
 import com.evglukhov.twobrotherschess.ui.screens.bluetoothlobby.BluetoothLobbyRoute
 import com.evglukhov.twobrotherschess.ui.screens.board.ChessBoardScreen
 import com.evglukhov.twobrotherschess.ui.screens.findgame.FindGameRoute
 import com.evglukhov.twobrotherschess.ui.screens.home.HomeScreen
+import com.evglukhov.twobrotherschess.ui.screens.play.PlayScreen
 import com.evglukhov.twobrotherschess.ui.screens.splash.SplashScreen
 import com.evglukhov.twobrotherschess.ui.theme.TwoBrothersChessTheme
 
@@ -96,7 +102,15 @@ private fun ChessSecondaryButtonPreview() {
 @Composable
 private fun AppNavigator(bluetoothLobbyViewModel: BluetoothLobbyViewModel) {
     val navController = rememberNavController()
+    val currentRoute by navController.currentBackStackEntryAsState()
     val uiState by bluetoothLobbyViewModel.uiState.collectAsState()
+    var drawerOpen by remember { mutableStateOf(false) }
+    val route = currentRoute?.destination?.route
+    val showMainBottomBar = route in setOf("home", "play", "lobby", "find")
+    val selectedTab = if (route == "home") MainTab.Home else MainTab.Play
+    BackHandler(enabled = drawerOpen) {
+        drawerOpen = false
+    }
 
     Box(modifier = Modifier.fillMaxSize()) {
         Image(
@@ -145,6 +159,25 @@ private fun AppNavigator(bluetoothLobbyViewModel: BluetoothLobbyViewModel) {
 
                     else -> Unit
                 }
+            },
+            bottomBar = {
+                if (showMainBottomBar) {
+                    MainBottomBar(
+                        selectedTab = selectedTab,
+                        onHomeClick = {
+                            navController.popBackStack("home", inclusive = false)
+                        },
+                        onPlayClick = {
+                            if (route == "home") {
+                                navController.navigate("play") {
+                                    launchSingleTop = true
+                                }
+                            } else {
+                                navController.popBackStack("play", inclusive = false)
+                            }
+                        }
+                    )
+                }
             }
         ) { innerPadding ->
             NavHost(
@@ -154,8 +187,17 @@ private fun AppNavigator(bluetoothLobbyViewModel: BluetoothLobbyViewModel) {
             ) {
                 composable("home") {
                     HomeScreen(
-                        onPlayClick = { navController.navigate("lobby") },
                         onBoardPreviewClick = { navController.navigate("board") }
+                    )
+                }
+                composable("play") {
+                    PlayScreen(
+                        onLocalMultiplayerClick = {
+                            navController.navigate("lobby") {
+                                launchSingleTop = true
+                            }
+                        },
+                        onMenuClick = { drawerOpen = true }
                     )
                 }
                 composable("lobby") {
@@ -176,6 +218,10 @@ private fun AppNavigator(bluetoothLobbyViewModel: BluetoothLobbyViewModel) {
                     ChessBoardScreen(onBackClick = { navController.popBackStack() })
                 }
             }
+        }
+
+        if (drawerOpen && route in setOf("home", "play")) {
+            ChessSideDrawer(onDismiss = { drawerOpen = false })
         }
     }
 }

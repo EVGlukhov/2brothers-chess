@@ -1,4 +1,4 @@
-package com.evglukhov.twobrotherschess.ui.components
+package com.evglukhov.twobrotherschess.ui.kit
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement

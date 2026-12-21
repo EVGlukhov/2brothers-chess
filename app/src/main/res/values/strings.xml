@@ -1,10 +1,25 @@
 <resources>
-    <string name="app_name">TwoBrothersChess</string>
+    <string name="app_name">Two Brothers Chess</string>
     <string name="create_game">Create game</string>
     <string name="join_game">Join game</string>
-    <string name="home_title">Two Brothers Chess</string>
-    <string name="home_subtitle">Play chess with a friend</string>
+    <string name="home_title">Play Chess</string>
+    <string name="home_subtitle">Local game with a friend</string>
     <string name="play_button">Play</string>
+    <string name="play_screen_title">Play</string>
+    <string name="local_multiplayer">Local Multiplayer</string>
+    <string name="local_multiplayer_subtitle">Play nearby via Bluetooth</string>
+    <string name="chess_hero_description">A white and a gold knight facing each other on a chessboard</string>
+    <string name="profile">Profile</string>
+    <string name="achievements">Achievements</string>
+    <string name="saved_games">Saved Games</string>
+    <string name="help_feedback">Help &amp; Feedback</string>
+    <string name="about">About</string>
+    <string name="open_navigation_menu">Open navigation menu</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_play">Play</string>
+    <string name="nav_practice">Practice</string>
+    <string name="nav_stats">Stats</string>
+    <string name="nav_settings">Settings</string>
     <string name="home_tagline">A CLASSIC GAME, SHARED</string>
     <string name="hosting_waiting_for_player">Game is waiting for a player</string>
     <string name="hosting_time_remaining">Visible for %1$02d:%2$02d</string>
@@ -57,7 +72,7 @@
     <string name="bluetooth_waiting_for_host_decision">Connected. Waiting for the host to respond.</string>
     <string name="bluetooth_invitation_declined">The host declined the invitation.</string>
     <string name="open_chessboard">Open chessboard</string>
-    <string name="board_preview">Board preview</string>
+    <string name="board_preview">Board Preview</string>
     <string name="chessboard_title">Chessboard</string>
     <string name="chessboard_preview_note">Starting position preview. Moves are not connected yet.</string>
     <string name="chessboard_2d_image_description">2D chessboard in the starting position</string>

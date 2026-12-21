@@ -1,6 +1,7 @@
 package com.evglukhov.twobrotherschess.ui.theme
 
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 
@@ -24,6 +25,7 @@ fun TwoBrothersChessTheme(content: @Composable () -> Unit) {
     MaterialTheme(
         colorScheme = ChessColorScheme,
         typography = Typography,
-        content = content
-    )
+    ) {
+        ProvideTextStyle(Typography.bodyLarge, content)
+    }
 }

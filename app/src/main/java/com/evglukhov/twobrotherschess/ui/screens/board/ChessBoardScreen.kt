@@ -41,17 +41,15 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.runtime.withFrameNanos
 import com.google.android.filament.LightManager
 import com.google.android.filament.Camera
 import com.google.android.filament.ColorGrading
 import com.google.android.filament.View
 import com.evglukhov.twobrotherschess.R
-import com.evglukhov.twobrotherschess.ui.components.ChessPrimaryButton
+import com.evglukhov.twobrotherschess.ui.kit.ChessPrimaryButton
 import com.evglukhov.twobrotherschess.ui.theme.ChessBackground
 import com.evglukhov.twobrotherschess.ui.theme.ChessMutedText
 import com.evglukhov.twobrotherschess.ui.theme.ChessOnBackground
@@ -104,9 +102,8 @@ fun ChessBoardScreen(
 
         Text(
             text = stringResource(R.string.chessboard_title),
-            style = MaterialTheme.typography.headlineSmall,
-            color = ChessOnBackground,
-            fontWeight = FontWeight.SemiBold
+            style = MaterialTheme.typography.headlineMedium,
+            color = ChessOnBackground
         )
 
         Box(
@@ -190,8 +187,7 @@ private fun BoardModeOption(
         Text(
             text = label,
             color = if (selected) ChessOnPrimary else ChessMutedText,
-            fontWeight = FontWeight.SemiBold,
-            fontSize = 14.sp
+            style = MaterialTheme.typography.labelLarge
         )
     }
 }

@@ -18,12 +18,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.evglukhov.twobrotherschess.R
-import com.evglukhov.twobrotherschess.ui.components.ChessBodyText
-import com.evglukhov.twobrotherschess.ui.components.ChessCard
-import com.evglukhov.twobrotherschess.ui.components.ChessCardTitle
-import com.evglukhov.twobrotherschess.ui.components.ChessPrimaryButton
-import com.evglukhov.twobrotherschess.ui.components.ChessScreenTitle
-import com.evglukhov.twobrotherschess.ui.components.ChessSecondaryButton
+import com.evglukhov.twobrotherschess.ui.kit.ChessBodyText
+import com.evglukhov.twobrotherschess.ui.kit.ChessCard
+import com.evglukhov.twobrotherschess.ui.kit.ChessCardTitle
+import com.evglukhov.twobrotherschess.ui.kit.ChessPrimaryButton
+import com.evglukhov.twobrotherschess.ui.kit.ChessScreenTitle
+import com.evglukhov.twobrotherschess.ui.kit.ChessSecondaryButton
 import com.evglukhov.twobrotherschess.ui.theme.TwoBrothersChessTheme
 
 @Composable

@@ -2,11 +2,14 @@ package com.evglukhov.twobrotherschess.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-val ChessBackground = Color(0xFF120C07)
-val ChessSurface = Color(0xFF24180F)
-val ChessPrimary = Color(0xFFE0AA4F)
-val ChessOnPrimary = Color(0xFF1A1108)
-val ChessOnBackground = Color(0xFFF3E7CE)
-val ChessMutedText = Color(0xFFB7A58B)
-val ChessOutline = Color(0xFF684724)
-val ChessStatusActive = Color(0xFF7FA77C)
+val ChessBackground = Color(0xFF0D0603)
+val ChessSurface = Color(0xFF1A0D07)
+val ChessSurfaceVariant = Color(0xFF2B140A)
+val ChessPrimary = Color(0xFFF6B84B)
+val ChessOnPrimary = Color(0xFF0D0603)
+val ChessOnBackground = Color(0xFFF9E6C7)
+val ChessMutedText = Color(0xFFC7B49A)
+val ChessDisabledText = Color(0xFF796858)
+val ChessOutline = Color(0xFF5A2C0F)
+val ChessAccent = Color(0xFFC77A1F)
+val ChessStatusActive = Color(0xFF4CAF50)

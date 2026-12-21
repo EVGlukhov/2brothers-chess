@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -20,9 +21,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.sp
 import com.evglukhov.twobrotherschess.R
+import com.evglukhov.twobrotherschess.ui.theme.ChessOnBackground
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.milliseconds
@@ -30,7 +30,6 @@ import kotlin.time.Duration.Companion.milliseconds
 private const val SPLASH_DURATION_MS = 1_800
 private const val COMPLETED_PROGRESS_VISIBLE_MS = 250L
 private val SplashBackground = Color(0xFF2A1208)
-private val ProgressMaskBackground = Color(0xFF2A1208)
 private val Gold = Color(0xFFF1BE50)
 
 @Composable
@@ -65,20 +64,8 @@ fun SplashScreen(
         )
 
         Canvas(modifier = Modifier.fillMaxSize()) {
-            drawRect(
-                color = ProgressMaskBackground,
-                topLeft = androidx.compose.ui.geometry.Offset(
-                    size.width * 0.375f,
-                    size.height * 0.708f
-                ),
-                size = androidx.compose.ui.geometry.Size(
-                    size.width * 0.25f,
-                    size.height * 0.039f
-                )
-            )
-
             val barLeft = size.width * 0.20f
-            val barTop = size.height * 0.691f
+            val barTop = size.height * 0.687f
             val barWidth = size.width * 0.60f * progress.value
             val barHeight = size.height * 0.013f
 
@@ -104,9 +91,10 @@ fun SplashScreen(
         ) {
             Text(
                 text = "${(progress.value * 100).roundToInt()}%",
-                color = Color(0xFFF5E6C7),
-                fontSize = 20.sp,
-                fontWeight = FontWeight.SemiBold
+                color = ChessOnBackground,
+                style = MaterialTheme.typography.headlineSmall.copy(
+                    fontFeatureSettings = "tnum"
+                )
             )
         }
     }

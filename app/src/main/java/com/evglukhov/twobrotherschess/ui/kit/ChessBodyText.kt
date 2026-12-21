@@ -1,4 +1,4 @@
-package com.evglukhov.twobrotherschess.ui.components
+package com.evglukhov.twobrotherschess.ui.kit
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ProvideTextStyle
@@ -6,10 +6,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 
 @Composable
-fun ChessScreenTitle(text: String) {
+fun ChessBodyText(text: String) {
     ProvideTextStyle(
-        MaterialTheme.typography.headlineMedium.copy(
-            color = MaterialTheme.colorScheme.onBackground
+        MaterialTheme.typography.bodyLarge.copy(
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
     ) {
         Text(text)

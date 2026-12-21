@@ -1,8 +1,10 @@
-package com.evglukhov.twobrotherschess.ui.components
+package com.evglukhov.twobrotherschess.ui.kit
 
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 
@@ -17,6 +19,10 @@ fun ChessPrimaryButton(
         modifier = modifier.heightIn(min = ChessButtonDefaults.minHeight),
         shape = ChessButtonDefaults.shape,
         contentPadding = ChessButtonDefaults.contentPadding,
-        content = content
+        content = {
+            ProvideTextStyle(MaterialTheme.typography.titleMedium) {
+                content()
+            }
+        }
     )
 }

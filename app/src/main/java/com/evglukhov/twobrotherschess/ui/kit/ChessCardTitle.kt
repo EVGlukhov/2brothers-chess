@@ -1,4 +1,4 @@
-package com.evglukhov.twobrotherschess.ui.components
+package com.evglukhov.twobrotherschess.ui.kit
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
