@@ -10,14 +10,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.lifecycle.viewmodel.compose.viewModel
 
 @Composable
 fun BluetoothLobbyRoute(
+    viewModel: BluetoothLobbyViewModel,
     onBackClick: () -> Unit,
     onFindGameClick: () -> Unit
 ) {
-    val viewModel: BluetoothLobbyViewModel = viewModel()
     val uiState by viewModel.uiState.collectAsState()
 
     val discoverabilityLauncher = rememberLauncherForActivityResult(

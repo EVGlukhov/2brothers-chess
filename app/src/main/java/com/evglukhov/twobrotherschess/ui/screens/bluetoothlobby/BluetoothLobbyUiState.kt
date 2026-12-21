@@ -23,5 +23,6 @@ internal enum class BluetoothLobbyError {
 
 internal data class BluetoothLobbyUiState(
     val status: BluetoothLobbyStatus = BluetoothLobbyStatus.Idle,
-    val error: BluetoothLobbyError? = null
+    val error: BluetoothLobbyError? = null,
+    val hostingSecondsRemaining: Int? = null
 )

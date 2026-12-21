@@ -6,6 +6,9 @@
     <string name="home_subtitle">Play chess with a friend</string>
     <string name="play_button">Play</string>
     <string name="home_tagline">A CLASSIC GAME, SHARED</string>
+    <string name="hosting_waiting_for_player">Game is waiting for a player</string>
+    <string name="hosting_time_remaining">Visible for %1$02d:%2$02d</string>
+    <string name="hosting_invitation_received">Player connected — invitation received</string>
     <string name="nearby_player">Nearby player</string>
     <string name="game_hosted_nearby">Game hosted nearby</string>
     <string name="play_with_a_friend">Play with a friend</string>

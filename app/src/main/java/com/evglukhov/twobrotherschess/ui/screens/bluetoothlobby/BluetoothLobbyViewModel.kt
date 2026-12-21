@@ -32,7 +32,19 @@ class BluetoothLobbyViewModel(application: Application) : AndroidViewModel(appli
         _uiState.update {
             it.copy(
                 status = BluetoothLobbyStatus.Idle,
-                error = BluetoothLobbyError.VisibilityNotEnabled
+                error = BluetoothLobbyError.VisibilityNotEnabled,
+                hostingSecondsRemaining = null
+            )
+        }
+    }
+
+    fun cancelHosting() {
+        stopHostingResources()
+        _uiState.update {
+            it.copy(
+                status = BluetoothLobbyStatus.Idle,
+                error = null,
+                hostingSecondsRemaining = null
             )
         }
     }
@@ -67,7 +79,8 @@ class BluetoothLobbyViewModel(application: Application) : AndroidViewModel(appli
                     _uiState.update {
                         it.copy(
                             status = BluetoothLobbyStatus.InvitationAccepted,
-                            error = null
+                            error = null,
+                            hostingSecondsRemaining = null
                         )
                     }
                 } else {
@@ -75,7 +88,8 @@ class BluetoothLobbyViewModel(application: Application) : AndroidViewModel(appli
                     _uiState.update {
                         it.copy(
                             status = BluetoothLobbyStatus.Idle,
-                            error = null
+                            error = null,
+                            hostingSecondsRemaining = null
                         )
                     }
                 }
@@ -85,7 +99,8 @@ class BluetoothLobbyViewModel(application: Application) : AndroidViewModel(appli
                 _uiState.update {
                     it.copy(
                         status = BluetoothLobbyStatus.Idle,
-                        error = BluetoothLobbyError.ServerFailed
+                        error = BluetoothLobbyError.ServerFailed,
+                        hostingSecondsRemaining = null
                     )
                 }
             }
@@ -99,7 +114,8 @@ class BluetoothLobbyViewModel(application: Application) : AndroidViewModel(appli
                 _uiState.update { current ->
                     current.copy(
                         status = BluetoothLobbyStatus.Idle,
-                        error = BluetoothLobbyError.AdvertisingFailed
+                        error = BluetoothLobbyError.AdvertisingFailed,
+                        hostingSecondsRemaining = null
                     )
                 }
             }
@@ -111,7 +127,8 @@ class BluetoothLobbyViewModel(application: Application) : AndroidViewModel(appli
             _uiState.update {
                 it.copy(
                     status = BluetoothLobbyStatus.Idle,
-                    error = beaconError
+                    error = beaconError,
+                    hostingSecondsRemaining = null
                 )
             }
             return
@@ -124,7 +141,8 @@ class BluetoothLobbyViewModel(application: Application) : AndroidViewModel(appli
                 _uiState.update {
                     it.copy(
                         status = BluetoothLobbyStatus.IncomingInvitation(),
-                        error = null
+                        error = null,
+                        hostingSecondsRemaining = null
                     )
                 }
             },
@@ -133,7 +151,8 @@ class BluetoothLobbyViewModel(application: Application) : AndroidViewModel(appli
                 _uiState.update {
                     it.copy(
                         status = BluetoothLobbyStatus.Idle,
-                        error = BluetoothLobbyError.ServerFailed
+                        error = BluetoothLobbyError.ServerFailed,
+                        hostingSecondsRemaining = null
                     )
                 }
             }
@@ -145,7 +164,8 @@ class BluetoothLobbyViewModel(application: Application) : AndroidViewModel(appli
             _uiState.update {
                 it.copy(
                     status = BluetoothLobbyStatus.Idle,
-                    error = serverError
+                    error = serverError,
+                    hostingSecondsRemaining = null
                 )
             }
             return
@@ -154,18 +174,33 @@ class BluetoothLobbyViewModel(application: Application) : AndroidViewModel(appli
         _uiState.update {
             it.copy(
                 status = BluetoothLobbyStatus.Hosting,
-                error = null
+                error = null,
+                hostingSecondsRemaining = durationSeconds
             )
         }
 
         hostingTimeoutJob = viewModelScope.launch {
-            delay(durationSeconds.toLong() * 1_000L)
+            var remainingSeconds = durationSeconds
+            while (remainingSeconds > 0) {
+                delay(1_000L)
+                remainingSeconds--
+                _uiState.update { current ->
+                    if (current.status == BluetoothLobbyStatus.Hosting) {
+                        current.copy(hostingSecondsRemaining = remainingSeconds)
+                    } else {
+                        current
+                    }
+                }
+            }
             hostingTimeoutJob = null
             gameBeacon.stop()
             gameServer.stop()
             _uiState.update { current ->
                 if (current.status == BluetoothLobbyStatus.Hosting) {
-                    current.copy(status = BluetoothLobbyStatus.Idle)
+                    current.copy(
+                        status = BluetoothLobbyStatus.Idle,
+                        hostingSecondsRemaining = null
+                    )
                 } else {
                     current
                 }
