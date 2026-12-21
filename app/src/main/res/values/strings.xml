@@ -56,4 +56,13 @@
     <string name="sending_invitation_decision">Sending your response…</string>
     <string name="bluetooth_waiting_for_host_decision">Connected. Waiting for the host to respond.</string>
     <string name="bluetooth_invitation_declined">The host declined the invitation.</string>
+    <string name="open_chessboard">Open chessboard</string>
+    <string name="board_preview">Board preview</string>
+    <string name="chessboard_title">Chessboard</string>
+    <string name="chessboard_preview_note">Starting position preview. Moves are not connected yet.</string>
+    <string name="chessboard_2d_image_description">2D chessboard in the starting position</string>
+    <string name="chessboard_model_loading">Loading 3D chessboard…</string>
+    <string name="chessboard_model_failed">Could not load the 3D chessboard.</string>
+    <string name="retry">Retry</string>
+    <string name="rotate_3d_board_hint">Drag to rotate · Pinch to zoom</string>
 </resources>

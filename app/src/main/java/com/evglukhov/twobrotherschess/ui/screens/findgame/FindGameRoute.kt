@@ -24,6 +24,7 @@ private fun bluetoothPermissionsForSearch(): Array<String> =
 @Composable
 fun FindGameRoute(
     onBackClick: () -> Unit,
+    onOpenBoardClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val viewModel: FindGameViewModel = viewModel()
@@ -45,6 +46,7 @@ fun FindGameRoute(
     FindGameScreen(
         uiState = uiState,
         onBackClick = onBackClick,
+        onOpenBoardClick = onOpenBoardClick,
         onSearchAgain = {
             permissionLauncher.launch(bluetoothPermissionsForSearch())
         },

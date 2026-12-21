@@ -15,7 +15,8 @@ import androidx.compose.runtime.remember
 fun BluetoothLobbyRoute(
     viewModel: BluetoothLobbyViewModel,
     onBackClick: () -> Unit,
-    onFindGameClick: () -> Unit
+    onFindGameClick: () -> Unit,
+    onOpenBoardClick: () -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsState()
 
@@ -51,6 +52,7 @@ fun BluetoothLobbyRoute(
         uiState = uiState,
         onBackClick = onBackClick,
         onFindGameClick = onFindGameClick,
+        onOpenBoardClick = onOpenBoardClick,
         onCreateGameClick = {
             viewModel.onVisibilityRequestStarted()
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {

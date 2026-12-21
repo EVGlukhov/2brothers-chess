@@ -31,6 +31,7 @@ internal fun BluetoothLobbyScreen(
     uiState: BluetoothLobbyUiState,
     onBackClick: () -> Unit,
     onFindGameClick: () -> Unit,
+    onOpenBoardClick: () -> Unit,
     onCreateGameClick: () -> Unit,
     onSendInvitationDecision: (Boolean) -> Unit,
     modifier: Modifier = Modifier
@@ -133,6 +134,12 @@ internal fun BluetoothLobbyScreen(
             ) {
                 ChessCardTitle(stringResource(R.string.connection_established))
                 ChessBodyText(stringResource(R.string.bluetooth_connected_waiting_for_game))
+                ChessPrimaryButton(
+                    onClick = onOpenBoardClick,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(stringResource(R.string.open_chessboard))
+                }
             }
         }
     }
@@ -150,6 +157,7 @@ private fun BluetoothLobbyScreenPreview() {
                 uiState = BluetoothLobbyUiState(),
                 onBackClick = {},
                 onFindGameClick = {},
+                onOpenBoardClick = {},
                 onCreateGameClick = {},
                 onSendInvitationDecision = {}
             )

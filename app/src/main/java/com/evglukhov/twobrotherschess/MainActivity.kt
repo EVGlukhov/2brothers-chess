@@ -4,6 +4,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.Image
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -20,6 +21,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.core.view.WindowCompat
@@ -34,6 +38,7 @@ import com.evglukhov.twobrotherschess.ui.components.ChessSecondaryButton
 import com.evglukhov.twobrotherschess.ui.screens.bluetoothlobby.BluetoothLobbyStatus
 import com.evglukhov.twobrotherschess.ui.screens.bluetoothlobby.BluetoothLobbyViewModel
 import com.evglukhov.twobrotherschess.ui.screens.bluetoothlobby.BluetoothLobbyRoute
+import com.evglukhov.twobrotherschess.ui.screens.board.ChessBoardScreen
 import com.evglukhov.twobrotherschess.ui.screens.findgame.FindGameRoute
 import com.evglukhov.twobrotherschess.ui.screens.home.HomeScreen
 import com.evglukhov.twobrotherschess.ui.screens.splash.SplashScreen
@@ -93,66 +98,83 @@ private fun AppNavigator(bluetoothLobbyViewModel: BluetoothLobbyViewModel) {
     val navController = rememberNavController()
     val uiState by bluetoothLobbyViewModel.uiState.collectAsState()
 
-    Scaffold(
-        modifier = Modifier.fillMaxSize(),
-        containerColor = MaterialTheme.colorScheme.background,
-        topBar = {
-            when (val status = uiState.status) {
-                BluetoothLobbyStatus.Hosting -> HostingStatusBanner(
-                    title = stringResource(R.string.hosting_waiting_for_player),
-                    subtitle = uiState.hostingSecondsRemaining?.let { seconds ->
-                        stringResource(
-                            R.string.hosting_time_remaining,
-                            seconds / 60,
-                            seconds % 60
-                        )
-                    },
-                    onOpenLobby = {
-                        if (!navController.popBackStack("lobby", inclusive = false)) {
-                            navController.navigate("lobby") {
-                                launchSingleTop = true
-                            }
-                        }
-                    },
-                    onCancelHosting = bluetoothLobbyViewModel::cancelHosting
-                )
+    Box(modifier = Modifier.fillMaxSize()) {
+        Image(
+            painter = painterResource(R.drawable.tbc_app_background),
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxSize()
+        )
 
-                is BluetoothLobbyStatus.IncomingInvitation -> HostingStatusBanner(
-                    title = stringResource(R.string.hosting_invitation_received),
-                    subtitle = null,
-                    onOpenLobby = {
-                        if (!navController.popBackStack("lobby", inclusive = false)) {
-                            navController.navigate("lobby") {
-                                launchSingleTop = true
+        Scaffold(
+            modifier = Modifier.fillMaxSize(),
+            containerColor = Color.Transparent,
+            topBar = {
+                when (val status = uiState.status) {
+                    BluetoothLobbyStatus.Hosting -> HostingStatusBanner(
+                        title = stringResource(R.string.hosting_waiting_for_player),
+                        subtitle = uiState.hostingSecondsRemaining?.let { seconds ->
+                            stringResource(
+                                R.string.hosting_time_remaining,
+                                seconds / 60,
+                                seconds % 60
+                            )
+                        },
+                        onOpenLobby = {
+                            if (!navController.popBackStack("lobby", inclusive = false)) {
+                                navController.navigate("lobby") {
+                                    launchSingleTop = true
+                                }
                             }
-                        }
-                    },
-                    onCancelHosting = bluetoothLobbyViewModel::cancelHosting
-                )
+                        },
+                        onCancelHosting = bluetoothLobbyViewModel::cancelHosting
+                    )
 
-                else -> Unit
+                    is BluetoothLobbyStatus.IncomingInvitation -> HostingStatusBanner(
+                        title = stringResource(R.string.hosting_invitation_received),
+                        subtitle = null,
+                        onOpenLobby = {
+                            if (!navController.popBackStack("lobby", inclusive = false)) {
+                                navController.navigate("lobby") {
+                                    launchSingleTop = true
+                                }
+                            }
+                        },
+                        onCancelHosting = bluetoothLobbyViewModel::cancelHosting
+                    )
+
+                    else -> Unit
+                }
             }
-        }
-    ) { innerPadding ->
-        NavHost(
-            navController = navController,
-            startDestination = "home",
-            modifier = Modifier.padding(innerPadding)
-        ) {
-            composable("home") {
-                HomeScreen(
-                    onPlayClick = { navController.navigate("lobby") }
-                )
-            }
-            composable("lobby") {
-                BluetoothLobbyRoute(
-                    viewModel = bluetoothLobbyViewModel,
-                    onBackClick = { navController.popBackStack() },
-                    onFindGameClick = { navController.navigate("find") }
-                )
-            }
-            composable("find") {
-                FindGameRoute(onBackClick = { navController.popBackStack() })
+        ) { innerPadding ->
+            NavHost(
+                navController = navController,
+                startDestination = "home",
+                modifier = Modifier.padding(innerPadding)
+            ) {
+                composable("home") {
+                    HomeScreen(
+                        onPlayClick = { navController.navigate("lobby") },
+                        onBoardPreviewClick = { navController.navigate("board") }
+                    )
+                }
+                composable("lobby") {
+                    BluetoothLobbyRoute(
+                        viewModel = bluetoothLobbyViewModel,
+                        onBackClick = { navController.popBackStack() },
+                        onFindGameClick = { navController.navigate("find") },
+                        onOpenBoardClick = { navController.navigate("board") }
+                    )
+                }
+                composable("find") {
+                    FindGameRoute(
+                        onBackClick = { navController.popBackStack() },
+                        onOpenBoardClick = { navController.navigate("board") }
+                    )
+                }
+                composable("board") {
+                    ChessBoardScreen(onBackClick = { navController.popBackStack() })
+                }
             }
         }
     }

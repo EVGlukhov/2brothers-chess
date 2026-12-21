@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.evglukhov.twobrotherschess.R
 import com.evglukhov.twobrotherschess.ui.components.ChessPrimaryButton
+import com.evglukhov.twobrotherschess.ui.components.ChessSecondaryButton
 import com.evglukhov.twobrotherschess.ui.theme.ChessBackground
 import com.evglukhov.twobrotherschess.ui.theme.ChessMutedText
 import com.evglukhov.twobrotherschess.ui.theme.ChessOnBackground
@@ -43,12 +44,12 @@ import com.evglukhov.twobrotherschess.ui.theme.TwoBrothersChessTheme
 @Composable
 fun HomeScreen(
     onPlayClick: () -> Unit,
+    onBoardPreviewClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(ChessBackground)
             .padding(horizontal = 32.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
@@ -105,7 +106,16 @@ fun HomeScreen(
             )
         }
 
-        Spacer(Modifier.height(40.dp))
+        Spacer(Modifier.height(12.dp))
+
+        ChessSecondaryButton(
+            onClick = onBoardPreviewClick,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text(stringResource(R.string.board_preview))
+        }
+
+        Spacer(Modifier.height(28.dp))
 
         Text(
             text = stringResource(R.string.home_tagline),
@@ -250,7 +260,7 @@ private fun KingIllustration(modifier: Modifier = Modifier) {
 private fun HomeScreenPreview() {
     TwoBrothersChessTheme {
         Surface(modifier = Modifier.fillMaxSize(), color = ChessBackground) {
-            HomeScreen(onPlayClick = {})
+        HomeScreen(onPlayClick = {}, onBoardPreviewClick = {})
         }
     }
 }

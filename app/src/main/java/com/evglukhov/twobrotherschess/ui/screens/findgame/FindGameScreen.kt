@@ -30,6 +30,7 @@ import com.evglukhov.twobrotherschess.ui.theme.TwoBrothersChessTheme
 internal fun FindGameScreen(
     uiState: FindGameUiState,
     onBackClick: () -> Unit,
+    onOpenBoardClick: () -> Unit,
     onSearchAgain: () -> Unit,
     onDeviceClick: (NearbyBluetoothDevice) -> Unit,
     modifier: Modifier = Modifier
@@ -127,6 +128,12 @@ internal fun FindGameScreen(
                     ChessBodyText(
                         stringResource(R.string.bluetooth_connected_waiting_for_game)
                     )
+                    ChessPrimaryButton(
+                        onClick = onOpenBoardClick,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(stringResource(R.string.open_chessboard))
+                    }
                 }
             }
 
@@ -173,6 +180,7 @@ private fun FindGameScreenPreview() {
             FindGameScreen(
                 uiState = FindGameUiState(),
                 onBackClick = {},
+                onOpenBoardClick = {},
                 onSearchAgain = {},
                 onDeviceClick = {}
             )
