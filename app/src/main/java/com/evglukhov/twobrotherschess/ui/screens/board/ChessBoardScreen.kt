@@ -1,7 +1,6 @@
 package com.evglukhov.twobrotherschess.ui.screens.board
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,7 +20,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
 import androidx.compose.runtime.getValue
@@ -33,9 +31,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
@@ -43,14 +38,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.runtime.withFrameNanos
 import com.google.android.filament.LightManager
 import com.google.android.filament.Camera
-import com.google.android.filament.ColorGrading
+import com.google.android.filament.Renderer
 import com.google.android.filament.View
 import com.evglukhov.twobrotherschess.R
 import com.evglukhov.twobrotherschess.ui.kit.ChessPrimaryButton
-import com.evglukhov.twobrotherschess.ui.theme.ChessBackground
 import com.evglukhov.twobrotherschess.ui.theme.ChessMutedText
 import com.evglukhov.twobrotherschess.ui.theme.ChessOnBackground
 import com.evglukhov.twobrotherschess.ui.theme.ChessOnPrimary
@@ -64,6 +57,8 @@ import io.github.sceneview.math.Direction
 import io.github.sceneview.math.Position
 import io.github.sceneview.math.colorOf
 import io.github.sceneview.rememberEngine
+import io.github.sceneview.rememberRenderer
+import io.github.sceneview.rememberView
 import io.github.sceneview.rememberCameraNode
 import io.github.sceneview.rememberEnvironment
 import io.github.sceneview.rememberEnvironmentLoader
@@ -195,8 +190,10 @@ private fun BoardModeOption(
 @Composable
 private fun ChessBoard3D(modifier: Modifier = Modifier) {
     val engine = rememberEngine()
+    val renderer = rememberRenderer(engine)
+    val view = rememberView(engine)
     val environmentLoader = rememberEnvironmentLoader(engine)
-    val environment = rememberEnvironment(environmentLoader)
+    val environment = rememberEnvironment(environmentLoader, isOpaque = false)
     val cameraNode = rememberCameraNode(engine) {
         setProjection(42.0, 1.0, 0.1, 100.0, Camera.Fov.VERTICAL)
         lookAt(
@@ -208,47 +205,9 @@ private fun ChessBoard3D(modifier: Modifier = Modifier) {
     }
     val mainLightNode = rememberMainLightNode(engine) {
         intensity = 24_000f
-        color = colorOf(1f, 0.95f, 0.9f)
-        position = Position(x = 0.65f, y = 2.4f, z = 1.2f)
+        color = colorOf(1f, 0.89f, 0.74f)
+        position = Position(x = -0.75f, y = 2.4f, z = 0.85f)
         lookAt(Position(x = 0f, y = 0f, z = 0f), Direction(x = 0f, y = 1f, z = 0f))
-    }
-    val colorGrading = remember(engine) {
-        ColorGrading.Builder()
-            .contrast(1f)
-            .saturation(1f)
-            .build(engine)
-    }
-    LaunchedEffect(cameraNode, colorGrading) {
-        var cameraView = cameraNode.view
-        while (cameraView == null) {
-            withFrameNanos { }
-            cameraView = cameraNode.view
-        }
-        val view = checkNotNull(cameraView)
-        view.setPostProcessingEnabled(true)
-        view.bloomOptions = View.BloomOptions().apply {
-            enabled = true
-            threshold = true
-            highlight = 0.85f
-            strength = 0.28f
-            levels = 6
-        }
-        view.colorGrading = colorGrading
-        view.vignetteOptions = View.VignetteOptions().apply {
-            enabled = true
-            midPoint = 0.72f
-            roundness = 0.8f
-            feather = 0.35f
-            color = floatArrayOf(0f, 0f, 0f, 1f)
-        }
-        view.depthOfFieldOptions = View.DepthOfFieldOptions().apply {
-            enabled = true
-            maxApertureDiameter = 0.0168f
-            cocScale = 0.6f
-        }
-    }
-    DisposableEffect(engine, colorGrading) {
-        onDispose { engine.destroyColorGrading(colorGrading) }
     }
     val modelLoader = rememberModelLoader(engine)
     var retry by remember { mutableIntStateOf(0) }
@@ -257,31 +216,14 @@ private fun ChessBoard3D(modifier: Modifier = Modifier) {
     }
 
     Box(
-        modifier = modifier
-            .background(
-                Brush.verticalGradient(
-                    colors = listOf(Color(0xFF2A2117), Color(0xFF080706))
-                )
-            )
-            .drawBehind {
-                val center = Offset(size.width * 0.5f, size.height * 0.44f)
-                val radius = size.width * 0.45f
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        colors = listOf(Color(0x442A2117), Color(0x00080706)),
-                        center = center,
-                        radius = radius
-                    ),
-                    radius = radius,
-                    center = center
-                )
-            }
-            .border(2.dp, ChessPrimary),
+        modifier = modifier,
         contentAlignment = Alignment.Center
     ) {
         SceneView(
             modifier = Modifier.fillMaxSize(),
             engine = engine,
+            renderer = renderer,
+            view = view,
             modelLoader = modelLoader,
             cameraNode = cameraNode,
             environment = environment,
@@ -291,24 +233,17 @@ private fun ChessBoard3D(modifier: Modifier = Modifier) {
         ) {
             LightNode(
                 type = LightManager.Type.POINT,
-                position = Position(x = -0.55f, y = 0.9f, z = -0.72f),
+                position = Position(x = 0.85f, y = 0.75f, z = 1.05f),
                 intensity = 700f,
-                color = colorOf(0.92f, 0.91f, 0.88f),
+                color = colorOf(1f, 0.94f, 0.86f),
                 apply = { falloff(2.5f) }
             )
             LightNode(
                 type = LightManager.Type.POINT,
-                position = Position(x = 0f, y = 0.24f, z = -0.45f),
-                intensity = 700f,
-                color = colorOf(0.92f, 0.94f, 0.98f),
-                apply = { falloff(1.8f) }
-            )
-            LightNode(
-                type = LightManager.Type.POINT,
-                position = Position(x = 0.35f, y = 1.45f, z = 0.75f),
+                position = Position(x = 0.15f, y = 0.65f, z = -0.95f),
                 intensity = 900f,
-                color = colorOf(1f, 0.88f, 0.74f),
-                apply = { falloff(2.5f) }
+                color = colorOf(1f, 0.82f, 0.62f),
+                apply = { falloff(2.8f) }
             )
             if (loadState is ModelLoadState.Ready) {
                 ModelNode(
@@ -347,6 +282,15 @@ private fun ChessBoard3D(modifier: Modifier = Modifier) {
             }
 
             is ModelLoadState.Ready -> Unit
+        }
+    }
+
+    LaunchedEffect(view, renderer) {
+        view.blendMode = View.BlendMode.TRANSLUCENT
+        view.setPostProcessingEnabled(false)
+        renderer.clearOptions = Renderer.ClearOptions().apply {
+            clear = true
+            clearColor = doubleArrayOf(0.0, 0.0, 0.0, 0.0)
         }
     }
 }
