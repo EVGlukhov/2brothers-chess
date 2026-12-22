@@ -1,4 +1,5 @@
 {
   "cSpell.language": "en,ru-RU",
-  "cSpell.words": ["androidx"]
+  "cSpell.words": ["androidx"],
+  "CodeGPT.apiKey": "OpenAI"
 }
