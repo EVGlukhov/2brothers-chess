@@ -30,6 +30,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -56,6 +57,7 @@ import io.github.sceneview.SceneView
 import io.github.sceneview.SurfaceType
 import io.github.sceneview.createEnvironment
 import io.github.sceneview.gesture.CameraGestureDetector
+import io.github.sceneview.loaders.ModelLoader
 import io.github.sceneview.material.setBaseColorFactor
 import io.github.sceneview.math.Direction
 import io.github.sceneview.math.Position
@@ -75,10 +77,32 @@ import kotlin.math.abs
 
 private const val CHESS_MODEL_ASSET = "models/chess_start_position.glb"
 
+internal class BoardModel(
+    val loader: ModelLoader,
+    val state: ModelLoadState,
+    val retry: () -> Unit
+)
+
+// The model and its engine must outlive the individual 3D views that display it.
 @Composable
-fun ChessBoardScreen(
+internal fun rememberBoardModel(): BoardModel {
+    val engine = rememberEngine()
+    val modelLoader = rememberModelLoader(engine)
+    var retry by remember { mutableIntStateOf(0) }
+    val loadState = key(retry) {
+        rememberModelLoadState(modelLoader, CHESS_MODEL_ASSET)
+    }
+
+    return remember(modelLoader, loadState) {
+        BoardModel(modelLoader, loadState) { retry++ }
+    }
+}
+
+@Composable
+internal fun ChessBoardScreen(
     onBackClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    boardModel: BoardModel? = null
 ) {
     var isThreeDimensional by rememberSaveable { mutableStateOf(false) }
 
@@ -114,9 +138,11 @@ fun ChessBoardScreen(
                 .weight(1f),
             contentAlignment = Alignment.Center
         ) {
-            if (isThreeDimensional) {
-                ChessBoard3D(modifier = Modifier.fillMaxSize())
-            } else {
+            // Warm up the first frame behind the 2D board. SceneView parks when idle.
+            if (boardModel != null && (isThreeDimensional || boardModel.state is ModelLoadState.Ready)) {
+                ChessBoard3D(boardModel, visible = isThreeDimensional)
+            }
+            if (!isThreeDimensional) {
                 ChessBoard2D(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -209,8 +235,10 @@ private class BoardCameraManipulator(eye: Position, private val center: Position
 }
 
 @Composable
-private fun ChessBoard3D(modifier: Modifier = Modifier) {
-    val engine = rememberEngine()
+private fun ChessBoard3D(boardModel: BoardModel, visible: Boolean) {
+    val modelLoader = boardModel.loader
+    val loadState = boardModel.state
+    val engine = modelLoader.engine
     val renderer = rememberRenderer(engine)
     val view = rememberView(engine)
     val environmentLoader = rememberEnvironmentLoader(engine)
@@ -243,14 +271,8 @@ private fun ChessBoard3D(modifier: Modifier = Modifier) {
             vsm = LightManager.ShadowOptions.Vsm(false, 10f)
         }
     }
-    val modelLoader = rememberModelLoader(engine)
-    var retry by remember { mutableIntStateOf(0) }
-    val loadState = key(retry) {
-        rememberModelLoadState(modelLoader, CHESS_MODEL_ASSET)
-    }
-
     Box(
-        modifier = modifier,
+        modifier = Modifier.fillMaxSize().alpha(if (visible) 1f else 0f),
         contentAlignment = Alignment.Center
     ) {
         SceneView(
@@ -268,6 +290,7 @@ private fun ChessBoard3D(modifier: Modifier = Modifier) {
             modelLoader = modelLoader,
             cameraNode = cameraNode,
             cameraManipulator = cameraManipulator,
+            onTouchEvent = { _, _ -> !visible },
             environment = environment,
             mainLightNode = mainLightNode,
             fillLightNode = null,
@@ -316,7 +339,7 @@ private fun ChessBoard3D(modifier: Modifier = Modifier) {
                     text = stringResource(R.string.chessboard_model_failed),
                     color = ChessOnBackground
                 )
-                ChessPrimaryButton(onClick = { retry++ }) {
+                ChessPrimaryButton(onClick = boardModel.retry) {
                     Text(stringResource(R.string.retry))
                 }
             }

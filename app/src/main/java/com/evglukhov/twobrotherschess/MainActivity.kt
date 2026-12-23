@@ -11,6 +11,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -43,7 +44,9 @@ import com.evglukhov.twobrotherschess.ui.kit.MainTab
 import com.evglukhov.twobrotherschess.ui.screens.bluetoothlobby.BluetoothLobbyStatus
 import com.evglukhov.twobrotherschess.ui.screens.bluetoothlobby.BluetoothLobbyViewModel
 import com.evglukhov.twobrotherschess.ui.screens.bluetoothlobby.BluetoothLobbyRoute
+import com.evglukhov.twobrotherschess.ui.screens.board.BoardModel
 import com.evglukhov.twobrotherschess.ui.screens.board.ChessBoardScreen
+import com.evglukhov.twobrotherschess.ui.screens.board.rememberBoardModel
 import com.evglukhov.twobrotherschess.ui.screens.findgame.FindGameRoute
 import com.evglukhov.twobrotherschess.ui.screens.home.HomeScreen
 import com.evglukhov.twobrotherschess.ui.screens.play.PlayScreen
@@ -58,6 +61,12 @@ class MainActivity : ComponentActivity() {
         setContent {
             TwoBrothersChessTheme {
                 var showSplash by remember { mutableStateOf(true) }
+
+                var firstFrame by remember { mutableStateOf(false) }
+                LaunchedEffect(Unit) {
+                    withFrameNanos { firstFrame = true }
+                }
+                val boardModel = if (firstFrame) rememberBoardModel() else null
 
                 LaunchedEffect(showSplash) {
                     val controller = WindowCompat.getInsetsController(window, window.decorView)
@@ -78,7 +87,7 @@ class MainActivity : ComponentActivity() {
                     val bluetoothLobbyViewModel: BluetoothLobbyViewModel = viewModel(
                         viewModelStoreOwner = this@MainActivity
                     )
-                    AppNavigator(bluetoothLobbyViewModel)
+                    AppNavigator(bluetoothLobbyViewModel, boardModel)
                 }
             }
         }
@@ -100,7 +109,7 @@ private fun ChessSecondaryButtonPreview() {
 }
 
 @Composable
-private fun AppNavigator(bluetoothLobbyViewModel: BluetoothLobbyViewModel) {
+private fun AppNavigator(bluetoothLobbyViewModel: BluetoothLobbyViewModel, boardModel: BoardModel?) {
     val navController = rememberNavController()
     val currentRoute by navController.currentBackStackEntryAsState()
     val uiState by bluetoothLobbyViewModel.uiState.collectAsState()
@@ -215,7 +224,10 @@ private fun AppNavigator(bluetoothLobbyViewModel: BluetoothLobbyViewModel) {
                     )
                 }
                 composable("board") {
-                    ChessBoardScreen(onBackClick = { navController.popBackStack() })
+                    ChessBoardScreen(
+                        onBackClick = { navController.popBackStack() },
+                        boardModel = boardModel
+                    )
                 }
             }
         }
