@@ -1,7 +1,7 @@
 package com.evglukhov.twobrotherschess.ui.screens.board
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,8 +21,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.key
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -33,15 +33,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.google.android.filament.LightManager
-import com.google.android.filament.Camera
-import com.google.android.filament.Renderer
-import com.google.android.filament.View
 import com.evglukhov.twobrotherschess.R
 import com.evglukhov.twobrotherschess.ui.kit.ChessPrimaryButton
 import com.evglukhov.twobrotherschess.ui.theme.ChessMutedText
@@ -50,21 +47,31 @@ import com.evglukhov.twobrotherschess.ui.theme.ChessOnPrimary
 import com.evglukhov.twobrotherschess.ui.theme.ChessPrimary
 import com.evglukhov.twobrotherschess.ui.theme.ChessSurface
 import com.evglukhov.twobrotherschess.ui.theme.TwoBrothersChessTheme
+import com.google.android.filament.LightManager
+import com.google.android.filament.Renderer
+import com.google.android.filament.View
 import io.github.sceneview.ModelLoadState
+import io.github.sceneview.SceneScope
 import io.github.sceneview.SceneView
 import io.github.sceneview.SurfaceType
+import io.github.sceneview.createEnvironment
+import io.github.sceneview.gesture.CameraGestureDetector
+import io.github.sceneview.material.setBaseColorFactor
 import io.github.sceneview.math.Direction
 import io.github.sceneview.math.Position
+import io.github.sceneview.math.Transform
 import io.github.sceneview.math.colorOf
-import io.github.sceneview.rememberEngine
-import io.github.sceneview.rememberRenderer
-import io.github.sceneview.rememberView
+import io.github.sceneview.rememberCameraManipulator
 import io.github.sceneview.rememberCameraNode
+import io.github.sceneview.rememberEngine
 import io.github.sceneview.rememberEnvironment
 import io.github.sceneview.rememberEnvironmentLoader
 import io.github.sceneview.rememberMainLightNode
-import io.github.sceneview.rememberModelLoader
 import io.github.sceneview.rememberModelLoadState
+import io.github.sceneview.rememberModelLoader
+import io.github.sceneview.rememberRenderer
+import io.github.sceneview.rememberView
+import kotlin.math.abs
 
 private const val CHESS_MODEL_ASSET = "models/chess_start_position.glb"
 
@@ -187,27 +194,54 @@ private fun BoardModeOption(
     }
 }
 
+private class BoardCameraManipulator(eye: Position, private val center: Position) :
+    CameraGestureDetector.DefaultCameraManipulator(eyePosition = eye, targetPosition = center) {
+
+    override fun getTransform(): Transform {
+        val pose = super.getTransform()
+        // Project both edges of the unit board onto the camera's horizontal axis.
+        val right = pose.right
+        val width = abs(right.x) + abs(right.z)
+        return Transform(pose).apply {
+            position = center + (pose.position - center) * width
+        }
+    }
+}
+
 @Composable
 private fun ChessBoard3D(modifier: Modifier = Modifier) {
     val engine = rememberEngine()
     val renderer = rememberRenderer(engine)
     val view = rememberView(engine)
     val environmentLoader = rememberEnvironmentLoader(engine)
-    val environment = rememberEnvironment(environmentLoader, isOpaque = false)
+    val environment = rememberEnvironment(environmentLoader, isOpaque = false) {
+        createEnvironment(environmentLoader, isOpaque = false).apply {
+            indirectLight?.intensity = 5_500f
+        }
+    }
+    // A distant camera keeps the two back ranks close in apparent size.
+    val eye = Position(x = 0f, y = 5.44f, z = -3.88f)
+    val target = Position(x = 0f, y = 0.09f, z = 0f)
     val cameraNode = rememberCameraNode(engine) {
-        setProjection(42.0, 1.0, 0.1, 100.0, Camera.Fov.VERTICAL)
-        lookAt(
-            eye = Position(x = 0f, y = 1.89f, z = -1.57f),
-            center = Position(x = 0f, y = 0.14f, z = 0f),
-            up = Direction(x = 0f, y = 1f, z = 0f)
-        )
-        focusDistance = 2.4f
+        setExposure(16f, 1f / 125f, 270f)
+        position = eye
+        lookAt(target)
+        focusDistance = 6.6f
+    }
+    val cameraManipulator = rememberCameraManipulator(
+        orbitHomePosition = eye,
+        targetPosition = target
+    ) {
+        BoardCameraManipulator(eye, target)
     }
     val mainLightNode = rememberMainLightNode(engine) {
-        intensity = 24_000f
-        color = colorOf(1f, 0.89f, 0.74f)
-        position = Position(x = -0.75f, y = 2.4f, z = 0.85f)
-        lookAt(Position(x = 0f, y = 0f, z = 0f), Direction(x = 0f, y = 1f, z = 0f))
+        intensity = 31_000f
+        color = colorOf(1f, 0.84f, 0.61f)
+        lightDirection = Direction(x = 0.2f, y = -1f, z = -0.42f)
+        updateShadowOptions {
+            mapSize = 512
+            vsm = LightManager.ShadowOptions.Vsm(false, 10f)
+        }
     }
     val modelLoader = rememberModelLoader(engine)
     var retry by remember { mutableIntStateOf(0) }
@@ -220,35 +254,41 @@ private fun ChessBoard3D(modifier: Modifier = Modifier) {
         contentAlignment = Alignment.Center
     ) {
         SceneView(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier
+                .fillMaxSize()
+                .onSizeChanged { size ->
+                    // Filament uses a vertical field of view. Fit the board to the shorter edge.
+                    if (size.width > 0 && size.height > 0) {
+                        cameraNode.focalLength = 149.0 * minOf(size.width, size.height) / size.height
+                    }
+                },
             engine = engine,
             renderer = renderer,
             view = view,
             modelLoader = modelLoader,
             cameraNode = cameraNode,
+            cameraManipulator = cameraManipulator,
             environment = environment,
             mainLightNode = mainLightNode,
+            fillLightNode = null,
             surfaceType = SurfaceType.TextureSurface,
             isOpaque = false
         ) {
-            LightNode(
-                type = LightManager.Type.POINT,
-                position = Position(x = 0.85f, y = 0.75f, z = 1.05f),
-                intensity = 700f,
-                color = colorOf(1f, 0.94f, 0.86f),
-                apply = { falloff(2.5f) }
-            )
-            LightNode(
-                type = LightManager.Type.POINT,
-                position = Position(x = 0.15f, y = 0.65f, z = -0.95f),
-                intensity = 900f,
-                color = colorOf(1f, 0.82f, 0.62f),
-                apply = { falloff(2.8f) }
-            )
+            BoardFillLights()
             if (loadState is ModelLoadState.Ready) {
                 ModelNode(
                     modelInstance = loadState.instance,
-                    scaleToUnits = 1f
+                    scaleToUnits = 1f,
+                    apply = {
+                        materialInstances.flatten().distinct().forEach { material ->
+                            when (material.name) {
+                                "MAT_Frame_Walnut" ->
+                                    material.setBaseColorFactor(colorOf(4.5f, 1.6f, 0.6f))
+                                "MAT_Dark_Walnut_glb" ->
+                                    material.setBaseColorFactor(colorOf(1.9f, 1.35f, 0.65f))
+                            }
+                        }
+                    }
                 )
             }
         }
@@ -287,12 +327,50 @@ private fun ChessBoard3D(modifier: Modifier = Modifier) {
 
     LaunchedEffect(view, renderer) {
         view.blendMode = View.BlendMode.TRANSLUCENT
-        view.setPostProcessingEnabled(false)
+        view.shadowType = View.ShadowType.VSM
+        view.ambientOcclusionOptions = view.ambientOcclusionOptions.apply {
+            radius = 0.075f
+            intensity = 2.4f
+        }
+        view.bloomOptions = view.bloomOptions.apply { enabled = false }
         renderer.clearOptions = Renderer.ClearOptions().apply {
             clear = true
             clearColor = doubleArrayOf(0.0, 0.0, 0.0, 0.0)
         }
     }
+}
+
+@Composable
+private fun SceneScope.BoardFillLights() {
+    // Side and front lights outline the pieces. Only the main light casts shadows.
+    LightNode(
+        type = LightManager.Type.POINT,
+        position = Position(x = 0.94f, y = 0.25f, z = -0.05f),
+        intensity = 320_000f,
+        color = colorOf(1f, 0.68f, 0.4f),
+        apply = { falloff(2.5f) }
+    )
+    LightNode(
+        type = LightManager.Type.POINT,
+        position = Position(x = -0.98f, y = 0.32f, z = 0.15f),
+        intensity = 350_000f,
+        color = colorOf(1f, 0.74f, 0.5f),
+        apply = { falloff(2.5f) }
+    )
+    LightNode(
+        type = LightManager.Type.POINT,
+        position = Position(x = 0.05f, y = 0.22f, z = -1.06f),
+        intensity = 150_000f,
+        color = colorOf(1f, 0.65f, 0.42f),
+        apply = { falloff(2.5f) }
+    )
+    LightNode(
+        type = LightManager.Type.POINT,
+        position = Position(x = 0.06f, y = 0.78f, z = 0.68f),
+        intensity = 210_000f,
+        color = colorOf(1f, 0.82f, 0.57f),
+        apply = { falloff(1.6f) }
+    )
 }
 
 @Composable
