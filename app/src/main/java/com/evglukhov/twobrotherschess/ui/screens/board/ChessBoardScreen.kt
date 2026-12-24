@@ -14,11 +14,16 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.text.style.TextAlign
+import com.evglukhov.twobrotherschess.ui.kit.ChessBackButton
+import com.evglukhov.twobrotherschess.ui.kit.ChessUi
+import com.evglukhov.twobrotherschess.ui.kit.chessSelection
+import com.evglukhov.twobrotherschess.ui.theme.ChessOutline
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -32,6 +37,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
@@ -46,7 +52,6 @@ import com.evglukhov.twobrotherschess.ui.theme.ChessMutedText
 import com.evglukhov.twobrotherschess.ui.theme.ChessOnBackground
 import com.evglukhov.twobrotherschess.ui.theme.ChessOnPrimary
 import com.evglukhov.twobrotherschess.ui.theme.ChessPrimary
-import com.evglukhov.twobrotherschess.ui.theme.ChessSurface
 import com.evglukhov.twobrotherschess.ui.theme.TwoBrothersChessTheme
 import com.google.android.filament.LightManager
 import com.google.android.filament.Renderer
@@ -59,6 +64,8 @@ import io.github.sceneview.createEnvironment
 import io.github.sceneview.gesture.CameraGestureDetector
 import io.github.sceneview.loaders.ModelLoader
 import io.github.sceneview.material.setBaseColorFactor
+import io.github.sceneview.material.setMetallicFactor
+import io.github.sceneview.material.setRoughnessFactor
 import io.github.sceneview.math.Direction
 import io.github.sceneview.math.Position
 import io.github.sceneview.math.Transform
@@ -109,16 +116,14 @@ internal fun ChessBoardScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .padding(horizontal = 20.dp, vertical = 12.dp),
+            .padding(horizontal = ChessUi.inset, vertical = ChessUi.topInset),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            TextButton(onClick = onBackClick) {
-                Text(stringResource(R.string.back))
-            }
+            ChessBackButton(onBackClick)
             Spacer(Modifier.weight(1f))
             BoardModeSelector(
                 isThreeDimensional = isThreeDimensional,
@@ -128,6 +133,8 @@ internal fun ChessBoardScreen(
 
         Text(
             text = stringResource(R.string.chessboard_title),
+            modifier = Modifier.fillMaxWidth(),
+            textAlign = TextAlign.Center,
             style = MaterialTheme.typography.headlineMedium,
             color = ChessOnBackground
         )
@@ -160,6 +167,7 @@ internal fun ChessBoardScreen(
                 }
             ),
             color = ChessMutedText,
+            textAlign = TextAlign.Center,
             style = MaterialTheme.typography.bodySmall,
             modifier = Modifier
                 .align(Alignment.CenterHorizontally)
@@ -175,8 +183,9 @@ private fun BoardModeSelector(
 ) {
     Row(
         modifier = Modifier
-            .clip(RoundedCornerShape(12.dp))
-            .background(ChessSurface)
+            .clip(ChessUi.shape)
+            .background(ChessUi.brown)
+            .border(1.dp, ChessOutline, ChessUi.shape)
             .padding(4.dp)
             .selectableGroup(),
         horizontalArrangement = Arrangement.spacedBy(4.dp)
@@ -202,8 +211,8 @@ private fun BoardModeOption(
 ) {
     Box(
         modifier = Modifier
-            .clip(RoundedCornerShape(8.dp))
-            .background(if (selected) ChessPrimary else Color.Transparent)
+            .heightIn(min = 48.dp)
+            .chessSelection(selected)
             .selectable(
                 selected = selected,
                 role = Role.RadioButton,
@@ -244,17 +253,17 @@ private fun ChessBoard3D(boardModel: BoardModel, visible: Boolean) {
     val environmentLoader = rememberEnvironmentLoader(engine)
     val environment = rememberEnvironment(environmentLoader, isOpaque = false) {
         createEnvironment(environmentLoader, isOpaque = false).apply {
-            indirectLight?.intensity = 5_500f
+            indirectLight?.intensity = 4_200f
         }
     }
-    // A distant camera keeps the two back ranks close in apparent size.
-    val eye = Position(x = 0f, y = 5.44f, z = -3.88f)
-    val target = Position(x = 0f, y = 0.09f, z = 0f)
+    // A shorter lens makes the near rank larger while retaining the whole frame.
+    val eye = Position(x = 0f, y = 2.43f, z = 2.28f)
+    val target = Position(x = 0f, y = 0.085f, z = 0f)
     val cameraNode = rememberCameraNode(engine) {
         setExposure(16f, 1f / 125f, 270f)
         position = eye
         lookAt(target)
-        focusDistance = 6.6f
+        focusDistance = 3.27f
     }
     val cameraManipulator = rememberCameraManipulator(
         orbitHomePosition = eye,
@@ -263,16 +272,26 @@ private fun ChessBoard3D(boardModel: BoardModel, visible: Boolean) {
         BoardCameraManipulator(eye, target)
     }
     val mainLightNode = rememberMainLightNode(engine) {
-        intensity = 31_000f
-        color = colorOf(1f, 0.84f, 0.61f)
-        lightDirection = Direction(x = 0.2f, y = -1f, z = -0.42f)
+        intensity = 52_000f
+        color = colorOf(1f, 0.84f, 0.65f)
+        lightDirection = Direction(x = -0.38f, y = -1f, z = 0.48f)
+        isShadowCaster = true
         updateShadowOptions {
             mapSize = 512
-            vsm = LightManager.ShadowOptions.Vsm(false, 10f)
+            vsm = LightManager.ShadowOptions.Vsm(false, 9f)
         }
     }
     Box(
-        modifier = Modifier.fillMaxSize().alpha(if (visible) 1f else 0f),
+        modifier = Modifier
+            .fillMaxSize()
+            .alpha(if (visible) 1f else 0f)
+            .background(
+                Brush.radialGradient(
+                    0f to Color(0xB978441B),
+                    0.68f to Color(0x66281004),
+                    1f to Color.Transparent
+                )
+            ),
         contentAlignment = Alignment.Center
     ) {
         SceneView(
@@ -281,7 +300,7 @@ private fun ChessBoard3D(boardModel: BoardModel, visible: Boolean) {
                 .onSizeChanged { size ->
                     // Filament uses a vertical field of view. Fit the board to the shorter edge.
                     if (size.width > 0 && size.height > 0) {
-                        cameraNode.focalLength = 149.0 * minOf(size.width, size.height) / size.height
+                        cameraNode.focalLength = 71.0 * minOf(size.width, size.height) / size.height
                     }
                 },
             engine = engine,
@@ -303,16 +322,38 @@ private fun ChessBoard3D(boardModel: BoardModel, visible: Boolean) {
                     modelInstance = loadState.instance,
                     scaleToUnits = 1f,
                     apply = {
+                        // Preview 1.e4 e6. The imported pawn meshes have non-uniform
+                        // scale. Only replace the translation on their local transforms.
+                        val transforms = engine.transformManager
+                        renderableNodes.forEach { node ->
+                            val z = when (node.name) {
+                                "pawn white 5_glb" -> SQUARE / 2
+                                "pawn black 5_glb" -> -1.5f * SQUARE
+                                else -> return@forEach
+                            }
+                            val instance = transforms.getInstance(node.entity)
+                            val matrix = transforms.getTransform(instance, FloatArray(16))
+                            matrix[14] = z
+                            transforms.setTransform(instance, matrix)
+                        }
                         materialInstances.flatten().distinct().forEach { material ->
                             when (material.name) {
-                                "MAT_Frame_Walnut" ->
-                                    material.setBaseColorFactor(colorOf(4.5f, 1.6f, 0.6f))
-                                "MAT_Dark_Walnut_glb" ->
-                                    material.setBaseColorFactor(colorOf(1.9f, 1.35f, 0.65f))
+                                "white_glb" -> {
+                                    material.setBaseColorFactor(colorOf(0.99f, 0.69f, 0.39f))
+                                    material.setMetallicFactor(0.04f)
+                                    material.setRoughnessFactor(0.26f)
+                                }
+                                "black_glb" -> {
+                                    material.setBaseColorFactor(colorOf(0.055f, 0.041f, 0.031f))
+                                    material.setMetallicFactor(0.27f)
+                                    material.setRoughnessFactor(0.215f)
+                                }
                             }
                         }
                     }
-                )
+                ) {
+                    BoardHighlights()
+                }
             }
         }
 
@@ -352,8 +393,9 @@ private fun ChessBoard3D(boardModel: BoardModel, visible: Boolean) {
         view.blendMode = View.BlendMode.TRANSLUCENT
         view.shadowType = View.ShadowType.VSM
         view.ambientOcclusionOptions = view.ambientOcclusionOptions.apply {
-            radius = 0.075f
-            intensity = 2.4f
+            enabled = true
+            radius = 0.06f
+            intensity = 2.2f
         }
         view.bloomOptions = view.bloomOptions.apply { enabled = false }
         renderer.clearOptions = Renderer.ClearOptions().apply {
@@ -369,29 +411,29 @@ private fun SceneScope.BoardFillLights() {
     LightNode(
         type = LightManager.Type.POINT,
         position = Position(x = 0.94f, y = 0.25f, z = -0.05f),
-        intensity = 320_000f,
+        intensity = 145_000f,
         color = colorOf(1f, 0.68f, 0.4f),
         apply = { falloff(2.5f) }
     )
     LightNode(
         type = LightManager.Type.POINT,
         position = Position(x = -0.98f, y = 0.32f, z = 0.15f),
-        intensity = 350_000f,
+        intensity = 170_000f,
         color = colorOf(1f, 0.74f, 0.5f),
         apply = { falloff(2.5f) }
     )
     LightNode(
         type = LightManager.Type.POINT,
-        position = Position(x = 0.05f, y = 0.22f, z = -1.06f),
-        intensity = 150_000f,
-        color = colorOf(1f, 0.65f, 0.42f),
+        position = Position(x = 0.05f, y = 0.48f, z = 1.06f),
+        intensity = 95_000f,
+        color = colorOf(1f, 0.78f, 0.58f),
         apply = { falloff(2.5f) }
     )
     LightNode(
         type = LightManager.Type.POINT,
-        position = Position(x = 0.06f, y = 0.78f, z = 0.68f),
-        intensity = 210_000f,
-        color = colorOf(1f, 0.82f, 0.57f),
+        position = Position(x = 0.06f, y = 0.91f, z = -0.48f),
+        intensity = 175_000f,
+        color = colorOf(1f, 0.72f, 0.44f),
         apply = { falloff(1.6f) }
     )
 }

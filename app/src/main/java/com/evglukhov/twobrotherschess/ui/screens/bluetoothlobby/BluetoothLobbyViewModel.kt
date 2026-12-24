@@ -1,6 +1,10 @@
 package com.evglukhov.twobrotherschess.ui.screens.bluetoothlobby
 
+import com.evglukhov.twobrotherschess.data.bluetooth.Side
+import com.evglukhov.twobrotherschess.data.bluetooth.startGame
+import com.evglukhov.twobrotherschess.data.bluetooth.InvitationDecision
 import android.app.Application
+import com.evglukhov.twobrotherschess.data.bluetooth.BluetoothGameService
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.evglukhov.twobrotherschess.data.bluetooth.BluetoothGameBeacon
@@ -23,9 +27,10 @@ class BluetoothLobbyViewModel(application: Application) : AndroidViewModel(appli
     internal val uiState: StateFlow<BluetoothLobbyUiState> = _uiState.asStateFlow()
 
     private var hostingTimeoutJob: Job? = null
+    private var startJob: Job? = null
 
-    fun onVisibilityRequestStarted() {
-        _uiState.update { it.copy(error = null) }
+    internal fun onVisibilityRequestStarted(choice: Side) {
+        _uiState.update { it.copy(error = null, hostSide = choice, showDeclined = false) }
     }
 
     fun onVisibilityPermissionDenied() {
@@ -67,48 +72,56 @@ class BluetoothLobbyViewModel(application: Application) : AndroidViewModel(appli
 
         _uiState.update {
             it.copy(
-                status = invitation.copy(isSendingDecision = true),
+                status = invitation.copy(sendingAcceptance = accepted),
                 error = null
             )
         }
 
         gameServer.sendInvitationDecision(
-            accepted = accepted,
-            onSent = {
+            decision = if (accepted) InvitationDecision.forHost(_uiState.value.hostSide)
+                else InvitationDecision.Declined,
+            onSent = { socket ->
                 if (accepted) {
-                    _uiState.update {
-                        it.copy(
-                            status = BluetoothLobbyStatus.InvitationAccepted,
-                            error = null,
-                            hostingSecondsRemaining = null
-                        )
-                    }
+                    startJob = viewModelScope.startGame(
+                        socket = socket,
+                        onPhase = { tick ->
+                            _uiState.update {
+                                it.copy(status = BluetoothLobbyStatus.InvitationAccepted(tick))
+                            }
+                        },
+                        onFailure = ::connectionFailed
+                    )
                 } else {
                     stopHostingResources()
                     _uiState.update {
-                        it.copy(
-                            status = BluetoothLobbyStatus.Idle,
-                            error = null,
-                            hostingSecondsRemaining = null
-                        )
+                        it.copy(status = BluetoothLobbyStatus.Idle, showDeclined = true)
+                    }
+                    viewModelScope.launch {
+                        delay(2500)
+                        _uiState.update { it.copy(showDeclined = false) }
                     }
                 }
             },
-            onError = {
-                stopHostingResources()
-                _uiState.update {
-                    it.copy(
-                        status = BluetoothLobbyStatus.Idle,
-                        error = BluetoothLobbyError.ServerFailed,
-                        hostingSecondsRemaining = null
-                    )
-                }
-            }
+            onError = { connectionFailed() }
         )
     }
 
+    private fun connectionFailed() {
+        stopHostingResources()
+        _uiState.update {
+            it.copy(
+                status = BluetoothLobbyStatus.Idle,
+                error = BluetoothLobbyError.ServerFailed,
+                hostingSecondsRemaining = null
+            )
+        }
+    }
+
     private fun startHosting(durationSeconds: Int) {
+        val preference = _uiState.value.hostSide
+        val gameId = BluetoothGameService.newGame(preference, durationSeconds)
         val beaconResult = gameBeacon.start(
+            gameId = gameId,
             onError = {
                 stopHostingResources()
                 _uiState.update { current ->
@@ -135,11 +148,14 @@ class BluetoothLobbyViewModel(application: Application) : AndroidViewModel(appli
         }
 
         val serverResult = gameServer.start(
-            onConnected = {
+            gameId = gameId,
+            onConnected = { guestPreference ->
+                val hostSide = preference.resolveHost(guestPreference)
                 stopHostingTimeout()
                 gameBeacon.stop()
                 _uiState.update {
                     it.copy(
+                        hostSide = hostSide,
                         status = BluetoothLobbyStatus.IncomingInvitation(),
                         error = null,
                         hostingSecondsRemaining = null
@@ -214,6 +230,8 @@ class BluetoothLobbyViewModel(application: Application) : AndroidViewModel(appli
     }
 
     private fun stopHostingResources() {
+        startJob?.cancel()
+        startJob = null
         stopHostingTimeout()
         gameBeacon.stop()
         gameServer.stop()

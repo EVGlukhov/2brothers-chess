@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -28,7 +29,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.evglukhov.twobrotherschess.R
 import com.evglukhov.twobrotherschess.ui.theme.ChessOutline
@@ -39,7 +39,6 @@ internal fun ChessTopBar(
     title: String?,
     onMenuClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
-    horizontalPadding: Dp = 16.dp,
     showMenuIcon: Boolean = true
 ) {
     val iconColor = ChessPrimary
@@ -49,8 +48,7 @@ internal fun ChessTopBar(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .height(52.dp)
-            .padding(horizontal = horizontalPadding),
+            .height(ChessUi.backSize),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
@@ -121,7 +119,7 @@ internal fun ChessTopBar(
 
 @Composable
 internal fun ChessBoardIcon(modifier: Modifier = Modifier) {
-    val tint = MaterialTheme.colorScheme.onSurface
+    val tint = LocalContentColor.current
 
     Canvas(modifier = modifier) {
         val cell = size.minDimension / 4f

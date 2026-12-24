@@ -53,7 +53,7 @@ class BluetoothGameBeacon(context: Context) {
     }
 
     @SuppressLint("MissingPermission")
-    fun start(onError: (Int) -> Unit): BluetoothGameBeaconStartResult {
+    fun start(gameId: java.util.UUID, onError: (Int) -> Unit): BluetoothGameBeaconStartResult {
         val adapter = bluetoothAdapter
             ?: return BluetoothGameBeaconStartResult.BLUETOOTH_UNAVAILABLE
 
@@ -121,7 +121,7 @@ class BluetoothGameBeacon(context: Context) {
             .setTxPowerLevel(AdvertiseSettings.ADVERTISE_TX_POWER_MEDIUM)
             .build()
         val data = AdvertiseData.Builder()
-            .addServiceUuid(ParcelUuid(BluetoothGameService.serviceUuid))
+            .addServiceUuid(ParcelUuid(gameId))
             .build()
 
         try {

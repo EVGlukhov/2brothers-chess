@@ -1,13 +1,18 @@
 package com.evglukhov.twobrotherschess.ui.screens.bluetoothlobby
 
+import com.evglukhov.twobrotherschess.data.bluetooth.GameTick
+import com.evglukhov.twobrotherschess.data.bluetooth.Side
+
 internal sealed class BluetoothLobbyStatus {
     object Idle : BluetoothLobbyStatus()
     object Hosting : BluetoothLobbyStatus()
     data class IncomingInvitation(
-        val isSendingDecision: Boolean = false
-    ) : BluetoothLobbyStatus()
+        val sendingAcceptance: Boolean? = null
+    ) : BluetoothLobbyStatus() {
+        val isSendingDecision get() = sendingAcceptance != null
+    }
 
-    object InvitationAccepted : BluetoothLobbyStatus()
+    data class InvitationAccepted(val tick: GameTick) : BluetoothLobbyStatus()
 }
 
 internal enum class BluetoothLobbyError {
@@ -24,5 +29,7 @@ internal enum class BluetoothLobbyError {
 internal data class BluetoothLobbyUiState(
     val status: BluetoothLobbyStatus = BluetoothLobbyStatus.Idle,
     val error: BluetoothLobbyError? = null,
-    val hostingSecondsRemaining: Int? = null
+    val hostingSecondsRemaining: Int? = null,
+    val hostSide: Side = Side.White,
+    val showDeclined: Boolean = false
 )

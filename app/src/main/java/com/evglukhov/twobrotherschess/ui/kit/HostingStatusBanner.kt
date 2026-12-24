@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -38,15 +39,17 @@ fun HostingStatusBanner(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surface)
+            .padding(horizontal = ChessUi.inset)
     ) {
         Spacer(Modifier.windowInsetsTopHeight(WindowInsets.statusBars))
         Surface(
             onClick = onOpenLobby,
             modifier = Modifier.fillMaxWidth(),
-            color = MaterialTheme.colorScheme.surface,
+            color = MaterialTheme.colorScheme.surfaceVariant,
+            shape = ChessUi.shape,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
             contentColor = MaterialTheme.colorScheme.onSurface,
-            tonalElevation = 2.dp
+            tonalElevation = 0.dp
         ) {
             Row(
                 modifier = Modifier.padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),

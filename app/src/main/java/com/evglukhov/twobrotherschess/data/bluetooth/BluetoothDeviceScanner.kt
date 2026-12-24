@@ -31,8 +31,20 @@ enum class BluetoothScanStartResult {
 
 data class NearbyBluetoothDevice(
     val name: String?,
-    val address: String
-)
+    val address: String,
+    val hostSide: Side? = null,
+    val gameId: java.util.UUID = BluetoothGameService.uuidFor(hostSide),
+    val invitationDeadline: Long? = null
+) {
+    val guestCanChoose get() = hostSide == Side.Random
+    val assignedSide get() = hostSide?.takeUnless { it == Side.Random }
+        ?.let { InvitationDecision.forHost(it).guestSide }
+}
+
+internal fun gameFilters() = BluetoothGameService.scanUuids.map { uuid ->
+    val mask = ParcelUuid(java.util.UUID(-1L, 0L))
+    ScanFilter.Builder().setServiceUuid(ParcelUuid(uuid), mask).build()
+}
 
 class BluetoothDeviceScanner(context: Context) {
     private val applicationContext = context.applicationContext
@@ -119,12 +131,16 @@ class BluetoothDeviceScanner(context: Context) {
                 mainHandler.post {
                     if (scanCallback !== this) return@post
 
+                    val service = result.scanRecord?.serviceUuids
+                        ?.firstOrNull { it.uuid in BluetoothGameService.scanUuids || BluetoothGameService.isGame(it.uuid) } ?: return@post
                     val device = result.device
                     if (foundAddresses.add(device.address)) {
                         onDeviceFound(
                             NearbyBluetoothDevice(
                                 name = device.name,
-                                address = device.address
+                                address = device.address,
+                                hostSide = BluetoothGameService.hostSideFor(service.uuid),
+                                gameId = service.uuid
                             )
                         )
                     }
@@ -155,11 +171,7 @@ class BluetoothDeviceScanner(context: Context) {
         completionTimeout = timeout
         mainHandler.postDelayed(timeout, SCAN_DURATION_MS)
 
-        val filters = listOf(
-            ScanFilter.Builder()
-                .setServiceUuid(ParcelUuid(BluetoothGameService.serviceUuid))
-                .build()
-        )
+        val filters = gameFilters()
         val settings = ScanSettings.Builder()
             .setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY)
             .build()

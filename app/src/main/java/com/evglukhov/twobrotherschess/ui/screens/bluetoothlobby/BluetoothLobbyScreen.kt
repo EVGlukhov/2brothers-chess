@@ -1,29 +1,27 @@
 package com.evglukhov.twobrotherschess.ui.screens.bluetoothlobby
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.runtime.Composable
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.evglukhov.twobrotherschess.data.bluetooth.Side
 import com.evglukhov.twobrotherschess.R
-import com.evglukhov.twobrotherschess.ui.kit.ChessBodyText
-import com.evglukhov.twobrotherschess.ui.kit.ChessCard
-import com.evglukhov.twobrotherschess.ui.kit.ChessCardTitle
-import com.evglukhov.twobrotherschess.ui.kit.ChessPrimaryButton
-import com.evglukhov.twobrotherschess.ui.kit.ChessScreenTitle
-import com.evglukhov.twobrotherschess.ui.kit.ChessSecondaryButton
+import com.evglukhov.twobrotherschess.ui.screens.ConnectedGameScreen
+import com.evglukhov.twobrotherschess.ui.screens.board.BoardModel
+import com.evglukhov.twobrotherschess.ui.kit.*
+import com.evglukhov.twobrotherschess.ui.theme.ChessAccent
+import com.evglukhov.twobrotherschess.ui.theme.ChessOnBackground
+import com.evglukhov.twobrotherschess.ui.theme.ChessSurfaceVariant
 import com.evglukhov.twobrotherschess.ui.theme.TwoBrothersChessTheme
 
 @Composable
@@ -31,135 +29,142 @@ internal fun BluetoothLobbyScreen(
     uiState: BluetoothLobbyUiState,
     onBackClick: () -> Unit,
     onFindGameClick: () -> Unit,
-    onOpenBoardClick: () -> Unit,
-    onCreateGameClick: () -> Unit,
+    onCreateGameClick: (Side) -> Unit,
     onSendInvitationDecision: (Boolean) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    boardModel: BoardModel? = null,
 ) {
-    val errorMessage = uiState.error?.let { error ->
-        when (error) {
-            BluetoothLobbyError.VisibilityNotEnabled ->
-                R.string.bluetooth_visibility_not_enabled
-            BluetoothLobbyError.BluetoothUnavailable ->
-                R.string.bluetooth_not_supported
-            BluetoothLobbyError.BluetoothDisabled ->
-                R.string.bluetooth_is_off
-            BluetoothLobbyError.PermissionDenied ->
-                R.string.bluetooth_permissions_required
-            BluetoothLobbyError.AdvertisingUnavailable ->
-                R.string.bluetooth_le_advertising_not_supported
-            BluetoothLobbyError.AdvertisingFailed ->
-                R.string.bluetooth_advertising_failed
-            BluetoothLobbyError.ServerAlreadyRunning ->
-                R.string.bluetooth_server_already_running
-            BluetoothLobbyError.ServerFailed ->
-                R.string.bluetooth_server_failed
-        }
+    val accepted = uiState.status as? BluetoothLobbyStatus.InvitationAccepted
+    if (accepted != null) {
+        ConnectedGameScreen(accepted.tick, uiState.hostSide, boardModel, onBackClick, modifier)
+        return
     }
 
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-        horizontalAlignment = Alignment.Start
-    ) {
-        TextButton(onClick = onBackClick) {
-            Text(stringResource(R.string.back))
-        }
-
-        ChessScreenTitle(stringResource(R.string.play_together_nearby))
-        ChessBodyText(stringResource(R.string.bluetooth_nearby_explanation))
-
-        errorMessage?.let { messageId ->
-            ChessCard(modifier = Modifier.fillMaxWidth()) {
-                ChessBodyText(stringResource(messageId))
+    val errorMessage =
+        uiState.error?.let { error ->
+            when (error) {
+                BluetoothLobbyError.VisibilityNotEnabled ->
+                    R.string.bluetooth_visibility_not_enabled
+                BluetoothLobbyError.BluetoothUnavailable -> R.string.bluetooth_not_supported
+                BluetoothLobbyError.BluetoothDisabled -> R.string.bluetooth_is_off
+                BluetoothLobbyError.PermissionDenied -> R.string.bluetooth_permissions_required
+                BluetoothLobbyError.AdvertisingUnavailable ->
+                    R.string.bluetooth_le_advertising_not_supported
+                BluetoothLobbyError.AdvertisingFailed -> R.string.bluetooth_advertising_failed
+                BluetoothLobbyError.ServerAlreadyRunning ->
+                    R.string.bluetooth_server_already_running
+                BluetoothLobbyError.ServerFailed -> R.string.bluetooth_server_failed
             }
         }
 
-        when (val status = uiState.status) {
-            BluetoothLobbyStatus.Idle -> {
-                ChessSecondaryButton(
-                    onClick = onFindGameClick,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(stringResource(R.string.find_game))
-                }
-                ChessPrimaryButton(
-                    onClick = onCreateGameClick,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(stringResource(R.string.create_game))
+    var creating by rememberSaveable { mutableStateOf(false) }
+    var history by remember { mutableStateOf(false) }
+    if (creating && uiState.status == BluetoothLobbyStatus.Idle) {
+        SideDialog(
+            side = Side.Random,
+            onSelect = onCreateGameClick,
+            onDismiss = { creating = false },
+        )
+    }
+    if (history) {
+        AlertDialog(
+            onDismissRequest = { history = false },
+            containerColor = ChessSurfaceVariant,
+            shape = ChessUi.shape,
+            modifier = Modifier.border(1.dp, ChessAccent, ChessUi.shape),
+            title = {
+                HideDialogNavigationBars()
+                Text(stringResource(R.string.game_history))
+            },
+            text = { Text(stringResource(R.string.no_games_played)) },
+            confirmButton = {
+                TextButton(onClick = { history = false }) { Text(stringResource(R.string.done)) }
+            },
+        )
+    }
+
+    BoxWithConstraints(modifier.fillMaxSize()) {
+        val available = maxHeight
+        val compact = ChessUi.compact || available < 600.dp
+        Column(
+            modifier =
+                Modifier.fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .heightIn(min = available)
+                    .padding(horizontal = ChessUi.inset, vertical = ChessUi.topInset),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Row(Modifier.fillMaxWidth()) {
+                ChessBackButton(onBackClick)
+            }
+            Spacer(Modifier.height(if (compact) 8.dp else 16.dp))
+            if (uiState.status == BluetoothLobbyStatus.Idle) {
+                Text(
+                    stringResource(R.string.local_multiplayer),
+                    style =
+                        if (compact) MaterialTheme.typography.headlineMedium
+                        else MaterialTheme.typography.displaySmall,
+                    color = ChessOnBackground,
+                    textAlign = TextAlign.Center,
+                )
+                Spacer(Modifier.height(if (compact) 6.dp else 12.dp))
+                Text(
+                    stringResource(R.string.local_description),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = ChessOnBackground,
+                    fontSize = if (compact) 15.sp else 17.sp,
+                    lineHeight = if (compact) 20.sp else 24.sp,
+                    textAlign = TextAlign.Center,
+                )
+                Spacer(Modifier.height(if (compact) 12.dp else 20.dp))
+            }
+
+            errorMessage?.let { messageId ->
+                ChessCard(modifier = Modifier.fillMaxWidth()) {
+                    ChessBodyText(stringResource(messageId))
                 }
             }
 
-            BluetoothLobbyStatus.Hosting -> ChessCard(
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                ChessCardTitle(stringResource(R.string.device_visible))
-                ChessBodyText(stringResource(R.string.nearby_players_can_find_game))
-                ChessCardTitle(stringResource(R.string.waiting_for_player))
-                ChessBodyText(stringResource(R.string.keep_screen_open))
-            }
-
-            is BluetoothLobbyStatus.IncomingInvitation -> ChessCard(
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                ChessCardTitle(stringResource(R.string.incoming_invitation))
-                ChessBodyText(stringResource(R.string.player_wants_to_play))
-                ChessBodyText(stringResource(R.string.accept_to_connect_over_bluetooth))
-
-                if (status.isSendingDecision) {
-                    ChessBodyText(stringResource(R.string.sending_invitation_decision))
+            when (val status = uiState.status) {
+                BluetoothLobbyStatus.Idle -> {
+                    if (uiState.showDeclined) {
+                        InvitationDeclined()
+                        Spacer(Modifier.height(12.dp))
+                    }
+                    Column(
+                        verticalArrangement =
+                            Arrangement.spacedBy(if (compact) 10.dp else 14.dp)
+                    ) {
+                        LocalMenuButton(R.string.create_game, LobbyIcon.Create) { creating = true }
+                        LocalMenuButton(R.string.find_game, LobbyIcon.Find, onFindGameClick)
+                        LocalMenuButton(R.string.game_history, LobbyIcon.History) { history = true }
+                    }
+                    Spacer(Modifier.height(if (compact) 12.dp else 20.dp))
                 }
 
-                ChessPrimaryButton(
-                    onClick = { onSendInvitationDecision(true) },
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(stringResource(R.string.accept))
-                }
+                BluetoothLobbyStatus.Hosting -> HostingCard(uiState.hostSide)
 
-                ChessSecondaryButton(
-                    onClick = { onSendInvitationDecision(false) },
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(stringResource(R.string.decline))
-                }
-            }
+                is BluetoothLobbyStatus.IncomingInvitation ->
+                    IncomingInvitationCard(uiState.hostSide, status, onSendInvitationDecision)
 
-            BluetoothLobbyStatus.InvitationAccepted -> ChessCard(
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                ChessCardTitle(stringResource(R.string.connection_established))
-                ChessBodyText(stringResource(R.string.bluetooth_connected_waiting_for_game))
-                ChessPrimaryButton(
-                    onClick = onOpenBoardClick,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(stringResource(R.string.open_chessboard))
-                }
+                is BluetoothLobbyStatus.InvitationAccepted -> Unit
             }
         }
     }
 }
 
+@Preview(showBackground = true, widthDp = 320, heightDp = 460)
 @Preview(showBackground = true)
 @Composable
 private fun BluetoothLobbyScreenPreview() {
     TwoBrothersChessTheme {
-        Surface(
-            modifier = Modifier.fillMaxSize(),
-            color = MaterialTheme.colorScheme.background
-        ) {
+        Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             BluetoothLobbyScreen(
                 uiState = BluetoothLobbyUiState(),
                 onBackClick = {},
                 onFindGameClick = {},
-                onOpenBoardClick = {},
                 onCreateGameClick = {},
-                onSendInvitationDecision = {}
+                onSendInvitationDecision = {},
             )
         }
     }

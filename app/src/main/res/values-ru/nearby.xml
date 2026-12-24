@@ -1,0 +1,11 @@
+<resources>
+    <string name="nearby_notifications">Уведомления о партиях рядом</string>
+    <string name="nearby_description">Получать приглашения, когда кто-то поблизости создаёт партию по Bluetooth, даже если приложение свёрнуто.</string>
+    <string name="nearby_location">Для поиска в фоне разрешите постоянный доступ к местоположению в настройках приложения.</string>
+    <string name="nearby_unavailable">Включите Bluetooth и разрешите уведомления и поиск устройств в настройках приложения.</string>
+    <string name="nearby_created">%1$s создал шахматную партию рядом с вами.</string>
+    <string name="nearby_unknown">Рядом с вами создали шахматную партию.</string>
+    <string name="nearby_join">Присоединиться</string>
+    <string name="nearby_decline">Отклонить</string>
+    <string name="nearby_expired">Приглашение больше недоступно.</string>
+</resources>

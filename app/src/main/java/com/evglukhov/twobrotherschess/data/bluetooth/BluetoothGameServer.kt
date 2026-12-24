@@ -47,7 +47,8 @@ class BluetoothGameServer(context: Context) {
 
     @SuppressLint("MissingPermission")
     fun start(
-        onConnected: (BluetoothSocket) -> Unit,
+        gameId: java.util.UUID,
+        onConnected: (Side) -> Unit,
         onError: (Exception) -> Unit
     ): BluetoothGameServerStartResult {
         val adapter =
@@ -69,7 +70,7 @@ class BluetoothGameServer(context: Context) {
             val currentGeneration = ++generation
             Thread(
                 {
-                    acceptConnection(adapter, currentGeneration, onConnected, onError)
+                    acceptConnection(adapter, currentGeneration, gameId, onConnected, onError)
                 },
                 "BluetoothGameServer"
             ).also { acceptThread = it }
@@ -83,7 +84,8 @@ class BluetoothGameServer(context: Context) {
     private fun acceptConnection(
         adapter: BluetoothAdapter,
         currentGeneration: Int,
-        onConnected: (BluetoothSocket) -> Unit,
+        gameId: java.util.UUID,
+        onConnected: (Side) -> Unit,
         onError: (Exception) -> Unit
     ) {
         var listeningSocket: BluetoothServerSocket? = null
@@ -91,7 +93,7 @@ class BluetoothGameServer(context: Context) {
         try {
             val socket = adapter.listenUsingRfcommWithServiceRecord(
                 applicationContext.getString(R.string.app_name),
-                BluetoothGameService.serviceUuid
+                gameId
             )
             listeningSocket = socket
 
@@ -123,12 +125,16 @@ class BluetoothGameServer(context: Context) {
                 return
             }
 
+            val preference = if (BluetoothGameService.hostSideFor(gameId) == Side.Random) {
+                Side.fromCode(connectedSocket.inputStream.read())
+            } else Side.Random
+
             mainHandler.post {
                 val stillCurrent = synchronized(lock) {
                     currentGeneration == generation
                 }
                 if (stillCurrent) {
-                    onConnected(connectedSocket)
+                    onConnected(preference)
                 } else {
                     closeBluetoothSocket(connectedSocket)
                 }
@@ -174,8 +180,8 @@ class BluetoothGameServer(context: Context) {
     }
 
     fun sendInvitationDecision(
-        accepted: Boolean,
-        onSent: () -> Unit,
+        decision: InvitationDecision,
+        onSent: (BluetoothSocket) -> Unit,
         onError: (Exception) -> Unit
     ) {
         val socket = synchronized(lock) { activeConnection }
@@ -189,17 +195,15 @@ class BluetoothGameServer(context: Context) {
 
         Thread({
             try {
-                val message = if (accepted) {
-                    BluetoothGameService.INVITATION_ACCEPTED
-                } else {
-                    BluetoothGameService.INVITATION_DECLINED
-                }
-
-                socket.outputStream.write(message.toByteArray(Charsets.UTF_8))
+                socket.outputStream.write(decision.message.toByteArray(Charsets.UTF_8))
                 socket.outputStream.flush()
-                mainHandler.post { onSent() }
+                mainHandler.post {
+                    if (synchronized(lock) { activeConnection === socket }) onSent(socket)
+                }
             } catch (error: IOException) {
-                mainHandler.post { onError(error) }
+                mainHandler.post {
+                    if (synchronized(lock) { activeConnection === socket }) onError(error)
+                }
             }
         }, "BluetoothGameDecisionWriter").start()
     }

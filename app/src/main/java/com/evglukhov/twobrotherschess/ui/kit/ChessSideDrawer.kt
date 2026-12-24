@@ -75,7 +75,7 @@ internal fun ChessSideDrawer(
                         style = MaterialTheme.typography.titleMedium
                     )
                 }
-                IconButton(onClick = onDismiss, modifier = Modifier.size(36.dp)) {
+                IconButton(onClick = onDismiss, modifier = Modifier.size(48.dp)) {
                     Canvas(Modifier.size(18.dp)) {
                         val inset = size.minDimension * 0.2f
                         drawLine(

@@ -13,6 +13,7 @@ private val ChessColorScheme = darkColorScheme(
     background = ChessBackground,
     onBackground = ChessOnBackground,
     surface = ChessSurface,
+    surfaceVariant = ChessSurfaceVariant,
     onSurface = ChessOnBackground,
     onSurfaceVariant = ChessMutedText,
     tertiary = ChessPrimary,

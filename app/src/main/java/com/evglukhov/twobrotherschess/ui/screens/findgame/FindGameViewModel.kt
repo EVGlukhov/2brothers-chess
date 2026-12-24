@@ -1,7 +1,11 @@
 package com.evglukhov.twobrotherschess.ui.screens.findgame
 
+import com.evglukhov.twobrotherschess.data.bluetooth.Side
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import com.evglukhov.twobrotherschess.data.bluetooth.startGame
+import kotlinx.coroutines.Job
 import com.evglukhov.twobrotherschess.data.bluetooth.BluetoothDeviceScanner
 import com.evglukhov.twobrotherschess.data.bluetooth.BluetoothGameClient
 import com.evglukhov.twobrotherschess.data.bluetooth.BluetoothGameClientStartResult
@@ -16,6 +20,7 @@ class FindGameViewModel(application: Application) : AndroidViewModel(application
 
     private val scanner = BluetoothDeviceScanner(application)
     private val client = BluetoothGameClient(application)
+    private var startJob: Job? = null
 
     private val _uiState = MutableStateFlow(FindGameUiState())
     internal val uiState: StateFlow<FindGameUiState> = _uiState.asStateFlow()
@@ -68,7 +73,15 @@ class FindGameViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
-    fun connectToDevice(device: NearbyBluetoothDevice) {
+    internal fun clearConnectionError() {
+        _uiState.update { current ->
+            if (current.connection is ConnectionState.Failed) {
+                current.copy(connection = ConnectionState.Idle)
+            } else current
+        }
+    }
+
+    fun connectToDevice(device: NearbyBluetoothDevice, preference: Side) {
         if (!_uiState.value.canConnect) return
 
         scanner.stopDiscovery()
@@ -83,7 +96,9 @@ class FindGameViewModel(application: Application) : AndroidViewModel(application
 
         val result = client.connect(
             address = device.address,
-            onConnected = {
+            gameId = device.gameId,
+            guestPreference = preference,
+            onConnected = { socket ->
                 _uiState.update { current ->
                     current.copy(
                         connection =
@@ -92,16 +107,33 @@ class FindGameViewModel(application: Application) : AndroidViewModel(application
                 }
 
                 client.awaitInvitationDecision(
-                    onDecision = { accepted ->
-                        if (accepted) {
-                            _uiState.update { current ->
-                                current.copy(
-                                    connection = ConnectionState.Accepted
-                                )
-                            }
-                        } else {
-                            failConnection(ConnectionError.InvitationDeclined)
+                    onDecision = { decision ->
+                        val assigned = decision.guestSide
+                        val expected = device.assignedSide ?: preference.takeIf {
+                            device.guestCanChoose && it != Side.Random
+                        }
+                        if (assigned == null || (expected != null && expected != assigned)) {
+                            failConnection(
+                                if (assigned == null) ConnectionError.InvitationDeclined
+                                else ConnectionError.ConnectionFailed
+                            )
                             client.stop()
+                        } else {
+                            startJob = viewModelScope.startGame(
+                                socket = socket,
+                                onPhase = { tick ->
+                                    _uiState.update { current ->
+                                        current.copy(
+                                            guestSide = assigned,
+                                            connection = ConnectionState.Accepted(tick)
+                                        )
+                                    }
+                                },
+                                onFailure = {
+                                    client.stop()
+                                    failConnection(ConnectionError.ConnectionFailed)
+                                }
+                            )
                         }
                     },
                     onError = {
@@ -125,6 +157,13 @@ class FindGameViewModel(application: Application) : AndroidViewModel(application
         _uiState.update { current ->
             current.copy(connection = ConnectionState.Failed(error))
         }
+    }
+
+    fun leaveGame() {
+        startJob?.cancel()
+        startJob = null
+        client.stop()
+        _uiState.update { it.copy(connection = ConnectionState.Idle) }
     }
 
     override fun onCleared() {

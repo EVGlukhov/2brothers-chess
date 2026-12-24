@@ -1,10 +1,15 @@
 package com.evglukhov.twobrotherschess
 
 import android.os.Bundle
+import android.content.Intent
+import com.evglukhov.twobrotherschess.data.bluetooth.GameAlerts
+import com.evglukhov.twobrotherschess.ui.screens.NearbySettings
+import androidx.compose.ui.platform.LocalContext
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -45,9 +50,10 @@ import com.evglukhov.twobrotherschess.ui.screens.bluetoothlobby.BluetoothLobbySt
 import com.evglukhov.twobrotherschess.ui.screens.bluetoothlobby.BluetoothLobbyViewModel
 import com.evglukhov.twobrotherschess.ui.screens.bluetoothlobby.BluetoothLobbyRoute
 import com.evglukhov.twobrotherschess.ui.screens.board.BoardModel
-import com.evglukhov.twobrotherschess.ui.screens.board.ChessBoardScreen
 import com.evglukhov.twobrotherschess.ui.screens.board.rememberBoardModel
+import com.evglukhov.twobrotherschess.ui.screens.findgame.ConnectionState
 import com.evglukhov.twobrotherschess.ui.screens.findgame.FindGameRoute
+import com.evglukhov.twobrotherschess.ui.screens.findgame.FindGameViewModel
 import com.evglukhov.twobrotherschess.ui.screens.home.HomeScreen
 import com.evglukhov.twobrotherschess.ui.screens.play.PlayScreen
 import com.evglukhov.twobrotherschess.ui.screens.splash.SplashScreen
@@ -55,12 +61,42 @@ import com.evglukhov.twobrotherschess.ui.theme.TwoBrothersChessTheme
 
 
 class MainActivity : ComponentActivity() {
+    private val alertPermissions = registerForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) {
+        val alerts = GameAlerts(this)
+        if (alerts.enabled && alerts.allowed()) alerts.start()
+    }
+
+    private var invitation by mutableStateOf<String?>(null)
+
+    private fun readInvitation(intent: Intent) {
+        val action = intent.action ?: return
+        if (!action.startsWith(GameAlerts.JOIN)) return
+        val key = action.removePrefix(GameAlerts.JOIN)
+        if (key.length == 36 && GameAlerts(this).invitation(key) != null) invitation = key
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        readInvitation(intent)
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) {
+            WindowCompat.getInsetsController(window, window.decorView)
+                .hide(WindowInsetsCompat.Type.navigationBars())
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (savedInstanceState == null) readInvitation(intent)
         enableEdgeToEdge()
         setContent {
             TwoBrothersChessTheme {
-                var showSplash by remember { mutableStateOf(true) }
+                var showSplash by remember { mutableStateOf(invitation == null && savedInstanceState == null) }
 
                 var firstFrame by remember { mutableStateOf(false) }
                 LaunchedEffect(Unit) {
@@ -70,24 +106,36 @@ class MainActivity : ComponentActivity() {
 
                 LaunchedEffect(showSplash) {
                     val controller = WindowCompat.getInsetsController(window, window.decorView)
+                    controller.systemBarsBehavior =
+                        WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                    controller.isAppearanceLightStatusBars = false
+                    controller.isAppearanceLightNavigationBars = false
+                    controller.hide(WindowInsetsCompat.Type.navigationBars())
                     if (showSplash) {
-                        controller.systemBarsBehavior =
-                            WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-                        controller.hide(WindowInsetsCompat.Type.systemBars())
+                        controller.hide(WindowInsetsCompat.Type.statusBars())
                     } else {
-                        controller.isAppearanceLightStatusBars = false
-                        controller.isAppearanceLightNavigationBars = false
-                        controller.show(WindowInsetsCompat.Type.systemBars())
+                        controller.show(WindowInsetsCompat.Type.statusBars())
+                        if (savedInstanceState == null) {
+                            GameAlerts(this@MainActivity).initialize { alertPermissions.launch(it) }
+                        }
                     }
                 }
 
-                if (showSplash) {
-                    SplashScreen(onFinished = { showSplash = false })
-                } else {
-                    val bluetoothLobbyViewModel: BluetoothLobbyViewModel = viewModel(
-                        viewModelStoreOwner = this@MainActivity
+                Box(Modifier.fillMaxSize()) {
+                    Image(
+                        painter = painterResource(R.drawable.tbc_app_background),
+                        contentDescription = null,
+                        contentScale = ContentScale.FillBounds,
+                        modifier = Modifier.matchParentSize()
                     )
-                    AppNavigator(bluetoothLobbyViewModel, boardModel)
+                    if (showSplash) {
+                        SplashScreen(onFinished = { showSplash = false })
+                    } else {
+                        val bluetoothLobbyViewModel: BluetoothLobbyViewModel = viewModel(
+                            viewModelStoreOwner = this@MainActivity
+                        )
+                        AppNavigator(bluetoothLobbyViewModel, boardModel, invitation) { invitation = null }
+                    }
                 }
             }
         }
@@ -109,26 +157,45 @@ private fun ChessSecondaryButtonPreview() {
 }
 
 @Composable
-private fun AppNavigator(bluetoothLobbyViewModel: BluetoothLobbyViewModel, boardModel: BoardModel?) {
+private fun AppNavigator(
+    bluetoothLobbyViewModel: BluetoothLobbyViewModel,
+    boardModel: BoardModel?,
+    invitation: String?,
+    onConsumed: () -> Unit,
+) {
     val navController = rememberNavController()
     val currentRoute by navController.currentBackStackEntryAsState()
     val uiState by bluetoothLobbyViewModel.uiState.collectAsState()
     var drawerOpen by remember { mutableStateOf(false) }
     val route = currentRoute?.destination?.route
-    val showMainBottomBar = route in setOf("home", "play", "lobby", "find")
-    val selectedTab = if (route == "home") MainTab.Home else MainTab.Play
+    val joiningGame = currentRoute?.takeIf { route == "find" || route == "invite/{key}" }?.let { entry ->
+        val guestState by viewModel<FindGameViewModel>(viewModelStoreOwner = entry).uiState.collectAsState()
+        guestState.connection is ConnectionState.Accepted
+    } == true
+    val inGame = joiningGame || uiState.status is BluetoothLobbyStatus.InvitationAccepted ||
+        (uiState.status as? BluetoothLobbyStatus.IncomingInvitation)?.sendingAcceptance == true
+    LaunchedEffect(invitation) {
+        if (invitation != null) {
+            if (!inGame) {
+                drawerOpen = false
+                navController.navigate("invite/$invitation") {
+                    popUpTo("home")
+                }
+            }
+            onConsumed()
+        }
+    }
+    val showMainBottomBar = !inGame && route in setOf("home", "play", "lobby", "find", "settings")
+    val selectedTab = when (route) {
+        "home" -> MainTab.Home
+        "settings" -> MainTab.Settings
+        else -> MainTab.Play
+    }
     BackHandler(enabled = drawerOpen) {
         drawerOpen = false
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
-        Image(
-            painter = painterResource(R.drawable.tbc_app_background),
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxSize()
-        )
-
         Scaffold(
             modifier = Modifier.fillMaxSize(),
             containerColor = Color.Transparent,
@@ -153,7 +220,7 @@ private fun AppNavigator(bluetoothLobbyViewModel: BluetoothLobbyViewModel, board
                         onCancelHosting = bluetoothLobbyViewModel::cancelHosting
                     )
 
-                    is BluetoothLobbyStatus.IncomingInvitation -> HostingStatusBanner(
+                    is BluetoothLobbyStatus.IncomingInvitation -> if (route != "lobby") HostingStatusBanner(
                         title = stringResource(R.string.hosting_invitation_received),
                         subtitle = null,
                         onOpenLobby = {
@@ -173,34 +240,33 @@ private fun AppNavigator(bluetoothLobbyViewModel: BluetoothLobbyViewModel, board
                 if (showMainBottomBar) {
                     MainBottomBar(
                         selectedTab = selectedTab,
+                        onSettingsClick = {
+                            navController.navigate("settings") { launchSingleTop = true }
+                        },
                         onHomeClick = {
                             navController.popBackStack("home", inclusive = false)
                         },
                         onPlayClick = {
-                            if (route == "home") {
-                                navController.navigate("play") {
-                                    launchSingleTop = true
-                                }
-                            } else {
-                                navController.popBackStack("play", inclusive = false)
+                            navController.navigate("play") {
+                                popUpTo("home")
+                                launchSingleTop = true
                             }
                         }
                     )
                 }
             }
         ) { innerPadding ->
+            val screenModifier = Modifier.padding(innerPadding)
             NavHost(
                 navController = navController,
-                startDestination = "home",
-                modifier = Modifier.padding(innerPadding)
+                startDestination = "home"
             ) {
                 composable("home") {
-                    HomeScreen(
-                        onBoardPreviewClick = { navController.navigate("board") }
-                    )
+                    HomeScreen(modifier = screenModifier)
                 }
                 composable("play") {
                     PlayScreen(
+                        modifier = screenModifier,
                         onLocalMultiplayerClick = {
                             navController.navigate("lobby") {
                                 launchSingleTop = true
@@ -211,20 +277,37 @@ private fun AppNavigator(bluetoothLobbyViewModel: BluetoothLobbyViewModel, board
                 }
                 composable("lobby") {
                     BluetoothLobbyRoute(
+                        modifier = screenModifier,
                         viewModel = bluetoothLobbyViewModel,
                         onBackClick = { navController.popBackStack() },
                         onFindGameClick = { navController.navigate("find") },
-                        onOpenBoardClick = { navController.navigate("board") }
+                        boardModel = boardModel
                     )
+                }
+                composable("settings") {
+                    NearbySettings(screenModifier) { navController.popBackStack() }
+                }
+                composable("invite/{key}") { entry ->
+                    val context = LocalContext.current
+                    val device = remember(entry) {
+                        GameAlerts(context).invitation(entry.arguments?.getString("key").orEmpty())
+                    }
+                    if (device != null || joiningGame) {
+                        FindGameRoute(
+                            contentPadding = innerPadding,
+                            invitation = device,
+                            onBackClick = { navController.popBackStack() },
+                            boardModel = boardModel
+                        )
+                    } else {
+                        Box(screenModifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            Text(stringResource(R.string.nearby_expired))
+                        }
+                    }
                 }
                 composable("find") {
                     FindGameRoute(
-                        onBackClick = { navController.popBackStack() },
-                        onOpenBoardClick = { navController.navigate("board") }
-                    )
-                }
-                composable("board") {
-                    ChessBoardScreen(
+                        contentPadding = innerPadding,
                         onBackClick = { navController.popBackStack() },
                         boardModel = boardModel
                     )

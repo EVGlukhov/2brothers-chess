@@ -1,14 +1,15 @@
 package com.evglukhov.twobrotherschess.ui.screens.findgame
 
 import android.Manifest
+import com.evglukhov.twobrotherschess.ui.screens.board.BoardModel
+import com.evglukhov.twobrotherschess.data.bluetooth.NearbyBluetoothDevice
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.lifecycle.viewmodel.compose.viewModel
 
 private fun bluetoothPermissionsForSearch(): Array<String> =
@@ -22,10 +23,11 @@ private fun bluetoothPermissionsForSearch(): Array<String> =
     }
 
 @Composable
-fun FindGameRoute(
+internal fun FindGameRoute(
     onBackClick: () -> Unit,
-    onOpenBoardClick: () -> Unit,
-    modifier: Modifier = Modifier
+    boardModel: BoardModel?,
+    contentPadding: PaddingValues,
+    invitation: NearbyBluetoothDevice? = null
 ) {
     val viewModel: FindGameViewModel = viewModel()
     val uiState by viewModel.uiState.collectAsState()
@@ -39,18 +41,19 @@ fun FindGameRoute(
         viewModel.onSearchPermissionResult(granted)
     }
 
-    LaunchedEffect(Unit) {
-        permissionLauncher.launch(bluetoothPermissionsForSearch())
-    }
-
     FindGameScreen(
         uiState = uiState,
-        onBackClick = onBackClick,
-        onOpenBoardClick = onOpenBoardClick,
+        invitation = invitation,
+        onBackClick = {
+            if (uiState.connection is ConnectionState.Accepted) viewModel.leaveGame()
+            onBackClick()
+        },
+        boardModel = boardModel,
         onSearchAgain = {
             permissionLauncher.launch(bluetoothPermissionsForSearch())
         },
         onDeviceClick = viewModel::connectToDevice,
-        modifier = modifier
+        onLeaveSelection = viewModel::clearConnectionError,
+        contentPadding = contentPadding
     )
 }
