@@ -60,7 +60,7 @@ import com.evglukhov.twobrotherschess.ui.screens.home.HomeScreen
 import com.evglukhov.twobrotherschess.ui.screens.play.PlayScreen
 import com.evglukhov.twobrotherschess.ui.screens.play.PassAndPlayScreen
 import com.evglukhov.twobrotherschess.ui.screens.play.PassDeviceScreen
-import com.evglukhov.twobrotherschess.ui.screens.board.ChessBoardScreen
+import com.evglukhov.twobrotherschess.ui.screens.play.PassGameRoute
 import com.evglukhov.twobrotherschess.ui.screens.splash.SplashScreen
 import com.evglukhov.twobrotherschess.ui.theme.TwoBrothersChessTheme
 
@@ -179,7 +179,7 @@ private fun AppNavigator(
         val guestState by viewModel<FindGameViewModel>(viewModelStoreOwner = entry).uiState.collectAsState()
         guestState.connection is ConnectionState.Accepted
     } == true
-    val inGame = route == "passDevice" || route == "passBoard" || joiningGame || uiState.status is BluetoothLobbyStatus.InvitationAccepted ||
+    val inGame = route == "passDevice" || route == "passBoard/{minutes}/{rotate}" || joiningGame || uiState.status is BluetoothLobbyStatus.InvitationAccepted ||
         (uiState.status as? BluetoothLobbyStatus.IncomingInvitation)?.sendingAcceptance == true
     LaunchedEffect(invitation) {
         if (invitation != null) {
@@ -287,7 +287,9 @@ private fun AppNavigator(
                     PassAndPlayScreen(
                         modifier = screenModifier,
                         onBack = { navController.popBackStack() },
-                        onStart = { navController.navigate("passDevice") { launchSingleTop = true } }
+                        onStart = { minutes, rotate ->
+                            navController.navigate("passBoard/$minutes/$rotate") { launchSingleTop = true }
+                        }
                     )
                 }
                 composable("passDevice") {
@@ -296,15 +298,12 @@ private fun AppNavigator(
                         whiteToMove = true,
                         onBack = { navController.popBackStack() },
                         onContinue = {
-                            navController.navigate("passBoard") {
-                                popUpTo("passDevice") { inclusive = true }
-                                launchSingleTop = true
-                            }
+                            navController.popBackStack()
                         }
                     )
                 }
-                composable("passBoard") {
-                    ChessBoardScreen(
+                composable("passBoard/{minutes}/{rotate}") {
+                    PassGameRoute(
                         modifier = screenModifier,
                         boardModel = boardModel,
                         onBackClick = { navController.popBackStack() }

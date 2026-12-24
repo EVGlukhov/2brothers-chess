@@ -14,7 +14,7 @@ import com.evglukhov.twobrotherschess.ui.theme.TwoBrothersChessTheme
 @Preview(widthDp = 393, heightDp = 852)
 @Composable
 private fun PassSetupPreview() {
-    PassPreviewBackground { PassAndPlayScreen({}, {}) }
+    PassPreviewBackground { PassAndPlayScreen({}, { _, _ -> }) }
 }
 
 @Preview(widthDp = 393, heightDp = 852)

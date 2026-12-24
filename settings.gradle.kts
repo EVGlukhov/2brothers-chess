@@ -19,8 +19,11 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        maven("https://jitpack.io") {
+            content { includeModule("com.github.bhlangonijr", "chesslib") }
+        }
     }
 }
 
 rootProject.name = "TwoBrothersChess"
-include(":app")
+include(":app", ":core:chess", ":core:game")

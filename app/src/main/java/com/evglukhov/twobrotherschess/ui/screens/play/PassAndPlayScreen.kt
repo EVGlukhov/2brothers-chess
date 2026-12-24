@@ -16,14 +16,14 @@ import com.evglukhov.twobrotherschess.ui.kit.*
 import com.evglukhov.twobrotherschess.ui.theme.*
 
 private enum class PassDialog { Time, Options }
-internal enum class TimeControl(val label: Int) {
-    Blitz(R.string.pass_blitz), Rapid(R.string.pass_rapid), Unlimited(R.string.pass_unlimited)
+internal enum class TimeControl(val label: Int, val minutes: Int) {
+    Blitz(R.string.pass_blitz, 5), Rapid(R.string.pass_rapid, 10), Unlimited(R.string.pass_unlimited, 0)
 }
 
 @Composable
 internal fun PassAndPlayScreen(
     onBack: () -> Unit,
-    onStart: () -> Unit,
+    onStart: (minutes: Int, rotate: Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var dialog by rememberSaveable { mutableStateOf<PassDialog?>(null) }
@@ -59,7 +59,7 @@ internal fun PassAndPlayScreen(
             primary = false,
         )
         Spacer(Modifier.height(gap))
-        ChessPrimaryButton(onStart, Modifier.fillMaxWidth()) {
+        ChessPrimaryButton({ onStart(time.minutes, rotate) }, Modifier.fillMaxWidth()) {
             PlayTriangle()
             Spacer(Modifier.width(12.dp))
             Text(stringResource(R.string.pass_start))

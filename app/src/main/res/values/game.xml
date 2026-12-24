@@ -1,0 +1,25 @@
+<resources>
+    <string name="game_guest">Guest</string>
+    <string name="game_undo">Undo</string>
+    <string name="game_mate_white">Checkmate · White wins</string>
+    <string name="game_mate_black">Checkmate · Black wins</string>
+    <string name="game_stalemate">Draw · Stalemate</string>
+    <string name="game_material">Draw · Insufficient material</string>
+    <string name="game_repeat">Draw · Repetition</string>
+    <string name="game_fifty">Draw · 50 moves</string>
+    <string name="game_seventy">Draw · 75 moves</string>
+    <string name="game_check">Check</string>
+    <string name="game_select">Select a piece, then a destination</string>
+    <string name="game_demo">3D preview · Sample position</string>
+    <string name="game_confirm">Play %1$s?</string>
+    <string name="game_move">Move</string>
+    <string name="game_promote">Promote pawn</string>
+    <string name="game_queen">Queen</string>
+    <string name="game_rook">Rook</string>
+    <string name="game_bishop">Bishop</string>
+    <string name="game_knight">Knight</string>
+    <string name="game_king">King</string>
+    <string name="game_pawn">Pawn</string>
+    <string name="game_back">Cancel</string>
+    <string name="game_turn">%1$s · %2$s</string>
+</resources>

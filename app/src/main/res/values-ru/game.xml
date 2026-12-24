@@ -1,0 +1,25 @@
+<resources>
+    <string name="game_guest">Гость</string>
+    <string name="game_undo">Отменить ход</string>
+    <string name="game_mate_white">Мат · Белые победили</string>
+    <string name="game_mate_black">Мат · Чёрные победили</string>
+    <string name="game_stalemate">Ничья · Пат</string>
+    <string name="game_material">Ничья · Недостаточно материала</string>
+    <string name="game_repeat">Ничья · Повторение позиции</string>
+    <string name="game_fifty">Ничья · 50 ходов</string>
+    <string name="game_seventy">Ничья · 75 ходов</string>
+    <string name="game_check">Шах</string>
+    <string name="game_select">Выберите фигуру, затем поле для хода</string>
+    <string name="game_demo">Просмотр 3D · Пример позиции</string>
+    <string name="game_confirm">Сделать ход %1$s?</string>
+    <string name="game_move">Ходить</string>
+    <string name="game_promote">Превращение пешки</string>
+    <string name="game_queen">Ферзь</string>
+    <string name="game_rook">Ладья</string>
+    <string name="game_bishop">Слон</string>
+    <string name="game_knight">Конь</string>
+    <string name="game_king">Король</string>
+    <string name="game_pawn">Пешка</string>
+    <string name="game_back">Отмена</string>
+    <string name="game_turn">%1$s · %2$s</string>
+</resources>

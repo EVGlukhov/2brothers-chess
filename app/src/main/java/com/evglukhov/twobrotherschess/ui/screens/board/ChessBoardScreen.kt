@@ -177,7 +177,7 @@ internal fun ChessBoardScreen(
 }
 
 @Composable
-private fun BoardModeSelector(
+internal fun BoardModeSelector(
     isThreeDimensional: Boolean,
     onModeSelected: (Boolean) -> Unit
 ) {
@@ -244,7 +244,7 @@ private class BoardCameraManipulator(eye: Position, private val center: Position
 }
 
 @Composable
-private fun ChessBoard3D(boardModel: BoardModel, visible: Boolean) {
+internal fun ChessBoard3D(boardModel: BoardModel, visible: Boolean) {
     val modelLoader = boardModel.loader
     val loadState = boardModel.state
     val engine = modelLoader.engine
