@@ -1,0 +1,130 @@
+<resources>
+    <string name="settings_account">Аккаунт</string>
+    <string name="settings_general">Общие</string>
+    <string name="settings_game_board">Игра и доска</string>
+    <string name="settings_gameplay">Игровой процесс</string>
+    <string name="settings_audio">Звук и вибрация</string>
+    <string name="settings_defaults">Параметры новых партий</string>
+    <string name="settings_data">Данные и конфиденциальность</string>
+    <string name="settings_profile">Профиль</string>
+    <string name="settings_profile_hint">Имя и аватар</string>
+    <string name="settings_name">Имя игрока</string>
+    <string name="settings_language">Язык</string>
+    <string name="settings_language_hint">Выберите язык приложения.</string>
+    <string name="settings_theme">Тема</string>
+    <string name="settings_theme_hint">Выберите тему приложения.</string>
+    <string name="settings_system">Системная тема</string>
+    <string name="settings_notifications">Уведомления</string>
+    <string name="settings_notifications_hint">Выберите события для уведомлений.</string>
+    <string name="settings_invitations">Приглашения в игру</string>
+    <string name="settings_turn">Ваш ход</string>
+    <string name="settings_results">Результаты партий</string>
+    <string name="settings_achievements">Достижения</string>
+    <string name="settings_news">Новости и обновления</string>
+    <string name="settings_board">Доска и фигуры</string>
+    <string name="settings_board_hint">Выберите оформление доски и фигур.</string>
+    <string name="settings_boards">Доска</string>
+    <string name="settings_pieces">Фигуры</string>
+    <string name="settings_orientation">Ориентация доски</string>
+    <string name="settings_orientation_hint">Выберите сторону внизу доски.</string>
+    <string name="settings_rotate">Автоповорот доски</string>
+    <string name="settings_rotate_hint">Поворачивать доску после каждого хода.</string>
+    <string name="settings_confirm">Подтверждать ходы</string>
+    <string name="settings_confirm_hint">Запрашивать подтверждение хода.</string>
+    <string name="settings_legal">Доступные ходы</string>
+    <string name="settings_legal_hint">Подсвечивать возможные ходы.</string>
+    <string name="settings_coordinates">Координаты</string>
+    <string name="settings_coordinates_hint">Показывать координаты (A–H, 1–8).</string>
+    <string name="settings_highlight">Подсветка хода</string>
+    <string name="settings_highlight_hint">Подсвечивать последний ход.</string>
+    <string name="settings_animation">Анимация хода</string>
+    <string name="settings_animation_hint">Выберите скорость движения фигур.</string>
+    <string name="settings_sound">Звуки</string>
+    <string name="settings_sound_hint">Звуковые эффекты игры.</string>
+    <string name="settings_vibration">Вибрация</string>
+    <string name="settings_vibration_hint">Виброотклик при действиях.</string>
+    <string name="settings_volume">Громкость</string>
+    <string name="settings_volume_hint">Выберите громкость игровых звуков.</string>
+    <string name="settings_time">Контроль времени</string>
+    <string name="settings_minutes">Минуты</string>
+    <string name="settings_increment">Добавка (секунды)</string>
+    <string name="settings_custom_time">%1$d мин + %2$d с</string>
+    <string name="settings_type">Тип партии</string>
+    <string name="settings_type_hint">Выберите тип новой партии.</string>
+    <string name="settings_sync">Данные и синхронизация</string>
+    <string name="settings_sync_hint">История партий и настройки</string>
+    <string name="settings_cloud">Облачная синхронизация</string>
+    <string name="settings_autosave">Автосохранение партий</string>
+    <string name="settings_privacy">Конфиденциальность</string>
+    <string name="settings_privacy_hint">Использование данных</string>
+    <string name="settings_usage">Делиться статистикой</string>
+    <string name="settings_local">Выбор сохраняется на устройстве. Эти функции пока не активны.</string>
+    <string name="settings_about">О приложении</string>
+    <string name="settings_version">Версия %1$s</string>
+    <string name="settings_nearby">Партии рядом</string>
+    <string name="settings_enabled">Вкл.</string>
+    <string name="settings_disabled">Выкл.</string>
+    <string-array name="settings_languages">
+        <item>English</item>
+        <item>Русский</item>
+        <item>Deutsch</item>
+        <item>Français</item>
+        <item>Español</item>
+    </string-array>
+    <string-array name="settings_themes">
+        <item>Тёмная</item>
+        <item>Светлая</item>
+        <item>Системная</item>
+    </string-array>
+    <string-array name="settings_styles">
+        <item>Орех</item>
+        <item>Классика</item>
+        <item>Мрамор</item>
+        <item>Эбен</item>
+        <item>Клён</item>
+        <item>Зелёная</item>
+    </string-array>
+    <string-array name="settings_sets">
+        <item>Стаунтон</item>
+        <item>Классика</item>
+        <item>Модерн</item>
+    </string-array>
+    <string-array name="settings_materials">
+        <item>Слоновая кость и эбен</item>
+        <item>Дерево</item>
+    </string-array>
+    <string-array name="settings_views">
+        <item>Белые снизу</item>
+        <item>Чёрные снизу</item>
+    </string-array>
+    <string-array name="settings_speeds">
+        <item>Выкл.</item>
+        <item>Быстро</item>
+        <item>Обычно</item>
+        <item>Плавно</item>
+    </string-array>
+    <string-array name="settings_times">
+        <item>Блиц · 5 мин</item>
+        <item>Рапид · 10 мин</item>
+        <item>Классика · 30 мин</item>
+        <item>Своё время</item>
+        <item>Без ограничения</item>
+    </string-array>
+    <string-array name="settings_types">
+        <item>Классика</item>
+        <item>Рапид</item>
+        <item>Блиц</item>
+    </string-array>
+    <string-array name="settings_dimensions">
+        <item>2D</item>
+        <item>3D</item>
+    </string-array>
+    <string-array name="settings_avatars">
+        <item>Король</item>
+        <item>Ферзь</item>
+        <item>Ладья</item>
+        <item>Слон</item>
+        <item>Конь</item>
+        <item>Пешка</item>
+    </string-array>
+</resources>

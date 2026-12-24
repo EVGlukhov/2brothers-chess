@@ -8,4 +8,20 @@
     <string name="nearby_join">Присоединиться</string>
     <string name="nearby_decline">Отклонить</string>
     <string name="nearby_expired">Приглашение больше недоступно.</string>
+    <string name="pass_and_play_subtitle">Вдвоём на одном телефоне</string>
+    <string name="pass_intro">Два игрока, один телефон.\nХодите по очереди.</string>
+    <string name="pass_time_prompt">Выберите длительность партии</string>
+    <string name="pass_time">Контроль времени</string>
+    <string name="pass_blitz">Блиц · 5 мин</string>
+    <string name="pass_rapid">Рапид · 10 мин</string>
+    <string name="pass_unlimited">Без ограничения</string>
+    <string name="pass_options">Настройки партии</string>
+    <string name="pass_rotate">Автоповорот доски</string>
+    <string name="pass_options_prompt">Настройки для этой партии.</string>
+    <string name="pass_rotate_off">Автоповорот выключен</string>
+    <string name="pass_start">Начать партию</string>
+    <string name="pass_device">Передайте телефон</string>
+    <string name="pass_white">Ход белых</string>
+    <string name="pass_black">Ход чёрных</string>
+    <string name="pass_continue">Продолжить</string>
 </resources>

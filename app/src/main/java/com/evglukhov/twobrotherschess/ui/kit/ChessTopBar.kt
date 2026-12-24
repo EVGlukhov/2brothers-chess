@@ -1,7 +1,7 @@
 package com.evglukhov.twobrotherschess.ui.kit
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -20,10 +20,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -31,7 +29,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.evglukhov.twobrotherschess.R
-import com.evglukhov.twobrotherschess.ui.theme.ChessOutline
+import com.evglukhov.twobrotherschess.ui.screens.settings.AppPreferences
+import com.evglukhov.twobrotherschess.ui.screens.settings.LocalPlayerSettings
+import com.evglukhov.twobrotherschess.ui.screens.settings.PlayerAvatar
 import com.evglukhov.twobrotherschess.ui.theme.ChessPrimary
 
 @Composable
@@ -101,18 +101,13 @@ internal fun ChessTopBar(
             }
         }
 
+        val session = LocalPlayerSettings.current
         Box(
-            modifier = Modifier
-                .size(40.dp)
-                .clip(CircleShape)
-                .border(1.dp, ChessOutline, CircleShape)
+            Modifier.size(40.dp).clip(CircleShape)
+                .clickable(enabled = session != null) { session?.editProfile?.invoke() }
                 .semantics { contentDescription = profileDescription },
-            contentAlignment = Alignment.Center
         ) {
-            ProfileMark(
-                modifier = Modifier.size(22.dp),
-                color = iconColor
-            )
+            PlayerAvatar(session?.prefs ?: AppPreferences(), 40.dp)
         }
     }
 }
@@ -139,37 +134,5 @@ internal fun ChessBoardIcon(modifier: Modifier = Modifier) {
             size = size,
             style = Stroke(width = size.minDimension * 0.06f)
         )
-    }
-}
-
-@Composable
-private fun ProfileMark(
-    modifier: Modifier,
-    color: androidx.compose.ui.graphics.Color
-) {
-    Canvas(modifier = modifier) {
-        val stroke = Stroke(
-            width = size.minDimension * 0.08f,
-            cap = StrokeCap.Round,
-            join = StrokeJoin.Round
-        )
-        drawCircle(
-            color = color,
-            radius = size.minDimension * 0.18f,
-            center = Offset(size.width * 0.5f, size.height * 0.32f),
-            style = stroke
-        )
-        val shoulders = Path().apply {
-            moveTo(size.width * 0.16f, size.height * 0.88f)
-            cubicTo(
-                size.width * 0.18f,
-                size.height * 0.64f,
-                size.width * 0.82f,
-                size.height * 0.64f,
-                size.width * 0.84f,
-                size.height * 0.88f
-            )
-        }
-        drawPath(shoulders, color, style = stroke)
     }
 }

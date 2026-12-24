@@ -1,0 +1,39 @@
+<resources>
+    <string name="profile_hint">Your name, avatar and player settings.</string>
+    <string name="profile_letters">Use initials</string>
+    <string name="profile_avatars">Avatars</string>
+    <string name="profile_portraits">Portraits</string>
+    <string name="profile_custom">Custom</string>
+    <string name="profile_clear">Clear name</string>
+    <string name="profile_player">Player settings</string>
+    <string name="profile_rating">Show my rating</string>
+    <string name="profile_online">Online status</string>
+    <string name="profile_upload">Choose an image from your device</string>
+    <string name="profile_formats">JPG, PNG or WebP · up to 5 MB</string>
+    <string name="profile_crop">Drag to reposition. Pinch or use the slider to zoom.</string>
+    <string name="profile_remove">Remove photo</string>
+    <string name="profile_large">Choose a file up to 5 MB.</string>
+    <string name="profile_invalid">Cannot open this image. Choose a JPG, PNG or WebP file.</string>
+    <string name="profile_missing">Photo unavailable. Choose a new image.</string>
+    <string name="profile_portrait">Portrait %1$d</string>
+    <string name="profile_edit">Edit avatar</string>
+    <string-array name="profile_symbols">
+        <item>King</item>
+        <item>Queen</item>
+        <item>Rook</item>
+        <item>Bishop</item>
+        <item>Knight</item>
+        <item>Pawn</item>
+        <item>Royal crown</item>
+        <item>Crown</item>
+        <item>Swords</item>
+        <item>Laurel</item>
+        <item>Shield</item>
+        <item>Lily</item>
+        <item>Lion</item>
+        <item>Wolf</item>
+        <item>Dragon</item>
+        <item>Checkerboard</item>
+    </string-array>
+    <string name="profile_select">Use this photo</string>
+</resources>

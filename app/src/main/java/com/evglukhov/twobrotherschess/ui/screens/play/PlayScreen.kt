@@ -2,6 +2,7 @@ package com.evglukhov.twobrotherschess.ui.screens.play
 
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -12,12 +13,15 @@ import com.evglukhov.twobrotherschess.R
 import com.evglukhov.twobrotherschess.ui.kit.ChessBluetoothIcon
 import com.evglukhov.twobrotherschess.ui.kit.ChessLandingScreen
 import com.evglukhov.twobrotherschess.ui.kit.ChessMenuActionButton
+import com.evglukhov.twobrotherschess.ui.kit.LobbyIcon
+import com.evglukhov.twobrotherschess.ui.kit.LobbySymbol
 import com.evglukhov.twobrotherschess.ui.theme.ChessBackground
 import com.evglukhov.twobrotherschess.ui.theme.TwoBrothersChessTheme
 
 @Composable
 fun PlayScreen(
     onLocalMultiplayerClick: () -> Unit,
+    onPassAndPlayClick: () -> Unit,
     onMenuClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -28,6 +32,15 @@ fun PlayScreen(
             onClick = onLocalMultiplayerClick,
             leadingIcon = { ChessBluetoothIcon(modifier = Modifier.size(40.dp)) },
         )
+        ChessMenuActionButton(
+            title = stringResource(R.string.pass_and_play),
+            subtitle = stringResource(R.string.pass_and_play_subtitle),
+            onClick = onPassAndPlayClick,
+            leadingIcon = {
+                LobbySymbol(LobbyIcon.Board, MaterialTheme.colorScheme.primary, Modifier.size(40.dp))
+            },
+            primary = false,
+        )
     }
 }
 
@@ -36,7 +49,7 @@ fun PlayScreen(
 private fun PlayScreenPreview() {
     TwoBrothersChessTheme {
         Surface(modifier = Modifier.fillMaxSize(), color = ChessBackground) {
-            PlayScreen(onLocalMultiplayerClick = {}, onMenuClick = {})
+            PlayScreen(onLocalMultiplayerClick = {}, onPassAndPlayClick = {}, onMenuClick = {})
         }
     }
 }

@@ -4,6 +4,8 @@ import android.os.Bundle
 import android.content.Intent
 import com.evglukhov.twobrotherschess.data.bluetooth.GameAlerts
 import com.evglukhov.twobrotherschess.ui.screens.NearbySettings
+import com.evglukhov.twobrotherschess.ui.screens.settings.SettingsRoute
+import com.evglukhov.twobrotherschess.ui.screens.settings.ProvidePlayerSettings
 import androidx.compose.ui.platform.LocalContext
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -56,6 +58,9 @@ import com.evglukhov.twobrotherschess.ui.screens.findgame.FindGameRoute
 import com.evglukhov.twobrotherschess.ui.screens.findgame.FindGameViewModel
 import com.evglukhov.twobrotherschess.ui.screens.home.HomeScreen
 import com.evglukhov.twobrotherschess.ui.screens.play.PlayScreen
+import com.evglukhov.twobrotherschess.ui.screens.play.PassAndPlayScreen
+import com.evglukhov.twobrotherschess.ui.screens.play.PassDeviceScreen
+import com.evglukhov.twobrotherschess.ui.screens.board.ChessBoardScreen
 import com.evglukhov.twobrotherschess.ui.screens.splash.SplashScreen
 import com.evglukhov.twobrotherschess.ui.theme.TwoBrothersChessTheme
 
@@ -134,7 +139,9 @@ class MainActivity : ComponentActivity() {
                         val bluetoothLobbyViewModel: BluetoothLobbyViewModel = viewModel(
                             viewModelStoreOwner = this@MainActivity
                         )
-                        AppNavigator(bluetoothLobbyViewModel, boardModel, invitation) { invitation = null }
+                        ProvidePlayerSettings {
+                            AppNavigator(bluetoothLobbyViewModel, boardModel, invitation) { invitation = null }
+                        }
                     }
                 }
             }
@@ -172,7 +179,7 @@ private fun AppNavigator(
         val guestState by viewModel<FindGameViewModel>(viewModelStoreOwner = entry).uiState.collectAsState()
         guestState.connection is ConnectionState.Accepted
     } == true
-    val inGame = joiningGame || uiState.status is BluetoothLobbyStatus.InvitationAccepted ||
+    val inGame = route == "passDevice" || route == "passBoard" || joiningGame || uiState.status is BluetoothLobbyStatus.InvitationAccepted ||
         (uiState.status as? BluetoothLobbyStatus.IncomingInvitation)?.sendingAcceptance == true
     LaunchedEffect(invitation) {
         if (invitation != null) {
@@ -267,12 +274,40 @@ private fun AppNavigator(
                 composable("play") {
                     PlayScreen(
                         modifier = screenModifier,
+                        onPassAndPlayClick = { navController.navigate("passSetup") { launchSingleTop = true } },
                         onLocalMultiplayerClick = {
                             navController.navigate("lobby") {
                                 launchSingleTop = true
                             }
                         },
                         onMenuClick = { drawerOpen = true }
+                    )
+                }
+                composable("passSetup") {
+                    PassAndPlayScreen(
+                        modifier = screenModifier,
+                        onBack = { navController.popBackStack() },
+                        onStart = { navController.navigate("passDevice") { launchSingleTop = true } }
+                    )
+                }
+                composable("passDevice") {
+                    PassDeviceScreen(
+                        modifier = screenModifier,
+                        whiteToMove = true,
+                        onBack = { navController.popBackStack() },
+                        onContinue = {
+                            navController.navigate("passBoard") {
+                                popUpTo("passDevice") { inclusive = true }
+                                launchSingleTop = true
+                            }
+                        }
+                    )
+                }
+                composable("passBoard") {
+                    ChessBoardScreen(
+                        modifier = screenModifier,
+                        boardModel = boardModel,
+                        onBackClick = { navController.popBackStack() }
                     )
                 }
                 composable("lobby") {
@@ -285,6 +320,13 @@ private fun AppNavigator(
                     )
                 }
                 composable("settings") {
+                    SettingsRoute(
+                        modifier = screenModifier,
+                        onBack = { navController.popBackStack() },
+                        onNearby = { navController.navigate("nearbySettings") { launchSingleTop = true } },
+                    )
+                }
+                composable("nearbySettings") {
                     NearbySettings(screenModifier) { navController.popBackStack() }
                 }
                 composable("invite/{key}") { entry ->

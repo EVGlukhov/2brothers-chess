@@ -1,0 +1,39 @@
+<resources>
+    <string name="profile_hint">Имя, аватар и настройки игрока.</string>
+    <string name="profile_letters">Использовать инициалы</string>
+    <string name="profile_avatars">Аватары</string>
+    <string name="profile_portraits">Портреты</string>
+    <string name="profile_custom">Своё фото</string>
+    <string name="profile_clear">Очистить имя</string>
+    <string name="profile_player">Настройки игрока</string>
+    <string name="profile_rating">Показывать рейтинг</string>
+    <string name="profile_online">Статус в сети</string>
+    <string name="profile_upload">Выберите изображение на устройстве</string>
+    <string name="profile_formats">JPG, PNG или WebP · до 5 МБ</string>
+    <string name="profile_crop">Перемещайте фото пальцем. Меняйте масштаб двумя пальцами или ползунком.</string>
+    <string name="profile_remove">Удалить фото</string>
+    <string name="profile_large">Выберите файл до 5 МБ.</string>
+    <string name="profile_invalid">Не удалось открыть фото. Выберите JPG, PNG или WebP.</string>
+    <string name="profile_missing">Фото недоступно. Выберите другое.</string>
+    <string name="profile_portrait">Портрет %1$d</string>
+    <string name="profile_edit">Изменить аватар</string>
+    <string-array name="profile_symbols">
+        <item>Король</item>
+        <item>Ферзь</item>
+        <item>Ладья</item>
+        <item>Слон</item>
+        <item>Конь</item>
+        <item>Пешка</item>
+        <item>Королевская корона</item>
+        <item>Корона</item>
+        <item>Мечи</item>
+        <item>Венок</item>
+        <item>Щит</item>
+        <item>Лилия</item>
+        <item>Лев</item>
+        <item>Волк</item>
+        <item>Дракон</item>
+        <item>Шахматная доска</item>
+    </string-array>
+    <string name="profile_select">Использовать фото</string>
+</resources>

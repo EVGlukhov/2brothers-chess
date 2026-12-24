@@ -24,7 +24,7 @@ import androidx.compose.ui.unit.dp
 fun ChessMenuActionButton(
     title: String,
     subtitle: String?,
-    onClick: () -> Unit,
+    onClick: (() -> Unit)?,
     leadingIcon: @Composable BoxScope.() -> Unit,
     modifier: Modifier = Modifier,
     primary: Boolean = true,
@@ -35,11 +35,13 @@ fun ChessMenuActionButton(
             Text(title)
             subtitle?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
         }
-        LobbySymbol(
-            LobbyIcon.Next,
-            if (primary) LocalContentColor.current else MaterialTheme.colorScheme.primary,
-            Modifier.size(22.dp),
-        )
+        if (onClick != null) {
+            LobbySymbol(
+                LobbyIcon.Next,
+                if (primary) LocalContentColor.current else MaterialTheme.colorScheme.primary,
+                Modifier.size(22.dp),
+            )
+        }
     }
 }
 

@@ -40,12 +40,15 @@ import com.evglukhov.twobrotherschess.R
 import com.evglukhov.twobrotherschess.ui.theme.ChessOutline
 import com.evglukhov.twobrotherschess.ui.theme.ChessPrimary
 import com.evglukhov.twobrotherschess.ui.theme.ChessSurface
+import com.evglukhov.twobrotherschess.ui.screens.settings.LocalPlayerSettings
+import com.evglukhov.twobrotherschess.ui.screens.settings.PlayerAvatar
 
 @Composable
 internal fun ChessSideDrawer(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val session = LocalPlayerSettings.current
     Row(modifier = modifier.fillMaxSize()) {
         Column(
             modifier = Modifier
@@ -66,11 +69,11 @@ internal fun ChessSideDrawer(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                CrownMark(modifier = Modifier.size(38.dp))
+                if (session != null) PlayerAvatar(session.prefs, 38.dp) else CrownMark(Modifier.size(38.dp))
                 Spacer(Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = stringResource(R.string.app_name),
+                        text = session?.prefs?.playerName?.takeIf { it.isNotBlank() } ?: stringResource(R.string.app_name),
                         color = MaterialTheme.colorScheme.onBackground,
                         style = MaterialTheme.typography.titleMedium
                     )
@@ -105,7 +108,13 @@ internal fun ChessSideDrawer(
                 DrawerEntry(R.string.help_feedback, DrawerGlyph.Help),
                 DrawerEntry(R.string.about, DrawerGlyph.About)
             ).forEachIndexed { index, entry ->
-                DrawerRow(entry)
+                val action = if (entry.glyph == DrawerGlyph.Profile && session != null) {
+                    Modifier.clickable {
+                        onDismiss()
+                        session.editProfile()
+                    }
+                } else Modifier
+                DrawerRow(entry, action)
                 if (index != 4) {
                     Spacer(
                         Modifier
@@ -127,9 +136,9 @@ internal fun ChessSideDrawer(
 }
 
 @Composable
-private fun DrawerRow(entry: DrawerEntry) {
+private fun DrawerRow(entry: DrawerEntry, modifier: Modifier) {
     Row(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .height(48.dp)
             .padding(horizontal = 4.dp),
