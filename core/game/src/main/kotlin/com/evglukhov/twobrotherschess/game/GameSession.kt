@@ -25,6 +25,7 @@ data class GameState(
     val capturesByPly: List<Char?> = emptyList(),
     val timedOut: PlayerColor? = null,
     val decision: Decision? = null,
+    val resigned: PlayerColor? = null,
 ) {
     val ending: Ending? get() = position.ending ?: claimedDraw
     val isFinished: Boolean get() = ending != null || timedOut != null || decision != null
@@ -41,7 +42,7 @@ data class GameState(
 
     val winner: PlayerColor? get() {
         if (decision == Decision.RESIGNATION) {
-            return if (position.turn == PlayerColor.WHITE) PlayerColor.BLACK else PlayerColor.WHITE
+            return if ((resigned ?: position.turn) == PlayerColor.WHITE) PlayerColor.BLACK else PlayerColor.WHITE
         }
         val loser = timedOut ?: return position.winner
         val opponent = if (loser == PlayerColor.WHITE) PlayerColor.BLACK else PlayerColor.WHITE
@@ -83,9 +84,9 @@ class GameSession(
         return null
     }
 
-    fun finish(decision: Decision): Boolean {
+    fun finish(decision: Decision, actor: PlayerColor = state.position.turn): Boolean {
         if (state.isFinished) return false
-        state = state.copy(decision = decision)
+        state = state.copy(decision = decision, resigned = actor.takeIf { decision == Decision.RESIGNATION })
         return true
     }
 

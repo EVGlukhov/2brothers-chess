@@ -4,6 +4,12 @@ import com.evglukhov.twobrotherschess.data.bluetooth.Side
 import com.evglukhov.twobrotherschess.data.bluetooth.startGame
 import com.evglukhov.twobrotherschess.data.bluetooth.InvitationDecision
 import android.app.Application
+import com.evglukhov.twobrotherschess.data.bluetooth.PeerTime
+import com.evglukhov.twobrotherschess.data.bluetooth.PeerGame
+import com.evglukhov.twobrotherschess.chess.PlayerColor
+import com.evglukhov.twobrotherschess.ui.screens.settings.AppPreferences
+import com.evglukhov.twobrotherschess.ui.screens.settings.Preference
+import com.evglukhov.twobrotherschess.ui.screens.settings.CUSTOM_PHOTO
 import com.evglukhov.twobrotherschess.data.bluetooth.BluetoothGameService
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -82,8 +88,22 @@ class BluetoothLobbyViewModel(application: Application) : AndroidViewModel(appli
                 else InvitationDecision.Declined,
             onSent = { socket ->
                 if (accepted) {
+                    val prefs = AppPreferences.read(getApplication<Application>().getSharedPreferences(AppPreferences.FILE, 0).all)
                     startJob = viewModelScope.startGame(
+                        context = getApplication<Application>(),
                         socket = socket,
+                        match = PeerGame(
+                            true, if (_uiState.value.hostSide == Side.White) PlayerColor.WHITE else PlayerColor.BLACK,
+                            prefs.playerName,
+                            control = when (prefs[Preference.Time]) {
+                                0 -> PeerTime(5)
+                                1 -> PeerTime(10)
+                                2 -> PeerTime(30)
+                                3 -> PeerTime(prefs[Preference.Minutes], prefs[Preference.Increment])
+                                else -> PeerTime()
+                            },
+                            avatar = prefs[Preference.Avatar].takeIf { it < CUSTOM_PHOTO } ?: -1,
+                        ),
                         onPhase = { tick ->
                             _uiState.update {
                                 it.copy(status = BluetoothLobbyStatus.InvitationAccepted(tick))

@@ -11,6 +11,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import com.evglukhov.twobrotherschess.data.bluetooth.PeerAction
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -34,7 +35,12 @@ import com.evglukhov.twobrotherschess.data.bluetooth.GamePhase
 import com.evglukhov.twobrotherschess.data.bluetooth.Side
 import com.evglukhov.twobrotherschess.ui.kit.*
 import com.evglukhov.twobrotherschess.ui.screens.board.BoardModel
-import com.evglukhov.twobrotherschess.ui.screens.board.ChessBoardScreen
+import com.evglukhov.twobrotherschess.ui.screens.board.GameBoardScreen
+import com.evglukhov.twobrotherschess.ui.screens.board.GameDialog
+import com.evglukhov.twobrotherschess.ui.screens.settings.LocalPlayerSettings
+import com.evglukhov.twobrotherschess.ui.screens.settings.Preference
+import com.evglukhov.twobrotherschess.chess.PlayerColor
+import androidx.compose.material3.CircularProgressIndicator
 import com.evglukhov.twobrotherschess.ui.theme.*
 
 @Composable
@@ -48,7 +54,94 @@ internal fun ConnectedGameScreen(
     val phase = tick.phase
     BackHandler(onBack = onExit)
     if (phase == GamePhase.Playing) {
-        ChessBoardScreen(onBackClick = onExit, modifier = modifier, boardModel = boardModel)
+        val match = tick.match ?: return
+        val prefs = LocalPlayerSettings.current?.prefs ?: return
+        val snapshot by match.board.collectAsState()
+        val board = snapshot
+        if (board == null) {
+            Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator(color = ChessPrimary)
+            }
+            return
+        }
+        val clock = produceState(match.reading(), match, board.state, board.disconnected) {
+            do {
+                value = match.reading()
+                if (value == null || board.state.isFinished || board.disconnected) break
+                kotlinx.coroutines.delay(100)
+            } while (true)
+        }
+        val black = match.side == PlayerColor.BLACK
+        var menu by remember(match, board.state.isFinished, board.disconnected, board.offer) { mutableStateOf(false) }
+        var confirm by remember(match, board.state.isFinished, board.disconnected, board.offer) { mutableStateOf<PeerAction?>(null) }
+        var exiting by remember(match) { mutableStateOf(false) }
+        val leave = {
+            if (board.disconnected || board.closed || board.pending) onExit()
+            else {
+                exiting = true
+                match.act(PeerAction.LEAVE)
+            }
+        }
+        val blocked = board.disconnected || board.closed || board.offer != null || board.pending
+        key(board.round) {
+            GameBoardScreen(
+                state = board.state, config = board.config, profile = prefs, clock = { clock.value },
+                opponentAvatar = board.opponentAvatar,
+                paused = false, onPause = { confirm = PeerAction.LEAVE; menu = true }, rotate = false,
+                showMoves = prefs[Preference.Legal] == 1,
+                showCoordinates = prefs[Preference.Coordinates] == 1,
+                showLast = prefs[Preference.Highlight] == 1,
+                confirmMoves = prefs[Preference.Confirm] == 1,
+                onMove = match::move, onUndo = {}, boardModel = boardModel, onBack = leave, onRematch = { match.act(PeerAction.REMATCH) },
+                modifier = modifier, startIn3D = prefs[Preference.Dimensions] == 1,
+                boardAngle = prefs[Preference.BoardAngle], blackAtBottom = black, swapped = black,
+                previous = board.previous, onTransitionEnd = match::animated,
+                peerDecision = {
+                    if (it == com.evglukhov.twobrotherschess.game.Decision.AGREED_DRAW) match.act(PeerAction.DRAW)
+                    else { confirm = PeerAction.RESIGN; menu = true }
+                },
+                localSide = match.side, awaitingPeer = blocked,
+            )
+        }
+        when {
+            exiting -> LaunchedEffect(board.closed, board.disconnected) {
+                if (!board.closed && !board.disconnected) kotlinx.coroutines.delay(1500)
+                onExit()
+            }
+            board.closed -> GameDialog(stringResource(R.string.peer_left), stringResource(R.string.peer_ended), "i",
+                R.string.game_close, onExit, onExit)
+            board.disconnected -> GameDialog(
+                stringResource(R.string.peer_lost),
+                stringResource(if (board.reconnecting) R.string.peer_retry else R.string.peer_ended), "!",
+                R.string.game_close, onExit, onExit,
+            )
+            board.offer != null -> {
+                val mine = board.offer == match.side
+                val rematch = board.state.isFinished
+                val title = stringResource(if (rematch) R.string.game_rematch else R.string.game_draw_offer)
+                if (mine) {
+                    GameDialog(title, stringResource(R.string.peer_wait), "…",
+                        R.string.game_leave, leave, {})
+                } else {
+                    val decline = { match.act(PeerAction.DECLINE) }
+                    GameDialog(title, stringResource(if (rematch) R.string.peer_swap else R.string.peer_draw), "?",
+                        R.string.game_draw_accept, { match.act(PeerAction.ACCEPT) },
+                        decline, R.string.game_draw_decline)
+                }
+            }
+            menu -> {
+                val cancel = { menu = false }
+                if (confirm == PeerAction.RESIGN) {
+                    GameDialog(stringResource(R.string.game_resign_title),
+                        stringResource(R.string.game_resign_note, board.config.player(match.side)), "?",
+                        R.string.game_resign, { menu = false; match.act(PeerAction.RESIGN) },
+                        cancel, R.string.game_back)
+                } else {
+                    GameDialog(stringResource(R.string.leave_title), stringResource(R.string.game_leave_note), "?",
+                        R.string.leave_now, leave, cancel, R.string.game_back)
+                }
+            }
+        }
         return
     }
 

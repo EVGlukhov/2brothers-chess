@@ -61,6 +61,8 @@ class ChesslibEngine(
         private set
     override val history: List<ChessMove> get() = moves.map { requireNotNull(ChessMove.parse(it.toString())) }
 
+    fun notation(): List<String> = if (moves.isEmpty()) emptyList() else moves.toSanArray().toList()
+
     override fun play(uci: String): Boolean {
         if (position.ending != null) return false
         // Never trust a move from a client, including one with a valid source square.

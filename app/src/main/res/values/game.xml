@@ -76,4 +76,24 @@
     <string name="game_continue_game">Continue game</string>
     <string name="game_save_exit">Save and exit</string>
     <string name="game_replace_save">This will replace your saved game.</string>
+    <string name="peer_connected">Connected</string>
+    <string name="peer_wait">Waiting for confirmation</string>
+    <string name="peer_lost">Connection lost</string>
+    <string name="peer_ended">The Bluetooth session has ended.</string>
+    <string name="peer_menu">Game menu</string>
+    <string name="peer_running">The game continues while this menu is open.</string>
+    <string name="peer_swap">Play again with colors swapped?</string>
+    <string name="peer_draw">Your opponent offers a draw.</string>
+    <string name="peer_left">Opponent left</string>
+    <string name="peer_retry">Reconnecting for up to 30 seconds. Clocks are paused.</string>
+    <string name="bar_undo">Undo</string>
+    <string name="bar_menu">Menu</string>
+    <string name="bar_material">Material (White)</string>
+    <string name="bar_captures">Captured</string>
+    <string name="bar_time">Time (White / Black)</string>
+    <string name="bar_settings">Board settings</string>
+    <string name="bar_restart">Restart game</string>
+    <string name="bar_empty">No moves yet</string>
+    <string name="bar_prev">Previous move</string>
+    <string name="bar_next">Next move</string>
 </resources>

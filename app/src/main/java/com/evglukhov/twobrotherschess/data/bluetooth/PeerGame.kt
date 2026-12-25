@@ -1,0 +1,303 @@
+package com.evglukhov.twobrotherschess.data.bluetooth
+
+import com.evglukhov.twobrotherschess.chess.PlayerColor
+import com.evglukhov.twobrotherschess.game.*
+import java.io.*
+import kotlinx.coroutines.*
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+
+internal data class PeerTime(val minutes: Int = 0, val increment: Int = 0) {
+    init {
+        require(minutes in 0..180 && increment in 0..60 && (minutes > 0 || increment == 0))
+    }
+}
+
+internal data class PeerBoard(
+    val config: GameConfig,
+    val state: GameState,
+    val previous: GameState? = null,
+    val opponentAvatar: Int = -1,
+    val remaining: ClockReading? = null,
+    val startsAt: Long = 0,
+    val pending: Boolean = false,
+    val disconnected: Boolean = false,
+    val offer: PlayerColor? = null,
+    val round: Int = 0,
+    val closed: Boolean = false,
+    val reconnecting: Boolean = false,
+)
+
+/** One ordered RFCOMM stream. Only the host publishes committed moves. */
+internal enum class PeerAction { RESIGN, DRAW, REMATCH, ACCEPT, DECLINE, LEAVE }
+
+internal class PeerGame(
+    val host: Boolean,
+    private val initialSide: PlayerColor,
+    private val name: String,
+    private val control: PeerTime = PeerTime(),
+    private val avatar: Int = -1,
+    private val now: () -> Long = { System.nanoTime() / 1_000_000L },
+) {
+    val side get() = color(current.value?.round ?: 0)
+    private fun color(round: Int) = if (round % 2 == 0) initialSide else initialSide.other()
+    private fun PlayerColor.other() = if (this == PlayerColor.WHITE) PlayerColor.BLACK else PlayerColor.WHITE
+    var service = java.util.UUID.randomUUID()
+        private set
+
+    fun reading(): ClockReading? {
+        val b = current.value ?: return null
+        val time = b.remaining ?: return null
+        if (b.state.isFinished || b.disconnected || b.closed) return time
+        val turn = b.state.position.turn
+        return time.withTime(turn, (time[turn] - (now() - b.startsAt).coerceAtLeast(0)).coerceAtLeast(0))
+    }
+
+    private val current = MutableStateFlow<PeerBoard?>(null)
+    val board = current.asStateFlow()
+    private data class Event(val local: Boolean, val text: String)
+    private var events = Channel<Event>(8)
+
+    fun act(action: PeerAction) {
+        val b = current.value ?: return
+        if (b.disconnected || b.closed || b.pending) return
+        val allowed = when (action) {
+            PeerAction.RESIGN -> !b.state.isFinished
+            PeerAction.DRAW -> !b.state.isFinished && b.offer == null && b.state.position.turn == side
+            PeerAction.REMATCH -> b.state.isFinished && b.offer == null
+            PeerAction.ACCEPT, PeerAction.DECLINE -> b.offer == side.other()
+            PeerAction.LEAVE -> true
+        }
+        if (allowed) enqueue(b, action.name)
+    }
+
+    private fun enqueue(b: PeerBoard, text: String) {
+        if (current.compareAndSet(b, b.copy(pending = true))) {
+            events.trySend(Event(true, "${b.round} ${b.state.ply} $text"))
+        }
+    }
+
+    fun move(uci: String) {
+        val b = current.value ?: return
+        if (b.pending || b.offer != null || b.closed || b.disconnected || b.previous != null || b.state.isFinished ||
+            b.state.position.turn != side || b.state.position.legalMoves.none { it.uci == uci }) return
+        enqueue(b, uci)
+    }
+
+    fun reconnecting(active: Boolean) {
+        val b = current.value ?: return
+        if (b.disconnected) current.value = b.copy(reconnecting = active)
+    }
+
+    fun animated() {
+        val b = current.value ?: return
+        current.compareAndSet(b, b.copy(previous = null))
+    }
+
+    suspend fun run(input: InputStream, output: OutputStream, close: () -> Unit) = coroutineScope {
+        val events = Channel<Event>(8).also { this@PeerGame.events = it }
+        val reader = DataInputStream(input)
+        val writer = DataOutputStream(output)
+        fun send(text: String) {
+            writer.writeUTF(text)
+            writer.flush()
+        }
+        fun verify(ok: Boolean) {
+            if (!ok) throw IOException("Invalid chess message")
+        }
+        // Keep reading even on our own turn to detect an opponent leaving.
+        val incoming = launch(Dispatchers.IO) {
+            try {
+                while (isActive) events.send(Event(false, reader.readUTF()))
+            } catch (e: IOException) {
+                events.close(e)
+            }
+        }
+        suspend fun receive(): Event = withTimeoutOrNull(10000) { events.receive() }
+            ?: throw IOException("No chess acknowledgement")
+        try {
+            val localName = name.trim().take(40).filterNot { it.isISOControl() }.ifBlank { "Player" }
+            send("TBC3 ${control.minutes} ${control.increment} $avatar $localName")
+            val hello = receive()
+            val fields = hello.text.split(' ', limit = 5)
+            verify(!hello.local && fields.size == 5 && fields[0] == "TBC3")
+            val peer = fields[4]
+            verify(peer.isNotBlank() && peer.length <= 40 && peer.none { it.isISOControl() })
+            val icon = fields[3].toIntOrNull()?.takeIf { it in 0..39 } ?: -1
+            val minutes = fields[1].toIntOrNull() ?: -1
+            val increment = fields[2].toIntOrNull() ?: -1
+            verify(minutes in 0..180 && increment in 0..60 && (minutes > 0 || increment == 0))
+            val time = if (host) control else PeerTime(minutes, increment)
+            val limit = time.minutes.takeIf { it > 0 }
+            val saved = current.value
+            if (host) send("SESSION $service") else {
+                val id = receive().text.removePrefix("SESSION ")
+                val uuid = runCatching { java.util.UUID.fromString(id) }.getOrNull()
+                    ?: throw IOException("Invalid session")
+                verify(saved == null || uuid == service)
+                service = uuid
+            }
+            var round = saved?.round ?: 0
+            fun config() = if (color(round) == PlayerColor.WHITE) GameConfig(localName, peer, limit)
+                else GameConfig(peer, localName, limit)
+            var game = GameSession(config())
+            var timer = if (host && limit != null) ChessClock(limit, time.increment) else null
+            var offer: PlayerColor? = null
+
+            // The host owns the checkpoint. Replay the history on a fresh socket only.
+            if (host && saved != null) {
+                game = GameSession.restore(config(), saved.state.moves.map { it.uci })
+                saved.state.decision?.let { game.finish(it, saved.state.resigned ?: game.state.position.turn) }
+                if (saved.state.timedOut != null) game.expire()
+                saved.remaining?.let {
+                    timer = ChessClock(requireNotNull(limit), time.increment, longArrayOf(it.whiteMs, it.blackMs))
+                }
+            }
+
+            val deferred = ArrayDeque<Event>()
+            suspend fun publish(command: String, previous: GameState?) {
+                val state = game.state
+                val remaining = timer?.read(now())
+                val outcome = state.resigned?.name ?: state.decision?.name
+                    ?: if (state.timedOut != null) "FLAG" else "-"
+                val moves = if (command == "SYNC") state.moves.joinToString(",") { it.uci }.ifEmpty { "-" } else command
+                send("BOARD $round ${state.ply} ${remaining?.whiteMs ?: 0} ${remaining?.blackMs ?: 0} " +
+                    "${offer?.name ?: "-"} $outcome $moves ${state.position.fen}")
+                // A request can cross a broadcast in flight. Keep it until the guest
+                // has verified this position. Never checkpoint an unacknowledged move.
+                withTimeoutOrNull(10000) {
+                    while (true) {
+                        val response = events.receive()
+                        if (response == Event(false, "ACK $round ${state.ply}")) break
+                        verify(deferred.size < 8 && (response.local || response.text.startsWith("TRY ") || response.text == "BYE"))
+                        deferred.addLast(response)
+                    }
+                    true
+                } ?: throw IOException("Missing board acknowledgement")
+                val start = now() + if (previous == null) 0L else 900L
+                if (!state.isFinished) timer?.resume(state.position.turn, start)
+                current.value = PeerBoard(game.config, state, previous, icon, remaining, start, offer = offer, round = round)
+            }
+
+            fun applyFrame(text: String, initial: Boolean) {
+                val parts = text.split(' ', limit = 9)
+                verify(parts.size == 9 && parts[0] == "BOARD")
+                fun number(i: Int) = parts[i].toIntOrNull()?.takeIf { it >= 0 } ?: throw IOException("Bad index")
+                val next = number(1)
+                val ply = number(2)
+                val command = parts[7]
+                var previous: GameState? = null
+                if (initial) {
+                    round = next
+                    val moves = if (command == "-") emptyList() else command.split(',')
+                    verify(moves.size == ply && ply <= 10000)
+                    game = GameSession(config())
+                    for (move in moves) {
+                        verify(game.submit(MoveRequest(game.state.position.turn, game.state.ply, move)) == null)
+                    }
+                } else if (next != round) {
+                    verify(next == round + 1 && game.state.isFinished && ply == 0)
+                    round = next
+                    game = GameSession(config())
+                } else if (ply == game.state.ply + 1) {
+                    previous = game.state
+                    verify(game.submit(MoveRequest(game.state.position.turn, game.state.ply, command)) == null)
+                }
+                verify(game.state.ply == ply && game.state.position.fen == parts[8])
+                when (parts[6]) {
+                    "FLAG" -> game.expire()
+                    "WHITE", "BLACK" -> game.finish(Decision.RESIGNATION, PlayerColor.valueOf(parts[6]))
+                    "AGREED_DRAW" -> game.finish(Decision.AGREED_DRAW)
+                    "-" -> Unit
+                    else -> throw IOException("Invalid result")
+                }
+                val from = PlayerColor.entries.firstOrNull { it.name == parts[5] }
+                val remaining = limit?.let {
+                    val max = it * 60000L + ply * time.increment * 1000L
+                    fun ms(i: Int) = parts[i].toLongOrNull()?.takeIf { v -> v in 0..max } ?: throw IOException("Invalid clock")
+                    ClockReading(ms(3), ms(4))
+                }
+                send("ACK $round $ply")
+                current.value = PeerBoard(game.config, game.state, previous, icon, remaining,
+                    now() + if (previous == null) 0L else 900L, offer = from, round = round)
+            }
+
+            if (host) publish("SYNC", null) else applyFrame(receive().text, true)
+            while (isActive) {
+                val before = game.state
+                val active = timer?.takeUnless { before.isFinished }
+                val start = checkNotNull(current.value).startsAt
+                val event = deferred.removeFirstOrNull() ?: if (active == null) events.receive() else {
+                    val wait = active.read(now())[before.position.turn] + (start - now()).coerceAtLeast(0)
+                    withTimeoutOrNull(wait) { events.receive() }
+                }
+                val received = now()
+                if (event == null || active?.read(received)?.get(before.position.turn) == 0L) {
+                    active?.pause(received)
+                    game.expire()
+                    offer = null
+                    publish("-", null)
+                    continue
+                }
+                if (event.text == "BYE" || event.local && event.text.endsWith(" LEAVE")) {
+                    if (event.local) send("BYE")
+                    current.value = checkNotNull(current.value).copy(closed = true, pending = false, remaining = reading())
+                    break
+                }
+                if (!host) {
+                    if (event.local) send("TRY ${event.text}") else applyFrame(event.text, false)
+                    continue
+                }
+                verify(event.local || event.text.startsWith("TRY "))
+                val args = event.text.removePrefix("TRY ").split(' ')
+                verify(args.size == 3)
+                val actor = if (event.local) color(round) else color(round).other()
+                val command = args[2]
+                if (args[0] != round.toString() || args[1] != before.ply.toString()) {
+                    if (before.isFinished || args[0].toIntOrNull()?.let { it < round } == true) continue
+                    if (command == "RESIGN" && args[1].toIntOrNull() == before.ply - 1) {
+                        game.finish(Decision.RESIGNATION, actor)
+                        timer?.pause(received)
+                        offer = null
+                        publish("-", null)
+                        continue
+                    }
+                    throw IOException("Stale move")
+                }
+                var previous: GameState? = null
+                when (command) {
+                    "RESIGN" -> if (!before.isFinished) game.finish(Decision.RESIGNATION, actor)
+                    "DRAW" -> if (!before.isFinished && actor == before.position.turn && offer == null) offer = actor
+                    "REMATCH" -> if (before.isFinished && offer == null) offer = actor
+                    "DECLINE" -> if (offer == actor.other()) offer = null
+                    "ACCEPT" -> if (offer == actor.other()) {
+                        offer = null
+                        if (before.isFinished) {
+                            round++
+                            game = GameSession(config())
+                            timer = limit?.let { ChessClock(it, time.increment) }
+                        } else game.finish(Decision.AGREED_DRAW)
+                    }
+                    else -> {
+                        if (before.isFinished) continue
+                        verify(offer == null && command.length in 4..5 &&
+                            game.submit(MoveRequest(actor, before.ply, command)) == null)
+                        previous = before
+                        timer?.moved(actor, received)
+                    }
+                }
+                if (game.state.isFinished && !before.isFinished) offer = null
+                timer?.pause(received)
+                publish(if (previous == null) "-" else command, previous)
+            }
+        } catch (e: IOException) {
+            currentCoroutineContext().ensureActive()
+            val last = current.value ?: throw e
+            current.value = last.copy(remaining = reading(), disconnected = true, pending = false, previous = null, offer = null)
+        } finally {
+            incoming.cancel()
+            close()
+        }
+    }
+}

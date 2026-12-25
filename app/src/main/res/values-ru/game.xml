@@ -76,4 +76,24 @@
     <string name="game_continue_game">Продолжить партию</string>
     <string name="game_save_exit">Сохранить и выйти</string>
     <string name="game_replace_save">Новая партия заменит сохранённую.</string>
+    <string name="peer_connected">Подключено</string>
+    <string name="peer_wait">Ждём подтверждения</string>
+    <string name="peer_lost">Связь потеряна</string>
+    <string name="peer_ended">Соединение Bluetooth прервано.</string>
+    <string name="peer_menu">Меню игры</string>
+    <string name="peer_running">Пока меню открыто, игра продолжается.</string>
+    <string name="peer_swap">Сыграть ещё раз со сменой цветов?</string>
+    <string name="peer_draw">Соперник предлагает ничью.</string>
+    <string name="peer_left">Соперник вышел</string>
+    <string name="peer_retry">Восстанавливаем связь до 30 секунд. Часы остановлены.</string>
+    <string name="bar_undo">Отмена</string>
+    <string name="bar_menu">Меню</string>
+    <string name="bar_material">Материал (белые)</string>
+    <string name="bar_captures">Взятые фигуры</string>
+    <string name="bar_time">Время (белые / чёрные)</string>
+    <string name="bar_settings">Настройки доски</string>
+    <string name="bar_restart">Начать заново</string>
+    <string name="bar_empty">Ходов пока нет</string>
+    <string name="bar_prev">Предыдущий ход</string>
+    <string name="bar_next">Следующий ход</string>
 </resources>

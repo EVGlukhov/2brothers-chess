@@ -25,6 +25,7 @@ internal enum class GamePhase(val seconds: Int? = null) {
 internal data class GameTick(
     val phase: GamePhase,
     val startedAt: TimeMark = TimeSource.Monotonic.markNow(),
+    val match: PeerGame? = null,
 ) {
     fun progress(): Float = (startedAt.elapsedNow().inWholeMilliseconds.toFloat() / COUNTDOWN_STEP_MS)
         .coerceIn(0f, 1f)
@@ -73,6 +74,8 @@ internal suspend fun runGameStart(
 
 internal fun CoroutineScope.startGame(
     socket: BluetoothSocket,
+    context: android.content.Context,
+    match: PeerGame,
     onPhase: (GameTick) -> Unit,
     onFailure: () -> Unit,
 ): Job = launch {
@@ -87,7 +90,13 @@ internal fun CoroutineScope.startGame(
     }
     try {
         onPhase(GameTick(GamePhase.Connected))
-        runGameStart(socket.inputStream, socket.outputStream, onPhase)
+        runGameStart(socket.inputStream, socket.outputStream) { tick ->
+            onPhase(if (tick.phase == GamePhase.Playing) tick.copy(match = match) else tick)
+        }
+        timeout.cancel()
+        withContext(Dispatchers.IO) {
+            match.playConnected(context, socket)
+        }
     } catch (_: IOException) {
         currentCoroutineContext().ensureActive()
         onFailure()

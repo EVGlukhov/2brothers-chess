@@ -18,6 +18,8 @@ import androidx.compose.ui.unit.*
 import com.evglukhov.twobrotherschess.R
 import com.evglukhov.twobrotherschess.chess.*
 import androidx.activity.compose.BackHandler
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import com.evglukhov.twobrotherschess.game.*
 import com.evglukhov.twobrotherschess.ui.screens.settings.AppPreferences
 import io.github.sceneview.ModelLoadState
@@ -52,7 +54,25 @@ internal fun GameBoardScreen(
     swapped: Boolean = false,
     decide: (Decision) -> Unit = {},
     saveExit: (() -> Unit)? = null,
+    localSide: PlayerColor? = null,
+    opponentAvatar: Int = -1,
+    awaitingPeer: Boolean = false,
+    peerDecision: (Decision) -> Unit = {},
 ) {
+    val multiplayer = localSide != null
+    var tab by rememberSaveable(state.ply, state.isFinished, paused, awaitingPeer) { mutableStateOf<GameTab?>(null) }
+    var cursor by rememberSaveable(tab, state.ply) { mutableIntStateOf(state.ply) }
+    var options by rememberSaveable(tab) { mutableStateOf(false) }
+    var initial by remember { mutableStateOf<Decision?>(null) }
+    var legal by rememberSaveable(showMoves) { mutableStateOf(showMoves) }
+    var coords by rememberSaveable(showCoordinates) { mutableStateOf(showCoordinates) }
+    var highlight by rememberSaveable(showLast) { mutableStateOf(showLast) }
+    val review by produceState<GameState?>(null, cursor, tab, state.moves) {
+        value = if (tab == GameTab.Moves && cursor < state.ply) withContext(Dispatchers.Default) {
+            GameSession.restore(config, state.moves.take(cursor).map { it.uci }).state
+        } else null
+    }
+    val displayed = if (tab == GameTab.Moves && cursor < state.ply) review ?: state else state
     val position = state.position
     var selected by rememberSaveable(state.ply) { mutableStateOf<String?>(null) }
     var pending by rememberSaveable(state.ply) { mutableStateOf<String?>(null) }
@@ -74,9 +94,11 @@ internal fun GameBoardScreen(
     val topPlayer = if (finalFlip) PlayerColor.WHITE else PlayerColor.BLACK
     val bottomPlayer = if (finalFlip) PlayerColor.BLACK else PlayerColor.WHITE
     val targets = if (state.isFinished) emptyList() else position.legalMoves.filter { it.from == selected }
-    BackHandler(enabled = (locked || !state.isFinished) && !paused) { if (!locked) onPause() }
+    BackHandler(enabled = (locked || !state.isFinished) && !paused) { if (!locked) { initial = null; onPause() } }
+    BackHandler(enabled = tab != null) { tab = null }
     fun tap(square: String) {
-        if (state.isFinished || paused || locked) return
+        if (tab != null) return
+        if (state.isFinished || paused || locked || awaitingPeer || (multiplayer && position.turn != localSide)) return
         val options = position.legalMoves.filter { it.from == selected && it.to == square }
         when {
             square == selected -> selected = null
@@ -91,12 +113,12 @@ internal fun GameBoardScreen(
 
     var info by rememberSaveable(state.isFinished) { mutableStateOf(false) }
     var restart by rememberSaveable(state.isFinished) { mutableStateOf(false) }
-    if (info && !state.isFinished) {
+    if (info) {
         val close = { info = false }
         val time = config.minutesPerPlayer?.let { stringResource(R.string.match_minutes, it) }
             ?: stringResource(R.string.game_no_time)
         GameDialog(
-            stringResource(R.string.match_info), stringResource(R.string.pass_and_play), "i",
+            stringResource(R.string.match_info), stringResource(if (multiplayer) R.string.local_multiplayer else R.string.pass_and_play), "i",
             R.string.done, close, close,
         ) {
             Column(Modifier.fillMaxWidth().padding(bottom = 12.dp)
@@ -114,80 +136,137 @@ internal fun GameBoardScreen(
             R.string.new_match, { restart = false; onNewGame() }, { restart = false }, R.string.game_back,
         )
     }
-    Column(modifier.fillMaxSize().padding(vertical = ChessUi.topInset),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(5.dp)) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            ChessBackButton({ if (!locked) { if (state.isFinished) onBack() else onPause() } })
-            if (!state.isFinished) {
-                val infoLabel = stringResource(R.string.match_info)
-                val restartLabel = stringResource(R.string.new_match)
-                TextButton({ info = true }, enabled = !locked) { Text("ⓘ", fontSize = 22.sp,
-                    modifier = Modifier.clearAndSetSemantics { contentDescription = infoLabel }) }
-                TextButton({ restart = true }, enabled = !locked) { Text("↻", Modifier.clearAndSetSemantics { contentDescription = restartLabel }, fontSize = 24.sp) }
+    Column(modifier.fillMaxSize().padding(top = ChessUi.topInset, bottom = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Box(Modifier.fillMaxWidth().weight(1f)) {
+            Column(Modifier.fillMaxSize(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                ChessBackButton({ if (!locked) { if (state.isFinished) onBack() else { initial = null; onPause() } } })
+                Spacer(Modifier.weight(1f))
+                if (multiplayer) {
+                    Text(stringResource(if (awaitingPeer) R.string.peer_wait else R.string.peer_connected),
+                        color = ChessPrimary, modifier = Modifier.padding(end = 12.dp))
+                }
+                if (!multiplayer && boardModel != null) BoardModeSelector(use3D && !failed) {
+                    if (locked) return@BoardModeSelector
+                    if (it && failed) boardModel.retry()
+                    use3D = it
+                }
             }
-            Spacer(Modifier.weight(1f))
-            if (boardModel != null) BoardModeSelector(use3D && !failed) {
-                if (locked) return@BoardModeSelector
-                if (it && failed) boardModel.retry()
-                use3D = it
+            TurnContent(transition, state) { shown ->
+                Text(gameStatus(shown),
+                    color = ChessOnBackground, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(horizontal = 12.dp).semantics { liveRegion = LiveRegionMode.Polite })
+            }
+            TurnContent(transition, state) { shown ->
+                val side = if (shown !== state && transition?.rotate == true) bottomPlayer else topPlayer
+                GamePlayerCard(side, shown, config, profile, clock, swapped, opponentAvatar)
+            }
+            Box(Modifier.fillMaxWidth().weight(1f).graphicsLayer {
+                alpha = transition?.brightness(use3D && !failed) ?: 1f
+            }, contentAlignment = Alignment.Center) {
+                val destinations = if (legal && tab == null) targets.map { it.to }.toSet() else emptySet()
+                if (use3D && boardModel != null && !failed) {
+                    ChessBoard3D(boardModel, visible = true, game = GameScene(
+                        displayed, finalFlip, boardAngle, selected.takeIf { tab == null }, destinations, highlight, coords, { tap(it) },
+                        onProjectionFailed = { use3D = false }, transition = transition,
+                    ))
+                } else {
+                    PlayableBoard(
+                        transition, displayed, selected.takeIf { tab == null }, destinations,
+                        flipped = if (transition?.rotate == true && transition.milliseconds < 550) !finalFlip else finalFlip,
+                        showCoordinates = coords, showLast = highlight, onSquare = { tap(it) },
+                        modifier = Modifier.padding(horizontal = 12.dp).aspectRatio(1f),
+                    )
+                }
+            }
+            TurnContent(transition, state) { shown ->
+                val side = if (shown !== state && transition?.rotate == true) topPlayer else bottomPlayer
+                GamePlayerCard(side, shown, config, profile, clock, swapped, opponentAvatar)
+            }
+            if (failed) Text(stringResource(R.string.board_fallback), color = ChessMutedText)
+            }
+            tab?.let { active ->
+                Box(Modifier.matchParentSize().clickable(interactionSource = null, indication = null) { tab = null },
+                    contentAlignment = Alignment.BottomCenter) {
+                    GamePanel(active, { tab = null }) {
+                        when (active) {
+                            GameTab.Moves -> ReviewMoves(state, cursor) { cursor = it }
+                            GameTab.Stats -> GameStats(state, clock())
+                            GameTab.Menu -> Column(Modifier.verticalScroll(rememberScrollState())) {
+                                if (options) {
+                                    BoardToggle(R.string.settings_legal, legal) { legal = it }
+                                    BoardToggle(R.string.settings_coordinates, coords) { coords = it }
+                                    BoardToggle(R.string.settings_highlight, highlight) { highlight = it }
+                                } else {
+                                    fun request(action: Decision) {
+                                        tab = null
+                                        if (multiplayer) peerDecision(action) else {
+                                            initial = action
+                                            onPause()
+                                        }
+                                    }
+                                    if (!state.isFinished) {
+                                        if (!multiplayer) MenuItem(R.string.game_pause, "Ⅱ") {
+                                            tab = null
+                                            initial = null
+                                            onPause()
+                                        }
+                                        MenuItem(R.string.game_offer_draw, "½", !multiplayer || position.turn == localSide) {
+                                            request(Decision.AGREED_DRAW)
+                                        }
+                                        MenuItem(R.string.game_resign, "⚑") { request(Decision.RESIGNATION) }
+                                        if (!multiplayer) MenuItem(R.string.bar_restart, "↻") {
+                                            tab = null
+                                            restart = true
+                                        }
+                                    } else MenuItem(R.string.game_rematch, "↻") { tab = null; onRematch() }
+                                    MenuItem(R.string.bar_settings, "⚙") { options = true }
+                                    MenuItem(R.string.match_info, "ⓘ") { tab = null; info = true }
+                                    if (multiplayer || state.isFinished) MenuItem(R.string.game_leave, "⇥") {
+                                        tab = null
+                                        if (state.isFinished) onBack() else onPause()
+                                    }
+                                }
+                            }
+                            GameTab.Undo -> Unit
+                        }
+                    }
+                }
             }
         }
-        TurnContent(transition, state) { shown ->
-            Text(gameStatus(shown),
-                color = ChessOnBackground, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center,
-                modifier = Modifier.padding(horizontal = 12.dp).semantics { liveRegion = LiveRegionMode.Polite })
+        GameBar(tab, locked || awaitingPeer, !multiplayer && state.ply > 0 && !state.isFinished) {
+            if (it == GameTab.Undo) {
+                tab = null
+                onUndo()
+            } else tab = if (tab == it) null else it
         }
-        TurnContent(transition, state) { shown ->
-            val side = if (shown !== state && transition?.rotate == true) bottomPlayer else topPlayer
-            GamePlayerCard(side, shown, config, profile, clock, swapped)
-        }
-        Box(Modifier.fillMaxWidth().weight(1f).graphicsLayer {
-            alpha = transition?.brightness(use3D && !failed) ?: 1f
-        }, contentAlignment = Alignment.Center) {
-            val destinations = if (showMoves) targets.map { it.to }.toSet() else emptySet()
-            if (use3D && boardModel != null && !failed) {
-                ChessBoard3D(boardModel, visible = true, game = GameScene(
-                    state, finalFlip, boardAngle, selected, destinations, showLast, showCoordinates, { tap(it) },
-                    onProjectionFailed = { use3D = false }, transition = transition,
-                ))
-            } else {
-                PlayableBoard(
-                    transition, state, selected, destinations,
-                    flipped = if (transition?.rotate == true && transition.milliseconds < 550) !finalFlip else finalFlip,
-                    showCoordinates = showCoordinates, showLast = showLast, onSquare = { tap(it) },
-                    modifier = Modifier.padding(horizontal = 12.dp).aspectRatio(1f),
-                )
-            }
-        }
-        TurnContent(transition, state) { shown ->
-            val side = if (shown !== state && transition?.rotate == true) topPlayer else bottomPlayer
-            GamePlayerCard(side, shown, config, profile, clock, swapped)
-        }
-        if (failed) Text(stringResource(R.string.board_fallback), color = ChessMutedText)
-        TurnContent(transition, state) { shown ->
-            Text(shown.moves.takeLast(4).joinToString("   ") { it.uci }, color = ChessMutedText,
-                style = MaterialTheme.typography.bodyMedium)
-        }
-        GameControls(state, paused, onPause, onUndo, onBack, locked, config, decide, saveExit)
     }
+    if (!multiplayer) PauseDialogs(state, paused, onPause, onBack, config, decide, saveExit, initial)
 
     val choices = targets.filter { it.to == pending }
     var resultClosed by rememberSaveable(state.isFinished) { mutableStateOf(false) }
-    if (state.isFinished && !locked && !resultClosed) {
+    if (state.isFinished && !locked && !resultClosed && !awaitingPeer) {
         val close = { resultClosed = true }
         val title = when (state.winner) {
             PlayerColor.WHITE -> R.string.white_win
             PlayerColor.BLACK -> R.string.black_win
             null -> R.string.draw_match
         }
-        GameDialog(
+        if (multiplayer) GameDialog(
+            stringResource(title), gameStatus(state), if (state.winner == null) "½" else "♛",
+            R.string.game_rematch, { close(); onRematch() }, close, R.string.review_match, stacked = true,
+        ) {
+            TextButton(onBack) { Text(stringResource(R.string.game_close)) }
+        } else GameDialog(
             stringResource(title), gameStatus(state), if (state.winner == null) "½" else "♛",
             R.string.game_rematch, onRematch, close, R.string.review_match, stacked = true,
         ) {
             TextButton(onNewGame) { Text(stringResource(R.string.new_match)) }
         }
-    } else if (choices.isNotEmpty() && !paused && !locked) {
+    } else if (choices.isNotEmpty() && !paused && !locked && !awaitingPeer) {
         val promotion = choices.first().promotion != null
         val cancel = { pending = null }
         var index by rememberSaveable(pending) { mutableIntStateOf(0) }

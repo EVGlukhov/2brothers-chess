@@ -2,7 +2,6 @@ package com.evglukhov.twobrotherschess.ui.screens.board
 
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -17,6 +16,7 @@ import com.evglukhov.twobrotherschess.chess.PlayerColor
 import com.evglukhov.twobrotherschess.game.*
 import com.evglukhov.twobrotherschess.ui.kit.ChessUi
 import com.evglukhov.twobrotherschess.ui.screens.settings.AppPreferences
+import com.evglukhov.twobrotherschess.ui.screens.settings.Preference
 import com.evglukhov.twobrotherschess.ui.screens.settings.PlayerAvatar
 import com.evglukhov.twobrotherschess.ui.theme.*
 
@@ -28,11 +28,14 @@ internal fun GamePlayerCard(
     profile: AppPreferences,
     clock: () -> ClockReading?,
     swapped: Boolean,
+    opponentAvatar: Int,
 ) {
     val white = side == PlayerColor.WHITE
     val active = !state.isFinished && side == state.position.turn
     val avatar = if (white != swapped) profile.copy(playerName = config.player(side)) else
-        remember(config, side) { AppPreferences(playerName = config.player(side)) }
+        remember(config, side, opponentAvatar) {
+            AppPreferences(playerName = config.player(side)).updated(Preference.Avatar, opponentAvatar)
+        }
     val captured = remember(state.capturesByPly, side) {
         state.capturesByPly.filterNotNull().filter { it.isLowerCase() == white }
     }
@@ -77,23 +80,12 @@ private fun PlayerClock(side: PlayerColor, active: Boolean, clock: () -> ClockRe
 }
 
 @Composable
-internal fun GameControls(state: GameState, paused: Boolean, onPause: () -> Unit, onUndo: () -> Unit, onBack: () -> Unit, locked: Boolean,
-    config: GameConfig, decide: (Decision) -> Unit, saveExit: (() -> Unit)?,
+internal fun PauseDialogs(state: GameState, paused: Boolean, onPause: () -> Unit, onBack: () -> Unit,
+    config: GameConfig, decide: (Decision) -> Unit, saveExit: (() -> Unit)?, initial: Decision?,
 ) {
-    var history by rememberSaveable(state.isFinished) { mutableStateOf(false) }
-    Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp).background(ChessSurface, ChessUi.shape),
-        horizontalArrangement = Arrangement.SpaceEvenly) {
-        TextButton(onClick = { if (!locked) onUndo() }, enabled = !state.isFinished && state.moves.isNotEmpty()) { Text(stringResource(R.string.game_undo)) }
-        TextButton(onClick = { if (!locked) history = true }, enabled = state.moves.isNotEmpty()) {
-            Text(stringResource(R.string.game_move_history))
-        }
-        TextButton(onClick = { if (!locked) { if (state.isFinished) onBack() else onPause() } }) {
-            Text(stringResource(if (state.isFinished) R.string.game_close else R.string.game_pause))
-        }
-    }
     if (paused && !state.isFinished) {
         var leaving by rememberSaveable { mutableStateOf(false) }
-        var request by rememberSaveable { mutableStateOf<Decision?>(null) }
+        var request by rememberSaveable { mutableStateOf(initial) }
         val white = state.position.turn == PlayerColor.WHITE
         val opponent = if (white) config.black else config.white
         if (request == Decision.RESIGNATION) {
@@ -127,31 +119,6 @@ internal fun GameControls(state: GameState, paused: Boolean, onPause: () -> Unit
                     }
                     if (saveExit != null) TextButton(saveExit, Modifier.fillMaxWidth()) {
                         Text(stringResource(R.string.game_save_exit))
-                    }
-                }
-            }
-        }
-    } else if (history) {
-        val close = { history = false }
-        GameDialog(
-            stringResource(R.string.game_move_history), gameStatus(state), "≡",
-            R.string.game_close, close, close,
-        ) {
-            Column(Modifier.fillMaxWidth().padding(bottom = 14.dp).background(ChessSurface, ChessUi.shape)
-                .border(1.dp, ChessOutline, ChessUi.shape).padding(14.dp)) {
-                Row {
-                    Spacer(Modifier.weight(.6f))
-                    Text(stringResource(R.string.game_side_white), Modifier.weight(1f), color = ChessPrimary)
-                    Text(stringResource(R.string.game_side_black), Modifier.weight(1f), color = ChessPrimary)
-                }
-                LazyColumn(Modifier.heightIn(max = 300.dp)) {
-                    items((state.ply + 1) / 2) { row ->
-                        Row(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
-                            Text("${row + 1}.", Modifier.weight(.6f), color = ChessMutedText)
-                            Text(state.moves[row * 2].uci, Modifier.weight(1f), color = ChessOnBackground)
-                            Text(state.moves.getOrNull(row * 2 + 1)?.uci.orEmpty(),
-                                Modifier.weight(1f), color = ChessOnBackground)
-                        }
                     }
                 }
             }

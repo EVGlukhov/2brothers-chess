@@ -2,6 +2,11 @@ package com.evglukhov.twobrotherschess.ui.screens.findgame
 
 import com.evglukhov.twobrotherschess.data.bluetooth.Side
 import android.app.Application
+import com.evglukhov.twobrotherschess.data.bluetooth.PeerGame
+import com.evglukhov.twobrotherschess.chess.PlayerColor
+import com.evglukhov.twobrotherschess.ui.screens.settings.AppPreferences
+import com.evglukhov.twobrotherschess.ui.screens.settings.Preference
+import com.evglukhov.twobrotherschess.ui.screens.settings.CUSTOM_PHOTO
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.evglukhov.twobrotherschess.data.bluetooth.startGame
@@ -119,8 +124,15 @@ class FindGameViewModel(application: Application) : AndroidViewModel(application
                             )
                             client.stop()
                         } else {
+                            val prefs = AppPreferences.read(getApplication<Application>().getSharedPreferences(AppPreferences.FILE, 0).all)
                             startJob = viewModelScope.startGame(
+                                context = getApplication<Application>(),
                                 socket = socket,
+                                match = PeerGame(
+                                    false, if (assigned == Side.White) PlayerColor.WHITE else PlayerColor.BLACK,
+                                    prefs.playerName,
+                                    avatar = prefs[Preference.Avatar].takeIf { it < CUSTOM_PHOTO } ?: -1,
+                                ),
                                 onPhase = { tick ->
                                     _uiState.update { current ->
                                         current.copy(
