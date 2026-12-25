@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.*
 import com.evglukhov.twobrotherschess.R
 import com.evglukhov.twobrotherschess.chess.*
 import androidx.activity.compose.BackHandler
+import com.evglukhov.twobrotherschess.ui.screens.settings.Preference
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import com.evglukhov.twobrotherschess.game.*
@@ -57,9 +58,13 @@ internal fun GameBoardScreen(
     localSide: PlayerColor? = null,
     opponentAvatar: Int = -1,
     awaitingPeer: Boolean = false,
+    requestPause: () -> Unit = {},
+    increment: Int = 0,
+    voice: com.evglukhov.twobrotherschess.data.bluetooth.VoiceChat? = null,
     peerDecision: (Decision) -> Unit = {},
 ) {
     val multiplayer = localSide != null
+    val placement = profile[Preference.VoicePlacement]
     var tab by rememberSaveable(state.ply, state.isFinished, paused, awaitingPeer) { mutableStateOf<GameTab?>(null) }
     var cursor by rememberSaveable(tab, state.ply) { mutableIntStateOf(state.ply) }
     var options by rememberSaveable(tab) { mutableStateOf(false) }
@@ -115,7 +120,10 @@ internal fun GameBoardScreen(
     var restart by rememberSaveable(state.isFinished) { mutableStateOf(false) }
     if (info) {
         val close = { info = false }
-        val time = config.minutesPerPlayer?.let { stringResource(R.string.match_minutes, it) }
+        val time = config.minutesPerPlayer?.let {
+            if (increment > 0) stringResource(R.string.settings_custom_time, it, increment)
+            else stringResource(R.string.match_minutes, it)
+        }
             ?: stringResource(R.string.game_no_time)
         GameDialog(
             stringResource(R.string.match_info), stringResource(if (multiplayer) R.string.local_multiplayer else R.string.pass_and_play), "i",
@@ -144,6 +152,7 @@ internal fun GameBoardScreen(
             verticalArrangement = Arrangement.spacedBy(5.dp)) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 ChessBackButton({ if (!locked) { if (state.isFinished) onBack() else { initial = null; onPause() } } })
+                if (voice != null && placement == 2) VoiceIndicator(voice) { tab = GameTab.Voice }
                 Spacer(Modifier.weight(1f))
                 if (multiplayer) {
                     Text(stringResource(if (awaitingPeer) R.string.peer_wait else R.string.peer_connected),
@@ -188,11 +197,17 @@ internal fun GameBoardScreen(
             }
             if (failed) Text(stringResource(R.string.board_fallback), color = ChessMutedText)
             }
+            if (voice != null && tab == null && placement == 1) {
+                FloatingVoice(voice) { tab = GameTab.Voice }
+            }
             tab?.let { active ->
                 Box(Modifier.matchParentSize().clickable(interactionSource = null, indication = null) { tab = null },
                     contentAlignment = Alignment.BottomCenter) {
                     GamePanel(active, { tab = null }) {
                         when (active) {
+                            GameTab.Voice -> if (voice != null && localSide != null) {
+                                VoicePanel(voice, profile, config.player(topPlayer), opponentAvatar)
+                            }
                             GameTab.Moves -> ReviewMoves(state, cursor) { cursor = it }
                             GameTab.Stats -> GameStats(state, clock())
                             GameTab.Menu -> Column(Modifier.verticalScroll(rememberScrollState())) {
@@ -209,18 +224,18 @@ internal fun GameBoardScreen(
                                         }
                                     }
                                     if (!state.isFinished) {
-                                        if (!multiplayer) MenuItem(R.string.game_pause, "Ⅱ") {
+                                        MenuItem(R.string.game_pause, "Ⅱ") {
                                             tab = null
                                             initial = null
-                                            onPause()
+                                            if (multiplayer) requestPause() else onPause()
                                         }
                                         MenuItem(R.string.game_offer_draw, "½", !multiplayer || position.turn == localSide) {
                                             request(Decision.AGREED_DRAW)
                                         }
                                         MenuItem(R.string.game_resign, "⚑") { request(Decision.RESIGNATION) }
-                                        if (!multiplayer) MenuItem(R.string.bar_restart, "↻") {
+                                        MenuItem(R.string.bar_restart, "↻") {
                                             tab = null
-                                            restart = true
+                                            if (multiplayer) onNewGame() else restart = true
                                         }
                                     } else MenuItem(R.string.game_rematch, "↻") { tab = null; onRematch() }
                                     MenuItem(R.string.bar_settings, "⚙") { options = true }
@@ -237,7 +252,10 @@ internal fun GameBoardScreen(
                 }
             }
         }
-        GameBar(tab, locked || awaitingPeer, !multiplayer && state.ply > 0 && !state.isFinished) {
+        if (voice != null && tab == null && placement == 0) {
+            CompactVoice(voice) { tab = GameTab.Voice }
+        }
+        GameBar(tab, locked || awaitingPeer, state.ply > 0 && !state.isFinished, voice != null) {
             if (it == GameTab.Undo) {
                 tab = null
                 onUndo()

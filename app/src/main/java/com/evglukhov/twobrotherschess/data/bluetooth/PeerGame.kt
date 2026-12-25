@@ -24,13 +24,16 @@ internal data class PeerBoard(
     val pending: Boolean = false,
     val disconnected: Boolean = false,
     val offer: PlayerColor? = null,
+    val request: PeerAction? = null,
+    val paused: Boolean = false,
+    val increment: Int = 0,
     val round: Int = 0,
     val closed: Boolean = false,
     val reconnecting: Boolean = false,
 )
 
 /** One ordered RFCOMM stream. Only the host publishes committed moves. */
-internal enum class PeerAction { RESIGN, DRAW, REMATCH, ACCEPT, DECLINE, LEAVE }
+internal enum class PeerAction { RESIGN, DRAW, REMATCH, UNDO, PAUSE, RESUME, RESTART, ACCEPT, DECLINE, CANCEL, LEAVE }
 
 internal class PeerGame(
     val host: Boolean,
@@ -40,16 +43,19 @@ internal class PeerGame(
     private val avatar: Int = -1,
     private val now: () -> Long = { System.nanoTime() / 1_000_000L },
 ) {
+    internal var advertised: PeerTime? = null
+    private var clockHistory: LongArray? = null
     val side get() = color(current.value?.round ?: 0)
     private fun color(round: Int) = if (round % 2 == 0) initialSide else initialSide.other()
     private fun PlayerColor.other() = if (this == PlayerColor.WHITE) PlayerColor.BLACK else PlayerColor.WHITE
+    var remoteAddress: String? = null
     var service = java.util.UUID.randomUUID()
         private set
 
     fun reading(): ClockReading? {
         val b = current.value ?: return null
         val time = b.remaining ?: return null
-        if (b.state.isFinished || b.disconnected || b.closed) return time
+        if (b.state.isFinished || b.paused || b.disconnected || b.closed) return time
         val turn = b.state.position.turn
         return time.withTime(turn, (time[turn] - (now() - b.startsAt).coerceAtLeast(0)).coerceAtLeast(0))
     }
@@ -64,9 +70,13 @@ internal class PeerGame(
         if (b.disconnected || b.closed || b.pending) return
         val allowed = when (action) {
             PeerAction.RESIGN -> !b.state.isFinished
-            PeerAction.DRAW -> !b.state.isFinished && b.offer == null && b.state.position.turn == side
+            PeerAction.UNDO -> !b.paused && b.offer == null && !b.state.isFinished && b.state.ply > 0
+            PeerAction.PAUSE, PeerAction.RESTART -> !b.paused && b.offer == null && !b.state.isFinished
+            PeerAction.RESUME -> b.paused && b.offer == null
+            PeerAction.DRAW -> !b.paused && !b.state.isFinished && b.offer == null && b.state.position.turn == side
             PeerAction.REMATCH -> b.state.isFinished && b.offer == null
             PeerAction.ACCEPT, PeerAction.DECLINE -> b.offer == side.other()
+            PeerAction.CANCEL -> b.offer == side
             PeerAction.LEAVE -> true
         }
         if (allowed) enqueue(b, action.name)
@@ -80,7 +90,7 @@ internal class PeerGame(
 
     fun move(uci: String) {
         val b = current.value ?: return
-        if (b.pending || b.offer != null || b.closed || b.disconnected || b.previous != null || b.state.isFinished ||
+        if (b.paused || b.pending || b.offer != null || b.closed || b.disconnected || b.previous != null || b.state.isFinished ||
             b.state.position.turn != side || b.state.position.legalMoves.none { it.uci == uci }) return
         enqueue(b, uci)
     }
@@ -118,10 +128,10 @@ internal class PeerGame(
             ?: throw IOException("No chess acknowledgement")
         try {
             val localName = name.trim().take(40).filterNot { it.isISOControl() }.ifBlank { "Player" }
-            send("TBC3 ${control.minutes} ${control.increment} $avatar $localName")
+            send("TBC4 ${control.minutes} ${control.increment} $avatar $localName")
             val hello = receive()
             val fields = hello.text.split(' ', limit = 5)
-            verify(!hello.local && fields.size == 5 && fields[0] == "TBC3")
+            verify(!hello.local && fields.size == 5 && fields[0] == "TBC4")
             val peer = fields[4]
             verify(peer.isNotBlank() && peer.length <= 40 && peer.none { it.isISOControl() })
             val icon = fields[3].toIntOrNull()?.takeIf { it in 0..39 } ?: -1
@@ -129,6 +139,7 @@ internal class PeerGame(
             val increment = fields[2].toIntOrNull() ?: -1
             verify(minutes in 0..180 && increment in 0..60 && (minutes > 0 || increment == 0))
             val time = if (host) control else PeerTime(minutes, increment)
+            verify(host || advertised == null || time == advertised)
             val limit = time.minutes.takeIf { it > 0 }
             val saved = current.value
             if (host) send("SESSION $service") else {
@@ -144,6 +155,8 @@ internal class PeerGame(
             var game = GameSession(config())
             var timer = if (host && limit != null) ChessClock(limit, time.increment) else null
             var offer: PlayerColor? = null
+            var request: PeerAction? = null
+            var paused = saved?.paused == true
 
             // The host owns the checkpoint. Replay the history on a fresh socket only.
             if (host && saved != null) {
@@ -151,7 +164,10 @@ internal class PeerGame(
                 saved.state.decision?.let { game.finish(it, saved.state.resigned ?: game.state.position.turn) }
                 if (saved.state.timedOut != null) game.expire()
                 saved.remaining?.let {
-                    timer = ChessClock(requireNotNull(limit), time.increment, longArrayOf(it.whiteMs, it.blackMs))
+                    val history = clockHistory?.copyOf() ?: longArrayOf(it.whiteMs, it.blackMs)
+                    history[history.lastIndex - 1] = it.whiteMs
+                    history[history.lastIndex] = it.blackMs
+                    timer = ChessClock(requireNotNull(limit), time.increment, history)
                 }
             }
 
@@ -163,7 +179,7 @@ internal class PeerGame(
                     ?: if (state.timedOut != null) "FLAG" else "-"
                 val moves = if (command == "SYNC") state.moves.joinToString(",") { it.uci }.ifEmpty { "-" } else command
                 send("BOARD $round ${state.ply} ${remaining?.whiteMs ?: 0} ${remaining?.blackMs ?: 0} " +
-                    "${offer?.name ?: "-"} $outcome $moves ${state.position.fen}")
+                    "${offer?.name ?: "-"}:${request?.name ?: "-"}:$paused $outcome $moves ${state.position.fen}")
                 // A request can cross a broadcast in flight. Keep it until the guest
                 // has verified this position. Never checkpoint an unacknowledged move.
                 withTimeoutOrNull(10000) {
@@ -176,8 +192,10 @@ internal class PeerGame(
                     true
                 } ?: throw IOException("Missing board acknowledgement")
                 val start = now() + if (previous == null) 0L else 900L
-                if (!state.isFinished) timer?.resume(state.position.turn, start)
-                current.value = PeerBoard(game.config, state, previous, icon, remaining, start, offer = offer, round = round)
+                clockHistory = timer?.save(now())
+                if (!state.isFinished && !paused) timer?.resume(state.position.turn, start)
+                current.value = PeerBoard(game.config, state, previous, icon, remaining, start, offer = offer, round = round,
+                    request = request, paused = paused, increment = time.increment)
             }
 
             fun applyFrame(text: String, initial: Boolean) {
@@ -200,6 +218,11 @@ internal class PeerGame(
                     verify(next == round + 1 && game.state.isFinished && ply == 0)
                     round = next
                     game = GameSession(config())
+                } else if (command == "RESET") {
+                    verify(ply == 0 && !game.state.isFinished)
+                    game = GameSession(config())
+                } else if (command == "UNDO") {
+                    verify(ply == game.state.ply - 1 && game.undo())
                 } else if (ply == game.state.ply + 1) {
                     previous = game.state
                     verify(game.submit(MoveRequest(game.state.position.turn, game.state.ply, command)) == null)
@@ -212,7 +235,13 @@ internal class PeerGame(
                     "-" -> Unit
                     else -> throw IOException("Invalid result")
                 }
-                val from = PlayerColor.entries.firstOrNull { it.name == parts[5] }
+                val status = parts[5].split(':')
+                verify(status.size == 3)
+                val from = PlayerColor.entries.firstOrNull { it.name == status[0] }
+                val action = PeerAction.entries.firstOrNull { it.name == status[1] }
+                verify((from == null) == (action == null))
+                paused = status[2].toBooleanStrictOrNull() ?: throw IOException("Invalid pause")
+
                 val remaining = limit?.let {
                     val max = it * 60000L + ply * time.increment * 1000L
                     fun ms(i: Int) = parts[i].toLongOrNull()?.takeIf { v -> v in 0..max } ?: throw IOException("Invalid clock")
@@ -220,13 +249,14 @@ internal class PeerGame(
                 }
                 send("ACK $round $ply")
                 current.value = PeerBoard(game.config, game.state, previous, icon, remaining,
-                    now() + if (previous == null) 0L else 900L, offer = from, round = round)
+                    now() + if (previous == null) 0L else 900L, offer = from, round = round,
+                    request = action, paused = paused, increment = time.increment)
             }
 
             if (host) publish("SYNC", null) else applyFrame(receive().text, true)
             while (isActive) {
                 val before = game.state
-                val active = timer?.takeUnless { before.isFinished }
+                val active = timer?.takeUnless { before.isFinished || paused }
                 val start = checkNotNull(current.value).startsAt
                 val event = deferred.removeFirstOrNull() ?: if (active == null) events.receive() else {
                     val wait = active.read(now())[before.position.turn] + (start - now()).coerceAtLeast(0)
@@ -236,6 +266,7 @@ internal class PeerGame(
                 if (event == null || active?.read(received)?.get(before.position.turn) == 0L) {
                     active?.pause(received)
                     game.expire()
+                    request = null
                     offer = null
                     publish("-", null)
                     continue
@@ -259,42 +290,79 @@ internal class PeerGame(
                     if (command == "RESIGN" && args[1].toIntOrNull() == before.ply - 1) {
                         game.finish(Decision.RESIGNATION, actor)
                         timer?.pause(received)
+                        request = null
                         offer = null
                         publish("-", null)
                         continue
                     }
+                    if (PeerAction.entries.any { it.name == command }) continue
                     throw IOException("Stale move")
                 }
                 var previous: GameState? = null
-                when (command) {
-                    "RESIGN" -> if (!before.isFinished) game.finish(Decision.RESIGNATION, actor)
-                    "DRAW" -> if (!before.isFinished && actor == before.position.turn && offer == null) offer = actor
-                    "REMATCH" -> if (before.isFinished && offer == null) offer = actor
-                    "DECLINE" -> if (offer == actor.other()) offer = null
-                    "ACCEPT" -> if (offer == actor.other()) {
-                        offer = null
-                        if (before.isFinished) {
-                            round++
-                            game = GameSession(config())
-                            timer = limit?.let { ChessClock(it, time.increment) }
-                        } else game.finish(Decision.AGREED_DRAW)
+                var change = "-"
+                val action = PeerAction.entries.firstOrNull { it.name == command }
+                when (action) {
+                    PeerAction.RESIGN -> if (!before.isFinished) game.finish(Decision.RESIGNATION, actor)
+                    PeerAction.DRAW, PeerAction.REMATCH, PeerAction.UNDO, PeerAction.PAUSE,
+                    PeerAction.RESUME, PeerAction.RESTART -> {
+                        val allowed = when {
+                            before.isFinished -> action == PeerAction.REMATCH
+                            paused -> action == PeerAction.RESUME
+                            action == PeerAction.DRAW -> actor == before.position.turn
+                            action == PeerAction.UNDO -> before.ply > 0
+                            else -> action == PeerAction.PAUSE || action == PeerAction.RESTART
+                        }
+                        if (allowed && offer == null) {
+                            offer = actor
+                            request = action
+                        }
                     }
-                    else -> {
-                        if (before.isFinished) continue
-                        verify(offer == null && command.length in 4..5 &&
+                    PeerAction.CANCEL -> if (offer == actor) {
+                        offer = null
+                        request = null
+                    }
+                    PeerAction.DECLINE, PeerAction.ACCEPT -> if (offer == actor.other()) {
+                        if (action == PeerAction.ACCEPT) when (request) {
+                            PeerAction.PAUSE -> paused = true
+                            PeerAction.RESUME -> paused = false
+                            PeerAction.UNDO -> {
+                                verify(game.undo())
+                                timer?.undo()
+                                change = "UNDO"
+                            }
+                            PeerAction.REMATCH, PeerAction.RESTART -> {
+                                if (request == PeerAction.REMATCH) round++
+                                game = GameSession(config())
+                                timer = limit?.let { ChessClock(it, time.increment) }
+                                change = "RESET"
+                            }
+                            PeerAction.DRAW -> game.finish(Decision.AGREED_DRAW)
+                            else -> throw IOException("Invalid offer")
+                        }
+                        offer = null
+                        request = null
+                    }
+                    PeerAction.LEAVE -> throw IOException("Invalid exit")
+                    null -> {
+                        if (before.isFinished || paused || offer != null) continue
+                        verify(command.length in 4..5 &&
                             game.submit(MoveRequest(actor, before.ply, command)) == null)
                         previous = before
                         timer?.moved(actor, received)
                     }
                 }
-                if (game.state.isFinished && !before.isFinished) offer = null
+                if (game.state.isFinished && !before.isFinished) {
+                    offer = null
+                    request = null
+                    paused = false
+                }
                 timer?.pause(received)
-                publish(if (previous == null) "-" else command, previous)
+                publish(if (previous == null) change else command, previous)
             }
         } catch (e: IOException) {
             currentCoroutineContext().ensureActive()
             val last = current.value ?: throw e
-            current.value = last.copy(remaining = reading(), disconnected = true, pending = false, previous = null, offer = null)
+            current.value = last.copy(remaining = reading(), disconnected = true, pending = false, previous = null, offer = null, request = null)
         } finally {
             incoming.cancel()
             close()

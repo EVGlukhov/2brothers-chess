@@ -24,20 +24,26 @@ import com.evglukhov.twobrotherschess.ui.theme.*
 import kotlinx.coroutines.*
 
 internal enum class GameTab(val label: Int) {
-    Undo(R.string.bar_undo), Moves(R.string.game_move_history), Stats(R.string.nav_stats), Menu(R.string.bar_menu)
+    Undo(R.string.bar_undo), Moves(R.string.game_move_history), Voice(R.string.voice_tab), Stats(R.string.nav_stats), Menu(R.string.bar_menu)
 }
 
 private val panelShape = RoundedCornerShape(18.dp)
 private val panelFill = Brush.verticalGradient(listOf(Color(0xFF361705), Color(0xFF140802)))
 
 @Composable
-private fun TabIcon(tab: GameTab, tint: Color) {
+internal fun TabIcon(tab: GameTab, tint: Color) {
     Canvas(Modifier.size(22.dp)) {
         val u = size.width / 24
         val stroke = Stroke(2*u, cap = StrokeCap.Round, join = StrokeJoin.Round)
         fun line(x: Int, y: Int, a: Int, b: Int) =
             drawLine(tint, Offset(x*u, y*u), Offset(a*u, b*u), 2*u, StrokeCap.Round)
         when (tab) {
+            GameTab.Voice -> {
+                drawRoundRect(tint, Offset(8*u, 2*u), Size(8*u, 13*u), CornerRadius(4*u), style = stroke)
+                drawArc(tint, 0f, 180f, false, Offset(5*u, 5*u), Size(14*u, 14*u), style = stroke)
+                line(12,19,12,22)
+                line(9,22,15,22)
+            }
             GameTab.Undo -> {
                 line(3, 7, 8, 2)
                 line(3, 7, 8, 12)
@@ -59,10 +65,11 @@ private fun TabIcon(tab: GameTab, tint: Color) {
 }
 
 @Composable
-internal fun GameBar(active: GameTab?, locked: Boolean, undoEnabled: Boolean, select: (GameTab) -> Unit) {
+internal fun GameBar(active: GameTab?, locked: Boolean, undoEnabled: Boolean, showVoice: Boolean, select: (GameTab) -> Unit) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp).clip(panelShape).background(panelFill)
         .border(1.dp, ChessOutline, panelShape).padding(5.dp)) {
         GameTab.entries.forEach { tab ->
+            if (tab == GameTab.Voice && !showVoice) return@forEach
             val enabled = !locked && (tab != GameTab.Undo || undoEnabled)
             val chosen = tab == active
             val tint = when {
@@ -89,7 +96,7 @@ internal fun GamePanel(tab: GameTab, close: () -> Unit, body: @Composable Column
         .clickable(interactionSource = null, indication = null) {}.padding(horizontal = 14.dp).padding(bottom = 12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             TabIcon(tab, ChessPrimary)
-            Text(stringResource(if (tab == GameTab.Menu) R.string.peer_menu else tab.label),
+            Text(stringResource(when (tab) { GameTab.Menu -> R.string.peer_menu; GameTab.Voice -> R.string.voice_title; else -> tab.label }),
                 Modifier.weight(1f).padding(start = 12.dp), color = ChessOnBackground,
                 style = MaterialTheme.typography.titleMedium)
             val label = stringResource(R.string.game_close)

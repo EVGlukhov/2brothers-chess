@@ -96,4 +96,10 @@
     <string name="bar_empty">No moves yet</string>
     <string name="bar_prev">Previous move</string>
     <string name="bar_next">Next move</string>
+    <string name="peer_pause">Pause the game and stop both clocks?</string>
+    <string name="peer_resume">Resume the game and restart the clocks?</string>
+    <string name="peer_undo">Take back the last move and restore the clocks?</string>
+    <string name="peer_restart">Start over with the same colors and time control?</string>
+    <string name="peer_paused">Both clocks are stopped. Both players must agree to resume.</string>
+    <string name="peer_unknown_time">Time control not advertised</string>
 </resources>

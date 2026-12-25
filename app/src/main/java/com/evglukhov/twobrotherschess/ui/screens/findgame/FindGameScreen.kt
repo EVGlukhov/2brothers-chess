@@ -1,5 +1,6 @@
 package com.evglukhov.twobrotherschess.ui.screens.findgame
 
+import com.evglukhov.twobrotherschess.ui.screens.bluetoothlobby.roomLabel
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -218,6 +219,8 @@ private fun ColumnScope.JoinGame(
         }
     }
     Spacer(Modifier.height(16.dp))
+    val time = com.evglukhov.twobrotherschess.data.bluetooth.BluetoothGameService.timeFor(device.gameId)
+    if (time != null) Text(roomLabel(time), color = ChessPrimary)
     if (device.guestCanChoose && !busy) {
         if (choosing) {
             SideDialog(
@@ -225,6 +228,7 @@ private fun ColumnScope.JoinGame(
                 onSelect = onJoin,
                 onDismiss = { choosing = false },
                 confirmLabel = R.string.join_game,
+                extra = { if (time != null) Text(roomLabel(time), color = ChessPrimary) },
             )
         }
     } else if (!device.guestCanChoose) {

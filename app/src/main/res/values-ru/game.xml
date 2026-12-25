@@ -96,4 +96,10 @@
     <string name="bar_empty">Ходов пока нет</string>
     <string name="bar_prev">Предыдущий ход</string>
     <string name="bar_next">Следующий ход</string>
+    <string name="peer_pause">Поставить партию на паузу и остановить оба таймера?</string>
+    <string name="peer_resume">Продолжить партию и запустить часы?</string>
+    <string name="peer_undo">Отменить последний ход и восстановить время?</string>
+    <string name="peer_restart">Начать заново с теми же цветами и контролем времени?</string>
+    <string name="peer_paused">Часы остановлены. Для продолжения нужно согласие обоих игроков.</string>
+    <string name="peer_unknown_time">Контроль времени не указан</string>
 </resources>

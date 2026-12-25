@@ -13,6 +13,62 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class PeerGameTest {
+    @Test fun roomPreservesSideAndClock() {
+        for (side in Side.entries) {
+            assertNull(BluetoothGameService.timeFor(BluetoothGameService.newGame(side, 60)))
+            for (time in listOf(PeerTime(), PeerTime(5), PeerTime(15, 3), PeerTime(180, 60))) {
+                val id = BluetoothGameService.room(side, 60, time)
+                assertTrue(BluetoothGameService.isGame(id))
+                assertEquals(side, BluetoothGameService.hostSideFor(id))
+                assertEquals(time, BluetoothGameService.timeFor(id))
+            }
+        }
+    }
+
+    @Test fun negotiatedActionsKeepBothPeersInSync() {
+        for (hostWhite in listOf(true, false)) connected { a, b ->
+            val time = java.util.concurrent.atomic.AtomicLong()
+            val white = PeerGame(hostWhite, PlayerColor.WHITE, "Alex", PeerTime(1, 3), now = time::get)
+            val black = PeerGame(!hostWhite, PlayerColor.BLACK, "Guest", PeerTime(1, 3), now = time::get)
+            play(white, a)
+            play(black, b)
+            val peers = listOf(white, black)
+            suspend fun both(condition: (PeerBoard) -> Boolean) {
+                peers.forEach { it.awaitBoard(condition) }
+            }
+            suspend fun request(action: PeerAction, reply: PeerAction = PeerAction.ACCEPT) {
+                white.act(action)
+                both { it.request == action }
+                (if (reply == PeerAction.CANCEL) white else black).act(reply)
+                both { it.offer == null }
+            }
+            both { true }
+            time.set(4000)
+            white.move("e2e4")
+            both { it.state.ply == 1 }
+            peers.forEach { it.animated() }
+            time.set(6000)
+            request(PeerAction.UNDO, PeerAction.DECLINE)
+            request(PeerAction.RESTART, PeerAction.CANCEL)
+            request(PeerAction.PAUSE)
+            both { it.paused && it.state.ply == 1 }
+            val frozen = black.reading()
+            time.set(90000)
+            black.move("e7e5")
+            peers.forEach { assertEquals(frozen, it.reading()) }
+            request(PeerAction.RESUME)
+            both { !it.paused }
+            request(PeerAction.UNDO)
+            both { it.state.ply == 0 && it.remaining?.whiteMs == 60000L }
+            white.move("d2d4")
+            both { it.state.ply == 1 }
+            peers.forEach { it.animated() }
+            request(PeerAction.RESTART)
+            both { it.state.ply == 0 && it.round == 0 && it.remaining?.whiteMs == 60000L }
+            assertEquals(PlayerColor.WHITE, white.side)
+        }
+    }
+
     private fun connected(test: suspend CoroutineScope.(Socket, Socket) -> Unit) = runBlocking {
         val loopback = InetAddress.getLoopbackAddress()
         ServerSocket(0, 1, loopback).use { server ->
@@ -168,7 +224,7 @@ class PeerGameTest {
         val input = DataInputStream(b.getInputStream())
         val output = DataOutputStream(b.getOutputStream())
         input.readUTF()
-        output.writeUTF("TBC3 0 0 -1 Guest")
+        output.writeUTF("TBC4 0 0 -1 Guest")
         input.readUTF()
         input.readUTF()
         output.writeUTF("ACK 0 0")
@@ -187,8 +243,8 @@ class PeerGameTest {
             play(host, a)
             val input = DataInputStream(b.getInputStream())
             val output = DataOutputStream(b.getOutputStream())
-            assertEquals("TBC3 0 0 -1 Host", input.readUTF())
-            output.writeUTF("TBC3 0 0 -1 Guest")
+            assertEquals("TBC4 0 0 -1 Host", input.readUTF())
+            output.writeUTF("TBC4 0 0 -1 Guest")
             assertTrue(input.readUTF().startsWith("SESSION "))
             assertTrue(input.readUTF().startsWith("BOARD 0 0 "))
             output.writeUTF("ACK 0 0")

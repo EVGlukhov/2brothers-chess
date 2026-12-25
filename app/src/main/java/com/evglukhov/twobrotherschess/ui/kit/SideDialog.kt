@@ -33,6 +33,7 @@ internal fun SideDialog(
     onSelect: (Side) -> Unit,
     onDismiss: () -> Unit,
     confirmLabel: Int = R.string.create_game,
+    extra: @Composable () -> Unit = {},
 ) {
     val compact = ChessUi.compact
     var pending by rememberSaveable(side) { mutableStateOf(side) }
@@ -97,6 +98,7 @@ internal fun SideDialog(
                         selectedColor = ChessPrimary, unselectedColor = ChessDisabledText))
                 }
             }
+            extra()
             Row(Modifier.padding(horizontal = 20.dp).padding(top = if (compact) 14.dp else 22.dp).fillMaxWidth()
                 .clip(CircleShape).background(ChessUi.gold)
                 .clickable(role = Role.Button) {

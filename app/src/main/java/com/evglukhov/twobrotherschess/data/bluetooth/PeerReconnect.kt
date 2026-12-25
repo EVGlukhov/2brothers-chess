@@ -13,7 +13,7 @@ private fun Closeable.release() {
 }
 
 // Closing RFCOMM is what unblocks Android's blocking connect, accept and read calls.
-private suspend fun <T> Closeable.guarded(timeout: Long?, block: suspend () -> T): T = coroutineScope {
+internal suspend fun <T> Closeable.guarded(timeout: Long?, block: suspend () -> T): T = coroutineScope {
     val completed = java.util.concurrent.atomic.AtomicBoolean()
     val guard = launch(start = CoroutineStart.UNDISPATCHED) {
         try {
@@ -28,6 +28,7 @@ private suspend fun <T> Closeable.guarded(timeout: Long?, block: suspend () -> T
 @SuppressLint("MissingPermission")
 internal suspend fun PeerGame.playConnected(context: Context, initial: BluetoothSocket) {
     val remote = initial.remoteDevice
+    remoteAddress = remote.address
     val adapter = context.getSystemService(BluetoothManager::class.java)?.adapter
     suspend fun play(socket: BluetoothSocket) = socket.guarded(null) {
         run(socket.inputStream, socket.outputStream) { socket.release() }

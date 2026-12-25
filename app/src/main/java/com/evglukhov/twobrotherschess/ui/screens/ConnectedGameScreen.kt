@@ -82,17 +82,23 @@ internal fun ConnectedGameScreen(
                 match.act(PeerAction.LEAVE)
             }
         }
-        val blocked = board.disconnected || board.closed || board.offer != null || board.pending
+        val voice = com.evglukhov.twobrotherschess.ui.screens.board.rememberVoice(
+            match, !board.disconnected && !board.closed && !exiting && !board.state.isFinished
+        )
+        val blocked = board.disconnected || board.closed || board.offer != null || board.paused || board.pending
         key(board.round) {
             GameBoardScreen(
                 state = board.state, config = board.config, profile = prefs, clock = { clock.value },
-                opponentAvatar = board.opponentAvatar,
+                opponentAvatar = board.opponentAvatar, voice = voice,
                 paused = false, onPause = { confirm = PeerAction.LEAVE; menu = true }, rotate = false,
                 showMoves = prefs[Preference.Legal] == 1,
                 showCoordinates = prefs[Preference.Coordinates] == 1,
                 showLast = prefs[Preference.Highlight] == 1,
                 confirmMoves = prefs[Preference.Confirm] == 1,
-                onMove = match::move, onUndo = {}, boardModel = boardModel, onBack = leave, onRematch = { match.act(PeerAction.REMATCH) },
+                requestPause = { match.act(PeerAction.PAUSE) },
+                increment = board.increment,
+                onNewGame = { match.act(PeerAction.RESTART) },
+                onMove = match::move, onUndo = { match.act(PeerAction.UNDO) }, boardModel = boardModel, onBack = leave, onRematch = { match.act(PeerAction.REMATCH) },
                 modifier = modifier, startIn3D = prefs[Preference.Dimensions] == 1,
                 boardAngle = prefs[Preference.BoardAngle], blackAtBottom = black, swapped = black,
                 previous = board.previous, onTransitionEnd = match::animated,
@@ -117,18 +123,30 @@ internal fun ConnectedGameScreen(
             )
             board.offer != null -> {
                 val mine = board.offer == match.side
-                val rematch = board.state.isFinished
-                val title = stringResource(if (rematch) R.string.game_rematch else R.string.game_draw_offer)
+                val (label, prompt) = when (board.request) {
+                    PeerAction.PAUSE -> R.string.game_pause to R.string.peer_pause
+                    PeerAction.RESUME -> R.string.game_resume to R.string.peer_resume
+                    PeerAction.UNDO -> R.string.game_undo to R.string.peer_undo
+                    PeerAction.RESTART -> R.string.restart_title to R.string.peer_restart
+                    PeerAction.REMATCH -> R.string.game_rematch to R.string.peer_swap
+                    else -> R.string.game_draw_offer to R.string.peer_draw
+                }
                 if (mine) {
-                    GameDialog(title, stringResource(R.string.peer_wait), "…",
-                        R.string.game_leave, leave, {})
+                    val cancel = { match.act(PeerAction.CANCEL) }
+                    GameDialog(stringResource(label), stringResource(R.string.peer_wait), "…",
+                        R.string.game_back, cancel, cancel)
                 } else {
                     val decline = { match.act(PeerAction.DECLINE) }
-                    GameDialog(title, stringResource(if (rematch) R.string.peer_swap else R.string.peer_draw), "?",
+                    GameDialog(stringResource(label), stringResource(prompt), "?",
                         R.string.game_draw_accept, { match.act(PeerAction.ACCEPT) },
                         decline, R.string.game_draw_decline)
                 }
             }
+            board.paused && !menu -> GameDialog(
+                stringResource(R.string.game_paused), stringResource(R.string.peer_paused), "Ⅱ",
+                R.string.game_resume, { match.act(PeerAction.RESUME) }, {},
+                R.string.game_leave, { confirm = PeerAction.LEAVE; menu = true },
+            )
             menu -> {
                 val cancel = { menu = false }
                 if (confirm == PeerAction.RESIGN) {

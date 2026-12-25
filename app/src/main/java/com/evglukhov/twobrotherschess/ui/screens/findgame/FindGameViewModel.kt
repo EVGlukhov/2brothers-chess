@@ -1,5 +1,6 @@
 package com.evglukhov.twobrotherschess.ui.screens.findgame
 
+import com.evglukhov.twobrotherschess.data.bluetooth.BluetoothGameService
 import com.evglukhov.twobrotherschess.data.bluetooth.Side
 import android.app.Application
 import com.evglukhov.twobrotherschess.data.bluetooth.PeerGame
@@ -132,7 +133,7 @@ class FindGameViewModel(application: Application) : AndroidViewModel(application
                                     false, if (assigned == Side.White) PlayerColor.WHITE else PlayerColor.BLACK,
                                     prefs.playerName,
                                     avatar = prefs[Preference.Avatar].takeIf { it < CUSTOM_PHOTO } ?: -1,
-                                ),
+                                ).apply { advertised = BluetoothGameService.timeFor(device.gameId) },
                                 onPhase = { tick ->
                                     _uiState.update { current ->
                                         current.copy(

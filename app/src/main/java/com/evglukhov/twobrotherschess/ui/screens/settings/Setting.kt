@@ -36,6 +36,7 @@ internal enum class Setting(
     Animation(R.string.settings_animation, R.string.settings_animation_hint, Preference.Animation, R.array.settings_speeds),
     Confirm(R.string.settings_confirm, R.string.settings_confirm_hint, Preference.Confirm),
     Highlight(R.string.settings_highlight, R.string.settings_highlight_hint, Preference.Highlight),
+    Voice(R.string.audio_voice, R.string.local_multiplayer),
     Sound(R.string.settings_sound, R.string.settings_sound_hint, Preference.Sound),
     Vibration(R.string.settings_vibration, R.string.settings_vibration_hint, Preference.Vibration),
     Volume(R.string.settings_volume, R.string.settings_volume_hint, Preference.Volume),
@@ -48,7 +49,7 @@ internal enum class Setting(
 
 internal val groups = listOf(
     R.string.settings_account to listOf(Setting.Profile),
-    R.string.settings_general to listOf(Setting.Language, Setting.Theme, Setting.System, Setting.Notifications, Setting.Nearby),
+    R.string.settings_general to listOf(Setting.Language, Setting.Theme, Setting.System, Setting.Notifications, Setting.Nearby, Setting.Voice),
     R.string.settings_game_board to listOf(Setting.BoardView, Setting.Board, Setting.Rotate, Setting.Orientation, Setting.Legal, Setting.Coordinates),
     R.string.settings_gameplay to listOf(Setting.Animation, Setting.Confirm, Setting.Highlight),
     R.string.settings_audio to listOf(Setting.Sound, Setting.Vibration, Setting.Volume),
@@ -61,6 +62,7 @@ internal val groups = listOf(
 internal fun SettingIcon(item: Setting, size: Dp = 24.dp) {
     val path = remember(item) {
         val data = when (item) {
+            Setting.Voice -> "M8,6a4,4 0,1 1,8,0v5a4,4 0,1 1,-8,0Z M5,11a7,7 0,0 0,14,0 M12,18v4 M9,22h6"
             Setting.Profile -> "M12,3a4,4 0,1 0,0.01,0 M4,21v-2q0,-5 8,-5t8,5v2Z"
             Setting.Language -> "M12,2a10,10 0,1 0,0.01,0 M2,12h20 M12,2c-6,5 -6,15 0,20c6,-5 6,-15 0,-20"
             Setting.Theme -> "M12,22A10,10 0,1 1,22,12Q22,16 17,16H14Q12,16 14,19T12,22 M7,10h.2 M11,6h.2 M16,8h.2 M18,12h.2"

@@ -1,5 +1,6 @@
 package com.evglukhov.twobrotherschess.ui.screens.bluetoothlobby
 
+import com.evglukhov.twobrotherschess.data.bluetooth.PeerTime
 import com.evglukhov.twobrotherschess.data.bluetooth.GameTick
 import com.evglukhov.twobrotherschess.data.bluetooth.Side
 
@@ -27,6 +28,7 @@ internal enum class BluetoothLobbyError {
 }
 
 internal data class BluetoothLobbyUiState(
+    val control: PeerTime = PeerTime(5),
     val status: BluetoothLobbyStatus = BluetoothLobbyStatus.Idle,
     val error: BluetoothLobbyError? = null,
     val hostingSecondsRemaining: Int? = null,

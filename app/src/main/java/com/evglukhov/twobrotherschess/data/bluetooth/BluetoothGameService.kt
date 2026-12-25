@@ -23,8 +23,28 @@ object BluetoothGameService {
         return UUID(uuidFor(side).mostSignificantBits, nonce or duration or expires)
     }
 
+    // 48-bit side prefix, 10 marker, 8 bits of minutes and 6 bits of increment.
+    internal fun room(side: Side, durationSeconds: Int, time: PeerTime): UUID {
+        val id = newGame(side, durationSeconds)
+        val high = (id.mostSignificantBits and -65536L) or 0x8000L or
+            (time.minutes.toLong() shl 6) or time.increment.toLong()
+        return UUID(high, id.leastSignificantBits)
+    }
+
+    internal fun timeFor(uuid: UUID): PeerTime? {
+        val high = uuid.mostSignificantBits
+        if ((high and 0xc000L) != 0x8000L ||
+            services.values.none { (it.mostSignificantBits ushr 16) == (high ushr 16) }
+        ) return null
+        val minutes = (high.toInt() ushr 6) and 255
+        val increment = high.toInt() and 63
+        if (minutes > 180 || increment > 60 || (minutes == 0 && increment != 0)) return null
+        return PeerTime(minutes, increment)
+    }
+
     fun hostSideFor(uuid: UUID): Side? = services.entries.firstOrNull {
-        it.value.mostSignificantBits == uuid.mostSignificantBits
+        it.value.mostSignificantBits == uuid.mostSignificantBits ||
+            ((it.value.mostSignificantBits ushr 16) == (uuid.mostSignificantBits ushr 16) && timeFor(uuid) != null)
     }?.key
 
     fun isGame(uuid: UUID) = uuid !in scanUuids && hostSideFor(uuid) != null

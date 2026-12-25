@@ -63,6 +63,7 @@ internal fun BluetoothLobbyRoute(
         },
         onFindGameClick = onFindGameClick,
         boardModel = boardModel,
+        onTimeSelected = viewModel::chooseTime,
         onCreateGameClick = {
             viewModel.onVisibilityRequestStarted(it)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {

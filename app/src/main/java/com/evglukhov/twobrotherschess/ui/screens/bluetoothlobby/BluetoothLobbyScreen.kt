@@ -1,5 +1,7 @@
 package com.evglukhov.twobrotherschess.ui.screens.bluetoothlobby
 
+import com.evglukhov.twobrotherschess.data.bluetooth.PeerTime
+import com.evglukhov.twobrotherschess.ui.screens.settings.*
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -33,6 +35,7 @@ internal fun BluetoothLobbyScreen(
     onSendInvitationDecision: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
     boardModel: BoardModel? = null,
+    onTimeSelected: (PeerTime) -> Unit = {},
 ) {
     val accepted = uiState.status as? BluetoothLobbyStatus.InvitationAccepted
     if (accepted != null) {
@@ -60,11 +63,30 @@ internal fun BluetoothLobbyScreen(
     var creating by rememberSaveable { mutableStateOf(false) }
     var history by remember { mutableStateOf(false) }
     if (creating && uiState.status == BluetoothLobbyStatus.Idle) {
+        val defaults = LocalPlayerSettings.current?.prefs ?: AppPreferences()
+        var draft by rememberSaveable { mutableStateOf(defaults) }
+        var editTime by rememberSaveable { mutableStateOf(false) }
+        val time = when (draft[Preference.Time]) {
+            0 -> PeerTime(5)
+            1 -> PeerTime(10)
+            2 -> PeerTime(30)
+            3 -> PeerTime(draft[Preference.Minutes], draft[Preference.Increment])
+            else -> PeerTime()
+        }
         SideDialog(
             side = Side.Random,
-            onSelect = onCreateGameClick,
+            onSelect = { onTimeSelected(time); onCreateGameClick(it) },
             onDismiss = { creating = false },
+            extra = {
+                TextButton(onClick = { editTime = true }, modifier = Modifier.fillMaxWidth()) {
+                    Text(roomLabel(time), color = ChessAccent)
+                }
+            },
         )
+        if (editTime) SettingsDialog(Setting.Time, draft, "", { editTime = false }) {
+            draft = it
+            editTime = false
+        }
     }
     if (history) {
         AlertDialog(
@@ -125,6 +147,10 @@ internal fun BluetoothLobbyScreen(
                 }
             }
 
+            if (uiState.status != BluetoothLobbyStatus.Idle) {
+                Text(roomLabel(uiState.control), color = ChessAccent)
+                Spacer(Modifier.height(8.dp))
+            }
             when (val status = uiState.status) {
                 BluetoothLobbyStatus.Idle -> {
                     if (uiState.showDeclined) {
@@ -168,4 +194,11 @@ private fun BluetoothLobbyScreenPreview() {
             )
         }
     }
+}
+
+@Composable
+internal fun roomLabel(time: PeerTime): String = stringResource(R.string.pass_time) + " · " + when {
+    time.minutes == 0 -> stringResource(R.string.game_no_time)
+    time.increment == 0 -> stringResource(R.string.match_minutes, time.minutes)
+    else -> stringResource(R.string.settings_custom_time, time.minutes, time.increment)
 }

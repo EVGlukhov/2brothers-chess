@@ -142,6 +142,11 @@ private fun SettingsRow(
         else -> null
     }
     val subtitle = when (item) {
+        Setting.Voice -> stringResource(when {
+            prefs[Preference.VoiceEnabled] == 0 -> R.string.settings_disabled
+            prefs[Preference.PushToTalk] == 1 -> R.string.voice_push
+            else -> R.string.voice_activity
+        })
         Setting.Profile -> prefs.playerName.ifBlank { stringResource(item.prompt) }
         Setting.Sync -> stringResource(R.string.settings_sync_hint)
         Setting.Privacy -> stringResource(R.string.settings_privacy_hint)

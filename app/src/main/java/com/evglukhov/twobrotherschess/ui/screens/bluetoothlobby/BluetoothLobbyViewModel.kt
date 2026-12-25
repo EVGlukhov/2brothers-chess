@@ -35,6 +35,10 @@ class BluetoothLobbyViewModel(application: Application) : AndroidViewModel(appli
     private var hostingTimeoutJob: Job? = null
     private var startJob: Job? = null
 
+    internal fun chooseTime(time: PeerTime) {
+        _uiState.update { it.copy(control = time) }
+    }
+
     internal fun onVisibilityRequestStarted(choice: Side) {
         _uiState.update { it.copy(error = null, hostSide = choice, showDeclined = false) }
     }
@@ -95,13 +99,7 @@ class BluetoothLobbyViewModel(application: Application) : AndroidViewModel(appli
                         match = PeerGame(
                             true, if (_uiState.value.hostSide == Side.White) PlayerColor.WHITE else PlayerColor.BLACK,
                             prefs.playerName,
-                            control = when (prefs[Preference.Time]) {
-                                0 -> PeerTime(5)
-                                1 -> PeerTime(10)
-                                2 -> PeerTime(30)
-                                3 -> PeerTime(prefs[Preference.Minutes], prefs[Preference.Increment])
-                                else -> PeerTime()
-                            },
+                            control = _uiState.value.control,
                             avatar = prefs[Preference.Avatar].takeIf { it < CUSTOM_PHOTO } ?: -1,
                         ),
                         onPhase = { tick ->
@@ -139,7 +137,7 @@ class BluetoothLobbyViewModel(application: Application) : AndroidViewModel(appli
 
     private fun startHosting(durationSeconds: Int) {
         val preference = _uiState.value.hostSide
-        val gameId = BluetoothGameService.newGame(preference, durationSeconds)
+        val gameId = BluetoothGameService.room(preference, durationSeconds, _uiState.value.control)
         val beaconResult = gameBeacon.start(
             gameId = gameId,
             onError = {

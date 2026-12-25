@@ -42,7 +42,7 @@ data class NearbyBluetoothDevice(
 }
 
 internal fun gameFilters() = BluetoothGameService.scanUuids.map { uuid ->
-    val mask = ParcelUuid(java.util.UUID(-1L, 0L))
+    val mask = ParcelUuid(java.util.UUID(-65536L, 0L))
     ScanFilter.Builder().setServiceUuid(ParcelUuid(uuid), mask).build()
 }
 
