@@ -6,7 +6,7 @@ plugins {
 android {
     namespace = "com.evglukhov.twobrotherschess"
     compileSdk {
-        version = release(37)
+        version = release(37) { minorApiLevel = 1 }
     }
 
     defaultConfig {
@@ -37,6 +37,7 @@ android {
 }
 
 dependencies {
+    implementation(libs.androidx.exifinterface)
     implementation(project(":core:game"))
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)

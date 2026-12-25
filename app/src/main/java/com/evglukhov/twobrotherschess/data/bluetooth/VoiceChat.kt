@@ -1,5 +1,6 @@
 package com.evglukhov.twobrotherschess.data.bluetooth
 
+import androidx.core.content.edit
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
@@ -44,7 +45,7 @@ internal class VoiceChat(context: Context, private val match: PeerGame) {
     fun configure(next: VoiceOptions) {
         val changed = next.push != options.push
         options = next
-        if (!next.rememberOutput) storage.edit().clear().apply()
+        if (!next.rememberOutput) storage.edit { clear() }
         data.update { it.copy(volume = next.volume / 100f, muted = if (changed) next.push else it.muted) }
     }
 
@@ -79,7 +80,7 @@ internal class VoiceChat(context: Context, private val match: PeerGame) {
         }.getOrDefault(false)
         if (ok && options.rememberOutput) {
             val type = if (id == -1) -1 else devices().find { it.id == id }?.type ?: 0
-            storage.edit().putInt("type", type).apply()
+            storage.edit { putInt("type", type) }
         }
         data.update { it.copy(route = if (ok) id else it.route, routeFailed = !ok) }
     }
@@ -150,27 +151,53 @@ internal class VoiceChat(context: Context, private val match: PeerGame) {
             coroutineScope {
                 // Closing either stream unblocks its sibling on the same socket.
                 launch {
-                    try { transmit(capture, output, echo, noise) } finally { runCatching { output.close() } }
+                    try {
+                        transmit(capture, output, echo, noise)
+                    } finally {
+                        tryAudioOperation("close output") { output.close() }
+                    }
                 }
                 launch {
-                    try { listen(player, input) } finally { runCatching { input.close() } }
+                    try {
+                        listen(player, input)
+                    } finally {
+                        tryAudioOperation("close input") { input.close() }
+                    }
                 }
             }
         } finally {
-            runCatching { record?.stop() }
-            runCatching { echo?.release() }
-            runCatching { noise?.release() }
-            runCatching { record?.release() }
-            runCatching { track?.release() }
-            runCatching {
+            tryAudioOperation("stop recording") { record?.stop() }
+            tryAudioOperation("release echo canceller") { echo?.release() }
+            tryAudioOperation("release noise suppressor") { noise?.release() }
+            tryAudioOperation("release recorder") { record?.release() }
+            tryAudioOperation("release player") { track?.release() }
+            tryAudioOperation("restore audio route") {
                 if (Build.VERSION.SDK_INT >= 31) {
                     audio.clearCommunicationDevice()
                     if (oldMode == AudioManager.MODE_IN_COMMUNICATION && oldDevice != null)
                         audio.setCommunicationDevice(oldDevice)
                 } else audio.isSpeakerphoneOn = oldSpeaker
             }
-            runCatching { audio.mode = oldMode }
+            tryAudioOperation("restore audio mode") { audio.mode = oldMode }
             audio.abandonAudioFocusRequest(focus)
+        }
+    }
+
+    private inline fun tryAudioOperation(operation: String, block: () -> Unit) {
+        try {
+            block()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: java.io.IOException) {
+            android.util.Log.w("VoiceChat", "Could not $operation", e)
+        } catch (e: IllegalStateException) {
+            android.util.Log.w("VoiceChat", "Could not $operation", e)
+        } catch (e: IllegalArgumentException) {
+            android.util.Log.w("VoiceChat", "Could not $operation", e)
+        } catch (e: SecurityException) {
+            android.util.Log.w("VoiceChat", "Could not $operation", e)
+        } catch (e: UnsupportedOperationException) {
+            android.util.Log.w("VoiceChat", "Could not $operation", e)
         }
     }
 
@@ -186,9 +213,9 @@ internal class VoiceChat(context: Context, private val match: PeerGame) {
         while (currentCoroutineContext().isActive && enabled.value) {
             val next = options
             if (next != applied) {
-                runCatching { echo?.enabled = next.echo }
-                runCatching { noise?.enabled = next.noise }
-                if (applied?.inputType != next.inputType) runCatching {
+                tryAudioOperation("configure echo cancellation") { echo?.enabled = next.echo }
+                tryAudioOperation("configure noise suppression") { noise?.enabled = next.noise }
+                if (applied?.inputType != next.inputType) tryAudioOperation("select microphone") {
                     val device = audio.getDevices(AudioManager.GET_DEVICES_INPUTS).find { it.type == next.inputType }
                     record.setPreferredDevice(device)
                 }

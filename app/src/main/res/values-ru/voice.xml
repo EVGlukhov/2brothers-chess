@@ -5,7 +5,6 @@
     <string name="voice_hint">Оба игрока должны включить чат. Ваш голос услышит только соперник во время партии.</string>
     <string name="voice_waiting">Ждём соперника</string>
     <string name="voice_live">На связи</string>
-    <string name="voice_off">Чат выкл.</string>
     <string name="voice_mute">Выкл. микр.</string>
     <string name="voice_unmute">Вкл. микр.</string>
     <string name="voice_sound">Звук</string>

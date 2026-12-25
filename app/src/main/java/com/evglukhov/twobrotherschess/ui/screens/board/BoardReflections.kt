@@ -1,5 +1,7 @@
 package com.evglukhov.twobrotherschess.ui.screens.board
 
+import androidx.core.graphics.withTranslation
+import androidx.core.graphics.createBitmap
 import android.graphics.Bitmap
 import android.graphics.BlurMaskFilter
 import android.graphics.Canvas
@@ -67,7 +69,7 @@ internal fun SceneScope.BoardReflections(model: ModelNode, pieces: Map<String, C
 
 private fun reflectionMap(pieces: Map<String, Char>, eye: Position): Bitmap {
     val size = PIXELS_PER_CELL * 8
-    val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+    val bitmap = createBitmap(size, size)
     val canvas = Canvas(bitmap)
     val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         alpha = (255 * .85f).toInt()
@@ -113,11 +115,10 @@ private fun reflectionMap(pieces: Map<String, Char>, eye: Position): Bitmap {
         paint.shader = LinearGradient(
             0f, 0f, 0f, length, colors, stops, Shader.TileMode.CLAMP
         )
-        canvas.save()
-        canvas.translate((4f + x) * PIXELS_PER_CELL, (4f + z) * PIXELS_PER_CELL)
-        canvas.rotate(-Math.toDegrees(atan2(dx, dz).toDouble()).toFloat())
-        canvas.drawPath(path, paint)
-        canvas.restore()
+        canvas.withTranslation((4f + x) * PIXELS_PER_CELL, (4f + z) * PIXELS_PER_CELL) {
+            rotate(-Math.toDegrees(atan2(dx, dz).toDouble()).toFloat())
+            drawPath(path, paint)
+        }
     }
     return bitmap
 }

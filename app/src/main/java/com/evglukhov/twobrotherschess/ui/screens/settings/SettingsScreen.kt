@@ -197,9 +197,31 @@ internal fun GoldSwitch(checked: Boolean, onChange: ((Boolean) -> Unit)?) {
 
 @Composable
 internal fun VolumeSlider(value: Int, onChange: (Int) -> Unit, onFinish: (() -> Unit)? = null) {
-    Slider(
+    SettingsSlider(
         value = value.toFloat(), onValueChange = { onChange(it.roundToInt()) }, valueRange = 0f..100f,
         onValueChangeFinished = onFinish,
         colors = SliderDefaults.colors(thumbColor = ChessOnBackground, inactiveTrackColor = ChessOutline),
+    )
+}
+
+@Composable
+@Suppress("FunctionNaming") // Unit-returning composables use PascalCase.
+internal fun SettingsSlider(
+    value: Float,
+    onValueChange: (Float) -> Unit,
+    valueRange: ClosedFloatingPointRange<Float>,
+    steps: Int = 0,
+    onValueChangeFinished: (() -> Unit)? = null,
+    colors: SliderColors = SliderDefaults.colors(),
+) {
+    val state = remember(valueRange, steps) {
+        SliderState(value, steps, valueRange)
+    }
+    SideEffect { state.value = value }
+    Slider(
+        state = state,
+        onValueChange = onValueChange,
+        onValueChangeFinished = onValueChangeFinished,
+        colors = colors,
     )
 }

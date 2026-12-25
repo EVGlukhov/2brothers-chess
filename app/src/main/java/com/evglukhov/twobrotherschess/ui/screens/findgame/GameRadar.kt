@@ -20,7 +20,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
-import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.evglukhov.twobrotherschess.ui.kit.ChessBluetoothIcon
@@ -32,9 +32,9 @@ private val contacts = listOf(44f to .79f, 104f to .54f, 172f to .86f, 237f to .
 
 @Composable
 internal fun GameRadar(scanning: Boolean, miniature: Boolean = false) {
-    val window = LocalConfiguration.current
+    val window = LocalWindowInfo.current.containerDpSize
     val diameter = if (miniature) 44.dp else
-        minOf(window.screenWidthDp * .63f, window.screenHeightDp * .30f).coerceIn(120f, 272f).dp
+        minOf(window.width.value * .63f, window.height.value * .30f).coerceIn(120f, 272f).dp
     val angle by if (scanning) {
         rememberInfiniteTransition(label = "Game search").animateFloat(
             initialValue = -42f,

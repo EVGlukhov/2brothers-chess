@@ -1,5 +1,6 @@
 package com.evglukhov.twobrotherschess.data.bluetooth
 
+import androidx.core.content.edit
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.*
@@ -29,7 +30,7 @@ internal class GameAlerts(private val context: Context) {
         if (missing.isEmpty()) {
             start()
         } else if (!prefs.getBoolean("requested", false)) {
-            prefs.edit().putBoolean("requested", true).apply()
+            prefs.edit { putBoolean("requested", true) }
             request(missing.toTypedArray())
         }
     }
@@ -85,7 +86,7 @@ internal class GameAlerts(private val context: Context) {
             unregister(scanner)
             val result = scanner.startScan(gameFilters(), settings, checkNotNull(scanIntent()))
             val ok = result == 0 || result == ScanCallback.SCAN_FAILED_ALREADY_STARTED
-            if (ok) prefs.edit().putBoolean("enabled", true).apply()
+            if (ok) prefs.edit { putBoolean("enabled", true) }
             else Log.w(TAG, "Background scan registration failed: $result")
             ok
         } catch (error: SecurityException) {
@@ -98,7 +99,7 @@ internal class GameAlerts(private val context: Context) {
     }
 
     fun stop() {
-        prefs.edit().clear().putBoolean("enabled", false).apply()
+        prefs.edit { clear().putBoolean("enabled", false) }
         try {
             unregister(adapter?.bluetoothLeScanner)
         } catch (_: SecurityException) {
@@ -111,13 +112,13 @@ internal class GameAlerts(private val context: Context) {
     }
 
     private fun prune(now: Long) {
-        val edit = prefs.edit()
-        for ((key, value) in prefs.all) {
-            if (value !is String) continue
-            val seen = if (value.isBlank()) -1L else JSONObject(value).optLong("seen", -1L)
-            if (now - seen !in 0..600_000L || seen < 0) edit.remove(key)
+        prefs.edit {
+            for ((key, value) in prefs.all) {
+                if (value !is String) continue
+                val seen = if (value.isBlank()) -1L else JSONObject(value).optLong("seen", -1L)
+                if (now - seen !in 0..600_000L || seen < 0) remove(key)
+            }
         }
-        edit.apply()
     }
 
     fun found(results: List<ScanResult>) {
@@ -162,7 +163,7 @@ internal class GameAlerts(private val context: Context) {
             .addAction(Notification.Action.Builder(null, context.getString(R.string.nearby_decline), decline).build())
             .build()
         notifications.notify(key, 1, notification)
-        prefs.edit().putString(key, record.toString()).apply()
+        prefs.edit { putString(key, record.toString()) }
         Log.i(TAG, "Nearby game notification posted")
     }
 
@@ -181,7 +182,7 @@ internal class GameAlerts(private val context: Context) {
     fun decline(key: String) {
         notifications.cancel(key, 1)
         val data = prefs.getString(key, null)?.takeIf { it.isNotBlank() } ?: return
-        prefs.edit().putString(key, JSONObject(data).put("declined", true).toString()).apply()
+        prefs.edit { putString(key, JSONObject(data).put("declined", true).toString()) }
     }
 
     companion object {

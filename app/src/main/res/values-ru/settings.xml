@@ -119,12 +119,4 @@
         <item>2D</item>
         <item>3D</item>
     </string-array>
-    <string-array name="settings_avatars">
-        <item>Король</item>
-        <item>Ферзь</item>
-        <item>Ладья</item>
-        <item>Слон</item>
-        <item>Конь</item>
-        <item>Пешка</item>
-    </string-array>
 </resources>

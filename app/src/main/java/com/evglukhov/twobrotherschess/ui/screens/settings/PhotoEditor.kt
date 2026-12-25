@@ -94,7 +94,7 @@ internal fun PhotoEditor(photo: ProfilePhoto?, onChange: (ProfilePhoto?) -> Unit
                             transform(pan.x / size.width, pan.y / size.height, zoom)
                         }
                     })
-                Slider(current.zoom, { transform(0f, 0f, it / current.zoom) }, valueRange = 1f..5f)
+                SettingsSlider(current.zoom, { transform(0f, 0f, it / current.zoom) }, valueRange = 1f..5f)
                 Text(stringResource(R.string.profile_crop), color = ChessMutedText,
                     style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
             }

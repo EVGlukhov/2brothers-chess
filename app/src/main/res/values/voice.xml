@@ -5,7 +5,6 @@
     <string name="voice_hint">Both players must join. Your microphone is shared only with your opponent during this game.</string>
     <string name="voice_waiting">Waiting for opponent</string>
     <string name="voice_live">Connected</string>
-    <string name="voice_off">Voice off</string>
     <string name="voice_mute">Mute</string>
     <string name="voice_unmute">Unmute</string>
     <string name="voice_sound">Sound</string>

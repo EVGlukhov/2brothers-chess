@@ -119,12 +119,4 @@
         <item>2D</item>
         <item>3D</item>
     </string-array>
-    <string-array name="settings_avatars">
-        <item>King</item>
-        <item>Queen</item>
-        <item>Rook</item>
-        <item>Bishop</item>
-        <item>Knight</item>
-        <item>Pawn</item>
-    </string-array>
 </resources>

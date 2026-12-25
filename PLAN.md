@@ -2,7 +2,11 @@
 
 ## Status
 
-Planning only. No Android application code or project scaffold has been created.
+The application is implemented and feature-complete for the MVP, including a
+Bluetooth voice chat that was added beyond the original scope. The app builds,
+unit tests and instrumentation tests pass, and UI screenshots are captured in
+`design/screenshots/`. Remaining work: end-to-end verification on two physical
+phones (step 6 below).
 
 ## Product goal
 
@@ -11,39 +15,56 @@ Build an Android app for two people to play a standard chess game on separate ph
 ## Confirmed MVP scope
 
 - **Platform:** Android, using Kotlin and Jetpack Compose.
-- **App language:** English for the first release; Russian can be added later.
+- **App language:** English for the first release; Russian translations exist in `values-ru` and can be finished later.
 - **Game:** standard chess only; Chess960 is out of scope.
 - **Chess rules:** use Chesslib rather than implementing move rules from scratch.
 - **Connection:** discover and connect to the other player from within the app, using Bluetooth Classic / RFCOMM. Android may still show its own permission or pairing dialogs.
-- **Nearby invitations:** a player can announce a new game to nearby users who have the app open and have enabled availability/discovery. Recipients can accept or decline in the app.
-- **Board:** 3D GLB assets, fixed camera, portrait orientation. Each player's view places their own side closest to them.
-- **Reconnect:** preserve the active game and allow reconnection while the app session remains active.
+- **Nearby invitations:** a player can announce a new game to nearby users who have the app open and have enabled availability/discovery. Recipients can accept or decline in the app. Background invitations arrive as notifications (`GameAlerts`).
+- **Board:** 3D GLB assets, fixed camera, portrait orientation. Each player's view places their own side closest to them. A 2D board is also available.
+- **Reconnect:** preserve the active game and allow reconnection while the app session remains active (`PeerReconnect`, up to 30 seconds).
 - **Backend:** gameplay and nearby invitations require no internet connection, accounts, or server.
+- **Voice chat (added beyond the original scope):** full-duplex voice over a separate RFCOMM channel (`VoiceChat`, `VoiceLink`, `VoiceFrame`), with push-to-talk, mute, echo cancellation and noise suppression. Implemented and tested; keep it in the release or remove it deliberately.
 
 ## Architecture
 
-Use a **modular Android application (modular monolith)**, not backend microservices. Modules have clear APIs and can be tested or replaced independently, but are assembled and installed as one app.
+The app is a Gradle project with three modules. The original plan had more
+modules; the Bluetooth transport, UI and feature code were kept inside `:app`
+because they are tightly coupled to Android APIs and Compose. Split a module
+out only when it has a clear boundary and its own tests.
 
 ```text
-:app                  Application entry point, navigation, dependency wiring
-:core:chess           Chess position and rules API, Chesslib integration
-:core:game            Game/session state and use cases
-:core:transport-api   Transport contracts and versioned invitation/game messages
-:data:bluetooth       Android Bluetooth discovery, invitations, pairing, and RFCOMM transport
-:feature:connection   Create/join game screens
-:feature:game         Gameplay UI and input
-:rendering:board3d    GLB scene, board coordinates, and 3D rendering
+:app          UI, navigation, settings, Bluetooth transport, voice chat
+:core:chess   Chess position and rules API (Chesslib-backed), no Android deps
+:core:game    Game/session state and use cases (GameSession, ChessClock)
 ```
+
+### Package layout of `:app`
+
+- `data/bluetooth/` — BLE beacon (`BluetoothGameBeacon`), scanner
+  (`BluetoothDeviceScanner`), RFCOMM server/client (`BluetoothGameServer`,
+  `BluetoothGameClient`), game id encoding (`BluetoothGameService`), the
+  host-authoritative game protocol (`PeerGame`), reconnect (`PeerReconnect`),
+  start handshake (`GameStart`), background notifications (`GameAlerts`),
+  voice chat (`VoiceChat`, `VoiceLink`, `VoiceFrame`, `VoiceOptions`).
+- `ui/kit/` — shared UI kit: theme tokens, buttons, cards, top bar, bottom
+  navigation, side drawer.
+- `ui/screens/` — one package per screen: `home`, `play` (Pass & Play),
+  `board` (game board, dialogs, 3D scene), `findgame`, `bluetoothlobby`,
+  `settings`, `splash`.
+- `ui/theme/` — Compose theme.
 
 ### Dependency boundaries
 
-- UI features depend on game/session APIs, not on the Bluetooth implementation.
-- `:data:bluetooth` implements `:core:transport-api`; core logic does not depend on Android Bluetooth APIs.
-- Chess rules do not depend on UI, rendering, or Bluetooth.
-- The 3D renderer receives display state and does not own chess rules or connection logic.
-- `:app` assembles implementations and provides dependencies to features.
+- `:core:chess` and `:core:game` have no Android dependencies and are unit-tested
+  on the JVM.
+- `:app` depends on both core modules and owns all Android/Compose code.
+- `PeerGame` (protocol) knows nothing about sockets: it works on
+  `InputStream`/`OutputStream` and is tested over loopback sockets.
+- The 3D renderer (`ui/screens/board/`) receives display state and does not own
+  chess rules or connection logic.
 
-Keep modules cohesive; do not create a separate Gradle module for every class or helper.
+Keep modules cohesive; do not create a separate Gradle module for every class
+or helper.
 
 ### Shared UI kit
 
@@ -63,33 +84,47 @@ Keep modules cohesive; do not create a separate Gradle module for every class or
 
 ## Delivery plan
 
-### 0. Select test devices and Android baseline
+Steps 1–5 are complete. Step 6 (end-to-end verification on two physical
+phones) is the only remaining step.
+
+### 0. Select test devices and Android baseline — partially done
 
 - Identify two physical Android phones for development and multiplayer testing.
 - Record their Android versions and Bluetooth capabilities.
 - Choose the minimum supported Android version based on the devices and permission requirements.
 
+**Status:** the build baseline is `minSdk 26`, `targetSdk 37`; development runs
+on a Pixel 10 Pro emulator (Android 17). Two physical phones have not been
+recorded yet.
+
 **Exit criteria:** two test devices are available and the initial Android support range is documented.
 
-### 1. Create the modular Android project
+### 1. Create the Android project — done
 
 - Create the Kotlin/Jetpack Compose project and Gradle modules listed above.
 - Set up navigation, dependency wiring, and a basic build/run path.
 - Add module dependency rules so UI and domain code cannot import concrete Bluetooth classes.
 - Establish the shared UI kit before building out feature screens: central theme tokens and reusable Compose components.
 
+**Status:** done. The project has `:app`, `:core:chess` and `:core:game`; the
+shared UI kit lives in `app/.../ui/kit` and `ui/theme`. See Architecture for why
+the planned `:data:*`/`:feature:*`/`:rendering:*` modules were kept inside
+`:app`.
+
 **Exit criteria:** the app builds and runs on a test phone; module boundaries are clear; a sample screen uses the shared theme and components rather than duplicating their styling.
 
-### 2. Integrate and verify Chesslib
+### 2. Integrate and verify Chesslib — done
 
 - Add Chesslib in `:core:chess` and verify Android build compatibility.
 - Cover standard move generation, check, checkmate, stalemate, castling, en passant, and promotion with focused tests.
 - Verify draw handling for repetition, the 50-move rule, and insufficient material.
 - Keep Chess960 out of the MVP.
 
+**Status:** done (`core/chess/src/test/.../ChessEngineTest.kt`).
+
 **Exit criteria:** tested chess API can produce and validate legal moves and identify the agreed game endings without UI or Bluetooth.
 
-### 3. Prove the 3D board on a phone
+### 3. Prove the 3D board on a phone — done
 
 - Load the supplied board and individual piece GLB files in `:rendering:board3d`.
 - Align the board and piece axes, then set piece scale and square positions.
@@ -97,18 +132,25 @@ Keep modules cohesive; do not create a separate Gradle module for every class or
 - Verify the fixed camera, portrait layout, and per-player board orientation.
 - Check rendering performance on the lower-capability test phone.
 
+**Status:** done on the emulator (Sceneview, 2D and 3D boards, per-player
+orientation). Not yet checked on the lower-capability physical phone.
+
 **Exit criteria:** the initial position renders correctly and a tapped square maps to the intended chess square.
 
-### 4. Build the local game experience
+### 4. Build the local game experience — done
 
 - Add create/join flow and gameplay screens.
 - Connect UI input to Chesslib-backed game state.
 - Render legal moves, captures, special moves, and game-end states.
 - Keep session state independent from the selected transport.
 
+**Status:** done. Pass & Play, saved games, clocks, undo, pause, restart,
+rematch, resignation and draw are implemented; `GameSession` is transport
+agnostic.
+
 **Exit criteria:** a complete standard game can be played locally using the 3D board.
 
-### 5. Add Bluetooth multiplayer
+### 5. Add Bluetooth multiplayer — done
 
 - Implement device discovery and RFCOMM connection in `:data:bluetooth`.
 - Handle required Android permissions, Bluetooth-disabled state, pairing, connection errors, and disconnects.
@@ -118,9 +160,17 @@ Keep modules cohesive; do not create a separate Gradle module for every class or
 - Ensure both phones agree on whose turn it is and the current position.
 - Verify whether an invitation can be presented when the receiving app is backgrounded; do not promise delivery when the app is closed or outside Bluetooth range.
 
+**Status:** done. BLE beacon/scanner, RFCOMM host/guest, host-authoritative
+`PeerGame` protocol (`TBC4`/`SESSION`/`BOARD`/`ACK`/`TRY`), countdown
+handshake, reconnect, background notifications, and voice chat are
+implemented. Covered by unit tests (`PeerGameTest`, `GameStartTest`,
+`VoiceFrameTest`, `PeerReconnectTest`, `SideTest`) and instrumentation tests
+(`GameAlertsTest`, `IncomingInvitationTest`, `FindGameScreenTest`,
+`BluetoothLobbyScreenTest`, `GameRadarTest`, `VoicePanelTest`).
+
 **Exit criteria:** an available nearby player can receive and accept an invitation; two phones can play a complete game and recover from a temporary disconnect without diverging game state.
 
-### 6. End-to-end verification
+### 6. End-to-end verification — pending
 
 - Test both player roles on two physical phones.
 - Exercise standard special moves, draw/game-end cases, denied permissions, connection loss, and reconnect.
@@ -146,21 +196,21 @@ Keep modules cohesive; do not create a separate Gradle module for every class or
 - Piece models are Y-up, with an approximate base diameter of one unit. The board geometry appears to lie in the X–Y plane with thickness along Z, so its orientation must be normalized before placing pieces.
 - Piece bases may need scaling to leave visual margin inside each square.
 - Use the individual piece models at runtime; keep the combined preview out of the game scene.
-- The GLB files have not yet been added to the Android project.
+- The GLB files are part of the project (added in commit `275b479`).
 
 ## Explicitly out of scope for the MVP
 
 - Online play, accounts, and backend services.
 - Chess AI.
 - Chess960.
-- Chat, clocks, ratings, and leaderboards.
+- Text chat, ratings, and leaderboards. (Voice chat is implemented; see the MVP scope.)
 - Camera rotation/zoom.
 - Restoring a game after either app has been closed.
 - Remote invitations and push notifications to players outside Bluetooth range or while their app is closed.
-- Russian localization in the first release.
+- Complete Russian localization in the first release (partial `values-ru` resources exist).
 
 ## Learning and collaboration approach
 
-- This is a learning project as well as an app project. The user will write the application code.
-- The assistant must not implement or modify application code unless the user explicitly changes this instruction.
-- The assistant should explain Kotlin, Java interoperability, Android, architecture, and debugging step by step; review code written by the user and help diagnose errors.
+- This is a learning project as well as an app project. The user writes the application code; the assistant reviews it and helps diagnose errors.
+- The assistant may implement or modify application code when the user explicitly asks for it.
+- The assistant explains Kotlin, Java interoperability, Android, architecture, and debugging step by step; reviews code written by the user and helps diagnose errors.

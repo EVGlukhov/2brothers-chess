@@ -1,5 +1,6 @@
 package com.evglukhov.twobrotherschess.ui.screens.board
 
+import androidx.core.graphics.createBitmap
 import android.graphics.Bitmap
 import android.graphics.BlurMaskFilter
 import android.graphics.Canvas
@@ -42,7 +43,7 @@ internal fun SceneScope.BoardHighlights(squares: List<String>) {
 
 private fun squareGlow(): Bitmap {
     val size = TILE_PX + 2 * HALO_PX
-    val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+    val bitmap = createBitmap(size, size)
     val canvas = Canvas(bitmap)
     val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     val start = HALO_PX + 1.5f

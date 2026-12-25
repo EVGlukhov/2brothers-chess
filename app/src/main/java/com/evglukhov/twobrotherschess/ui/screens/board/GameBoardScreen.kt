@@ -178,7 +178,7 @@ internal fun GameBoardScreen(
             }, contentAlignment = Alignment.Center) {
                 val destinations = if (legal && tab == null) targets.map { it.to }.toSet() else emptySet()
                 if (use3D && boardModel != null && !failed) {
-                    ChessBoard3D(boardModel, visible = true, game = GameScene(
+                    ChessBoard3D(boardModel, game = GameScene(
                         displayed, finalFlip, boardAngle, selected.takeIf { tab == null }, destinations, highlight, coords, { tap(it) },
                         onProjectionFailed = { use3D = false }, transition = transition,
                     ))

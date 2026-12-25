@@ -1,15 +1,11 @@
 package com.evglukhov.twobrotherschess.ui.screens.board
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
@@ -19,8 +15,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.ui.text.style.TextAlign
-import com.evglukhov.twobrotherschess.ui.kit.ChessBackButton
 import com.evglukhov.twobrotherschess.ui.kit.ChessUi
 import com.evglukhov.twobrotherschess.ui.kit.chessSelection
 import com.evglukhov.twobrotherschess.ui.theme.ChessOutline
@@ -33,22 +27,17 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.evglukhov.twobrotherschess.R
 import com.evglukhov.twobrotherschess.ui.kit.ChessPrimaryButton
@@ -56,7 +45,6 @@ import com.evglukhov.twobrotherschess.ui.theme.ChessMutedText
 import com.evglukhov.twobrotherschess.ui.theme.ChessOnBackground
 import com.evglukhov.twobrotherschess.ui.theme.ChessOnPrimary
 import com.evglukhov.twobrotherschess.ui.theme.ChessPrimary
-import com.evglukhov.twobrotherschess.ui.theme.TwoBrothersChessTheme
 import com.google.android.filament.LightManager
 import com.google.android.filament.Renderer
 import com.google.android.filament.View
@@ -65,16 +53,13 @@ import io.github.sceneview.SceneScope
 import io.github.sceneview.SceneView
 import io.github.sceneview.SurfaceType
 import io.github.sceneview.createEnvironment
-import io.github.sceneview.gesture.CameraGestureDetector
 import io.github.sceneview.loaders.ModelLoader
 import io.github.sceneview.material.setBaseColorFactor
 import io.github.sceneview.material.setMetallicFactor
 import io.github.sceneview.material.setRoughnessFactor
 import io.github.sceneview.math.Direction
 import io.github.sceneview.math.Position
-import io.github.sceneview.math.Transform
 import io.github.sceneview.math.colorOf
-import io.github.sceneview.rememberCameraManipulator
 import io.github.sceneview.rememberCameraNode
 import io.github.sceneview.rememberEngine
 import io.github.sceneview.rememberEnvironment
@@ -84,7 +69,6 @@ import io.github.sceneview.rememberModelLoadState
 import io.github.sceneview.rememberModelLoader
 import io.github.sceneview.rememberRenderer
 import io.github.sceneview.rememberView
-import kotlin.math.abs
 
 private const val CHESS_MODEL_ASSET = "models/chess_start_position.glb"
 
@@ -106,78 +90,6 @@ internal fun rememberBoardModel(): BoardModel {
 
     return remember(modelLoader, loadState) {
         BoardModel(modelLoader, loadState) { retry++ }
-    }
-}
-
-@Composable
-internal fun ChessBoardScreen(
-    onBackClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    boardModel: BoardModel? = null
-) {
-    var isThreeDimensional by rememberSaveable { mutableStateOf(false) }
-
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(vertical = ChessUi.topInset),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = ChessUi.inset),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            ChessBackButton(onBackClick)
-            Spacer(Modifier.weight(1f))
-            BoardModeSelector(
-                isThreeDimensional = isThreeDimensional,
-                onModeSelected = { isThreeDimensional = it }
-            )
-        }
-
-        Text(
-            text = stringResource(R.string.chessboard_title),
-            modifier = Modifier.fillMaxWidth(),
-            textAlign = TextAlign.Center,
-            style = MaterialTheme.typography.headlineMedium,
-            color = ChessOnBackground
-        )
-
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f),
-            contentAlignment = Alignment.Center
-        ) {
-            // Warm up the first frame behind the 2D board. SceneView parks when idle.
-            if (boardModel != null && (isThreeDimensional || boardModel.state is ModelLoadState.Ready)) {
-                ChessBoard3D(boardModel, visible = isThreeDimensional)
-            }
-            if (!isThreeDimensional) {
-                ChessBoard2D(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = ChessUi.inset)
-                        .aspectRatio(1f)
-                )
-            }
-        }
-
-        Text(
-            text = stringResource(
-                if (isThreeDimensional) {
-                    R.string.rotate_3d_board_hint
-                } else {
-                    R.string.chessboard_preview_note
-                }
-            ),
-            color = ChessMutedText,
-            textAlign = TextAlign.Center,
-            style = MaterialTheme.typography.bodySmall,
-            modifier = Modifier
-                .align(Alignment.CenterHorizontally)
-                .padding(bottom = 8.dp)
-        )
     }
 }
 
@@ -234,37 +146,9 @@ private fun BoardModeOption(
     }
 }
 
-private val previewPieces = buildMap {
-    for ((rank, row) in mapOf(1 to "RNBQKBNR", 2 to "PPPPPPPP", 7 to "pppppppp", 8 to "rnbqkbnr")) {
-        row.forEachIndexed { file, piece -> put("${'a' + file}$rank", piece) }
-    }
-    remove("e2")
-    remove("e7")
-    put("e4", 'P')
-    put("e6", 'p')
-}
-
-private class BoardCameraManipulator(
-    eye: Position,
-    private val center: Position,
-    private val onOrbit: (Position) -> Unit
-) :
-    CameraGestureDetector.DefaultCameraManipulator(eyePosition = eye, targetPosition = center) {
-
-    override fun getTransform(): Transform {
-        val pose = super.getTransform()
-        // Project both edges of the unit board onto the camera's horizontal axis.
-        val right = pose.right
-        val width = abs(right.x) + abs(right.z)
-        return Transform(pose).apply {
-            position = center + (pose.position - center) * width
-            onOrbit(position)
-        }
-    }
-}
 
 @Composable
-internal fun ChessBoard3D(boardModel: BoardModel, visible: Boolean, game: GameScene? = null) {
+internal fun ChessBoard3D(boardModel: BoardModel, game: GameScene) {
     var activeModel by remember(boardModel) { mutableStateOf<SceneModel?>(null) }
     var viewport by remember { mutableStateOf(IntSize.Zero) }
     val modelLoader = boardModel.loader
@@ -278,29 +162,17 @@ internal fun ChessBoard3D(boardModel: BoardModel, visible: Boolean, game: GameSc
             indirectLight?.intensity = 4_200f
         }
     }
-    val framing = remember(game?.angle) { BoardCamera(game?.angle ?: 1) }
+    val framing = remember(game.angle) { BoardCamera(game.angle) }
     val eye = framing.eye(1f)
-    val motion = game?.transition
+    val motion = game.transition
     val pieces = if (motion != null && motion.moving) motion.before.position.pieces
-        else game?.state?.position?.pieces ?: previewPieces
-    var previewEye by remember { mutableStateOf(eye) }
+        else game.state.position.pieces
     val target = framing.target
     val cameraNode = rememberCameraNode(engine) {
         setExposure(16f, 1f / 125f, 270f)
         position = eye
         lookAt(target)
         focusDistance = framing.distance
-    }
-    val cameraManipulator = rememberCameraManipulator(
-        orbitHomePosition = eye,
-        targetPosition = target
-    ) {
-        BoardCameraManipulator(eye, target) { next ->
-            // Ignore sub-pixel jitter while the preview camera settles.
-            if (abs(next.x - previewEye.x) + abs(next.y - previewEye.y) +
-                abs(next.z - previewEye.z) > .06f
-            ) previewEye = next
-        }
     }
     val mainLightNode = rememberMainLightNode(engine) {
         intensity = 57_000f
@@ -315,7 +187,6 @@ internal fun ChessBoard3D(boardModel: BoardModel, visible: Boolean, game: GameSc
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .alpha(if (visible) 1f else 0f)
             .drawWithCache {
                 // Backlight the far rank so ebony pieces stand out against the background.
                 val span = size.minDimension
@@ -338,7 +209,7 @@ internal fun ChessBoard3D(boardModel: BoardModel, visible: Boolean, game: GameSc
                     // Filament uses a vertical field of view. Fit the board to the shorter edge.
                     if (size.width > 0 && size.height > 0) {
                         viewport = size
-                        cameraNode.focalLength = framing.lens(size, game?.coordinates ?: true)
+                        cameraNode.focalLength = framing.lens(size, game.coordinates)
                     }
                 },
             engine = engine,
@@ -346,8 +217,7 @@ internal fun ChessBoard3D(boardModel: BoardModel, visible: Boolean, game: GameSc
             view = view,
             modelLoader = modelLoader,
             cameraNode = cameraNode,
-            cameraManipulator = if (game == null) cameraManipulator else null,
-            onTouchEvent = { _, _ -> !visible },
+            cameraManipulator = null,
             environment = environment,
             mainLightNode = mainLightNode,
             fillLightNode = null,
@@ -361,7 +231,7 @@ internal fun ChessBoard3D(boardModel: BoardModel, visible: Boolean, game: GameSc
                     scaleToUnits = 1f,
                     apply = {
                         activeModel = this
-                        placePieces(pieces, game?.flipped ?: true, game?.coordinates ?: true)
+                        placePieces(pieces, game.flipped, game.coordinates)
                         materialInstances.flatten().distinct().forEach { material ->
                             when (material.name) {
                                 "Coordinates | ivory" -> {
@@ -393,17 +263,14 @@ internal fun ChessBoard3D(boardModel: BoardModel, visible: Boolean, game: GameSc
                         }
                     }
                 ) {
-                    val reflectionEye = if (game == null) previewEye
-                        else if (motion?.rotate == true) {
+                    val reflectionEye = if (motion?.rotate == true) {
                             val end = framing.eye(if (game.flipped) 1f else -1f)
                             val angle = kotlin.math.PI * (motion.swap * 12).toInt() / 12
                             Position((end.z * kotlin.math.sin(angle)).toFloat(), end.y,
                                 (-end.z * kotlin.math.cos(angle)).toFloat())
                         } else framing.eye(if (game.flipped) 1f else -1f)
                     activeModel?.let { BoardReflections(it, pieces, reflectionEye) }
-                    if (game == null) {
-                        BoardHighlights(listOf("e4", "e5", "e6"))
-                    } else if (game.showLast && motion?.moving != true) {
+                    if (game.showLast && motion?.moving != true) {
                         game.state.moves.lastOrNull()?.let { move ->
                             BoardHighlights(listOf(move.from, move.to))
                         }
@@ -412,7 +279,7 @@ internal fun ChessBoard3D(boardModel: BoardModel, visible: Boolean, game: GameSc
             }
         }
 
-        if (game != null) activeModel?.let { model ->
+        activeModel?.let { model ->
             Box(Modifier.fillMaxSize()) { GameSceneOverlay(model, cameraNode, viewport, game) }
         }
 
@@ -495,22 +362,4 @@ private fun SceneScope.BoardFillLights() {
         color = colorOf(1f, 0.80f, 0.58f),
         apply = { falloff(2.5f) }
     )
-}
-
-@Composable
-private fun ChessBoard2D(modifier: Modifier = Modifier) {
-    Image(
-        painter = painterResource(R.drawable.tbc_chess_2d_board),
-        contentDescription = stringResource(R.string.chessboard_2d_image_description),
-        contentScale = ContentScale.Fit,
-        modifier = modifier
-    )
-}
-
-@Preview(showBackground = true, widthDp = 393, heightDp = 852)
-@Composable
-private fun ChessBoardScreenPreview() {
-    TwoBrothersChessTheme {
-        ChessBoardScreen(onBackClick = {})
-    }
 }

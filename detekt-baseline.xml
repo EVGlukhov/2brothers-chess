@@ -1,0 +1,1040 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>ComplexCondition:BluetoothGameService.kt:BluetoothGameService$minutes &gt; 180 || increment &gt; 60 || (minutes == 0 &amp;&amp; increment != 0)</ID>
+    <ID>ComplexCondition:GameBoardScreen.kt:choices.isNotEmpty() &amp;&amp; !paused &amp;&amp; !locked &amp;&amp; !awaitingPeer</ID>
+    <ID>ComplexCondition:GameBoardScreen.kt:state.isFinished &amp;&amp; !locked &amp;&amp; !resultClosed &amp;&amp; !awaitingPeer</ID>
+    <ID>ComplexCondition:GameBoardScreen.kt:state.isFinished || paused || locked || awaitingPeer || (multiplayer &amp;&amp; position.turn != localSide)</ID>
+    <ID>ComplexCondition:PassGameRoute.kt:PassGameViewModel$visible &amp;&amp; !paused &amp;&amp; previous == null &amp;&amp; !game.state.isFinished</ID>
+    <ID>ComplexCondition:PeerGame.kt:PeerGame$b.paused || b.pending || b.offer != null || b.closed || b.disconnected || b.previous != null || b.state.isFinished || b.state.position.turn != side || b.state.position.legalMoves.none { it.uci == uci }</ID>
+    <ID>ComplexCondition:PeerGame.kt:PeerGame$b.state.isFinished || b.paused || b.disconnected || b.closed</ID>
+    <ID>CyclomaticComplexMethod:BluetoothLobbyScreen.kt:@Composable internal fun BluetoothLobbyScreen</ID>
+    <ID>CyclomaticComplexMethod:BoardProjection.kt:internal fun ModelNode.placePieces: Map&lt;String, Char&gt;</ID>
+    <ID>CyclomaticComplexMethod:ChessBoardScreen.kt:@Composable internal fun ChessBoard3D</ID>
+    <ID>CyclomaticComplexMethod:ChessEngine.kt:ChesslibEngine$private fun snapshot: ChessPosition</ID>
+    <ID>CyclomaticComplexMethod:ConnectedGameScreen.kt:@Composable internal fun ConnectedGameScreen</ID>
+    <ID>CyclomaticComplexMethod:FindGameScreen.kt:@Composable internal fun FindGameScreen</ID>
+    <ID>CyclomaticComplexMethod:FindGameScreen.kt:@Composable private fun ColumnScope.JoinGame</ID>
+    <ID>CyclomaticComplexMethod:GameBoardScreen.kt:@Composable internal fun GameBoardScreen</ID>
+    <ID>CyclomaticComplexMethod:GameBoardScreen.kt:@Composable internal fun gameStatus: String</ID>
+    <ID>CyclomaticComplexMethod:GameBoardScreen.kt:@Composable private fun PlayableBoard</ID>
+    <ID>CyclomaticComplexMethod:GameScene.kt:@Composable internal fun GameSceneOverlay</ID>
+    <ID>CyclomaticComplexMethod:MainActivity.kt:@Composable private fun AppNavigator</ID>
+    <ID>CyclomaticComplexMethod:Multiplayer.kt:@Composable internal fun LobbySymbol</ID>
+    <ID>CyclomaticComplexMethod:PeerGame.kt:PeerGame$fun act</ID>
+    <ID>CyclomaticComplexMethod:PeerGame.kt:PeerGame$suspend fun run</ID>
+    <ID>CyclomaticComplexMethod:PeerReconnect.kt:@SuppressLint("MissingPermission") internal suspend fun PeerGame.playConnected</ID>
+    <ID>CyclomaticComplexMethod:ProfileEditor.kt:@Composable internal fun ProfileEditor</ID>
+    <ID>CyclomaticComplexMethod:ProfilePhoto.kt:internal fun importPhoto: ProfilePhoto</ID>
+    <ID>CyclomaticComplexMethod:Setting.kt:@Composable internal fun SettingIcon</ID>
+    <ID>CyclomaticComplexMethod:SettingsDialog.kt:@Composable internal fun SettingsPanel</ID>
+    <ID>CyclomaticComplexMethod:SettingsScreen.kt:@Composable private fun SettingsRow</ID>
+    <ID>CyclomaticComplexMethod:VoicePanel.kt:@Composable internal fun VoicePanel</ID>
+    <ID>CyclomaticComplexMethod:VoicePanel.kt:@Composable private fun VoiceButton</ID>
+    <ID>CyclomaticComplexMethod:VoiceSettings.kt:@Composable internal fun VoiceOptions</ID>
+    <ID>CyclomaticComplexMethod:VoiceSettings.kt:@Composable private fun MicrophoneTest</ID>
+    <ID>FunctionNaming:Avatar.kt:@Composable internal fun PlayerAvatar</ID>
+    <ID>FunctionNaming:Avatar.kt:@Composable internal fun PresetAvatar</ID>
+    <ID>FunctionNaming:BluetoothLobbyRoute.kt:@Composable internal fun BluetoothLobbyRoute</ID>
+    <ID>FunctionNaming:BluetoothLobbyScreen.kt:@Composable internal fun BluetoothLobbyScreen</ID>
+    <ID>FunctionNaming:BluetoothLobbyScreen.kt:@Preview(showBackground = true, widthDp = 320, heightDp = 460) @Preview(showBackground = true) @Composable private fun BluetoothLobbyScreenPreview</ID>
+    <ID>FunctionNaming:BoardHighlights.kt:@Composable internal fun SceneScope.BoardHighlights</ID>
+    <ID>FunctionNaming:BoardOptions.kt:@Composable internal fun BoardOptions</ID>
+    <ID>FunctionNaming:BoardOptions.kt:@Composable internal fun OrientationOptions</ID>
+    <ID>FunctionNaming:BoardOptions.kt:@Composable private fun BoardSample</ID>
+    <ID>FunctionNaming:BoardOptions.kt:@Composable private fun Segments</ID>
+    <ID>FunctionNaming:BoardReflections.kt:@Composable internal fun SceneScope.BoardReflections</ID>
+    <ID>FunctionNaming:BoardViewOptions.kt:@Composable internal fun BoardViewOptions</ID>
+    <ID>FunctionNaming:BoardViewOptions.kt:@Composable private fun Miniature</ID>
+    <ID>FunctionNaming:ChessBoardScreen.kt:@Composable internal fun BoardModeSelector</ID>
+    <ID>FunctionNaming:ChessBoardScreen.kt:@Composable internal fun ChessBoard3D</ID>
+    <ID>FunctionNaming:ChessBoardScreen.kt:@Composable internal fun ChessBoardScreen</ID>
+    <ID>FunctionNaming:ChessBoardScreen.kt:@Composable private fun BoardModeOption</ID>
+    <ID>FunctionNaming:ChessBoardScreen.kt:@Composable private fun ChessBoard2D</ID>
+    <ID>FunctionNaming:ChessBoardScreen.kt:@Composable private fun SceneScope.BoardFillLights</ID>
+    <ID>FunctionNaming:ChessBoardScreen.kt:@Preview(showBackground = true, widthDp = 393, heightDp = 852) @Composable private fun ChessBoardScreenPreview</ID>
+    <ID>FunctionNaming:ChessBodyText.kt:@Composable fun ChessBodyText</ID>
+    <ID>FunctionNaming:ChessButtonDefaults.kt:@Composable internal fun ChessActionRow</ID>
+    <ID>FunctionNaming:ChessCard.kt:@Composable fun ChessCard</ID>
+    <ID>FunctionNaming:ChessCard.kt:@Preview(showBackground = true) @Composable private fun ChessCardPreview</ID>
+    <ID>FunctionNaming:ChessCardTitle.kt:@Composable fun ChessCardTitle</ID>
+    <ID>FunctionNaming:ChessHeroArtwork.kt:@Composable internal fun ChessHeroArtwork</ID>
+    <ID>FunctionNaming:ChessLandingScreen.kt:@Composable internal fun ChessLandingScreen</ID>
+    <ID>FunctionNaming:ChessMenuActionButton.kt:@Composable fun ChessMenuActionButton</ID>
+    <ID>FunctionNaming:ChessMenuActionButton.kt:@Composable internal fun ChessBluetoothIcon</ID>
+    <ID>FunctionNaming:ChessPrimaryButton.kt:@Composable fun ChessPrimaryButton</ID>
+    <ID>FunctionNaming:ChessScreenTitle.kt:@Composable fun ChessScreenTitle</ID>
+    <ID>FunctionNaming:ChessSecondaryButton.kt:@Composable fun ChessSecondaryButton</ID>
+    <ID>FunctionNaming:ChessSideDrawer.kt:@Composable internal fun ChessSideDrawer</ID>
+    <ID>FunctionNaming:ChessSideDrawer.kt:@Composable private fun CrownMark</ID>
+    <ID>FunctionNaming:ChessSideDrawer.kt:@Composable private fun DrawerGlyphView</ID>
+    <ID>FunctionNaming:ChessSideDrawer.kt:@Composable private fun DrawerRow</ID>
+    <ID>FunctionNaming:ChessStatusChip.kt:@Composable fun ChessStatusChip</ID>
+    <ID>FunctionNaming:ChessTopBar.kt:@Composable internal fun ChessBoardIcon</ID>
+    <ID>FunctionNaming:ChessTopBar.kt:@Composable internal fun ChessTopBar</ID>
+    <ID>FunctionNaming:ConnectedGameScreen.kt:@Composable internal fun ConnectedGameScreen</ID>
+    <ID>FunctionNaming:ConnectedGameScreen.kt:@Composable private fun ConnectionBadge</ID>
+    <ID>FunctionNaming:ConnectedGameScreen.kt:@Composable private fun CountdownRing</ID>
+    <ID>FunctionNaming:DialogNavigation.kt:@Composable internal fun HideDialogNavigationBars</ID>
+    <ID>FunctionNaming:FindGameRoute.kt:@Composable internal fun FindGameRoute</ID>
+    <ID>FunctionNaming:FindGameScreen.kt:@Composable internal fun FindGameScreen</ID>
+    <ID>FunctionNaming:FindGameScreen.kt:@Composable private fun ColumnScope.JoinGame</ID>
+    <ID>FunctionNaming:FindGameScreen.kt:@Composable private fun ScanProgress</ID>
+    <ID>FunctionNaming:GameBoardPreview.kt:@Preview(device = "spec:width=390dp,height=790dp,dpi=160") @Composable private fun BoardGamePreview</ID>
+    <ID>FunctionNaming:GameBoardScreen.kt:@Composable internal fun GameBoardScreen</ID>
+    <ID>FunctionNaming:GameBoardScreen.kt:@Composable private fun PlayableBoard</ID>
+    <ID>FunctionNaming:GameBoardScreen.kt:@Composable private fun TurnContent</ID>
+    <ID>FunctionNaming:GameDialog.kt:@Composable internal fun GameDialog</ID>
+    <ID>FunctionNaming:GameDialog.kt:@Composable private fun DialogAction</ID>
+    <ID>FunctionNaming:GameNavigation.kt:@Composable internal fun BoardToggle</ID>
+    <ID>FunctionNaming:GameNavigation.kt:@Composable internal fun GameBar</ID>
+    <ID>FunctionNaming:GameNavigation.kt:@Composable internal fun GamePanel</ID>
+    <ID>FunctionNaming:GameNavigation.kt:@Composable internal fun GameStats</ID>
+    <ID>FunctionNaming:GameNavigation.kt:@Composable internal fun MenuItem</ID>
+    <ID>FunctionNaming:GameNavigation.kt:@Composable internal fun ReviewMoves</ID>
+    <ID>FunctionNaming:GameNavigation.kt:@Composable internal fun TabIcon</ID>
+    <ID>FunctionNaming:GameOptionsDialog.kt:@Composable internal fun GameOptionsPanel</ID>
+    <ID>FunctionNaming:GamePanels.kt:@Composable internal fun GamePlayerCard</ID>
+    <ID>FunctionNaming:GamePanels.kt:@Composable internal fun PauseDialogs</ID>
+    <ID>FunctionNaming:GamePanels.kt:@Composable private fun PlayerClock</ID>
+    <ID>FunctionNaming:GameRadar.kt:@Composable internal fun GameRadar</ID>
+    <ID>FunctionNaming:GameRadar.kt:@Preview(showBackground = true, backgroundColor = 0xFF1A0D07) @Composable private fun GameRadarPreview</ID>
+    <ID>FunctionNaming:GameScene.kt:@Composable internal fun GameSceneOverlay</ID>
+    <ID>FunctionNaming:HomeScreen.kt:@Composable fun HomeScreen</ID>
+    <ID>FunctionNaming:HomeScreen.kt:@Preview(showBackground = true, widthDp = 393, heightDp = 852) @Composable private fun HomeScreenPreview</ID>
+    <ID>FunctionNaming:HostingCard.kt:@Composable internal fun HostingCard</ID>
+    <ID>FunctionNaming:HostingCard.kt:@Composable internal fun RowScope.HostingDetail</ID>
+    <ID>FunctionNaming:HostingCard.kt:@Composable internal fun WaitingIndicator</ID>
+    <ID>FunctionNaming:HostingCard.kt:@Preview(widthDp = 320) @Composable private fun HostingCardPreview</ID>
+    <ID>FunctionNaming:HostingStatusBanner.kt:@Composable fun HostingStatusBanner</ID>
+    <ID>FunctionNaming:IncomingInvitationCard.kt:@Composable internal fun IncomingInvitationCard</ID>
+    <ID>FunctionNaming:IncomingInvitationCard.kt:@Composable internal fun InvitationDeclined</ID>
+    <ID>FunctionNaming:IncomingInvitationCard.kt:@Composable private fun InvitationButton</ID>
+    <ID>FunctionNaming:IncomingInvitationCard.kt:@Composable private fun InvitationPiece</ID>
+    <ID>FunctionNaming:IncomingInvitationCard.kt:@Composable private fun PlayersIcon</ID>
+    <ID>FunctionNaming:IncomingInvitationCard.kt:@Preview(widthDp = 320) @Composable private fun IncomingInvitationPreview</ID>
+    <ID>FunctionNaming:LocalMenuButton.kt:@Composable internal fun LocalMenuButton</ID>
+    <ID>FunctionNaming:MainActivity.kt:@Composable private fun AppNavigator</ID>
+    <ID>FunctionNaming:MainActivity.kt:@Preview(showBackground = true) @Composable private fun ChessSecondaryButtonPreview</ID>
+    <ID>FunctionNaming:MainBottomNavigation.kt:@Composable internal fun MainBottomBar</ID>
+    <ID>FunctionNaming:MainBottomNavigation.kt:@Composable private fun NavigationIcon</ID>
+    <ID>FunctionNaming:MainBottomNavigation.kt:@Composable private fun NavigationItem</ID>
+    <ID>FunctionNaming:Multiplayer.kt:@Composable internal fun ChessBackButton</ID>
+    <ID>FunctionNaming:Multiplayer.kt:@Composable internal fun LobbyAction</ID>
+    <ID>FunctionNaming:Multiplayer.kt:@Composable internal fun LobbyPanel</ID>
+    <ID>FunctionNaming:Multiplayer.kt:@Composable internal fun LobbySymbol</ID>
+    <ID>FunctionNaming:Multiplayer.kt:@Composable internal fun LobbyTitle</ID>
+    <ID>FunctionNaming:Multiplayer.kt:@Composable internal fun MultiplayerHero</ID>
+    <ID>FunctionNaming:NearbySettings.kt:@Composable internal fun NearbySettings</ID>
+    <ID>FunctionNaming:PassAndPlayScreen.kt:@Composable internal fun PassAndPlayScreen</ID>
+    <ID>FunctionNaming:PassAndPlayScreen.kt:@Composable internal fun PassDeviceScreen</ID>
+    <ID>FunctionNaming:PassAndPlayScreen.kt:@Composable private fun PassLayout</ID>
+    <ID>FunctionNaming:PassArtwork.kt:@Composable internal fun ClockIcon</ID>
+    <ID>FunctionNaming:PassArtwork.kt:@Composable internal fun PassArtwork</ID>
+    <ID>FunctionNaming:PassArtwork.kt:@Composable internal fun PlayTriangle</ID>
+    <ID>FunctionNaming:PassArtwork.kt:@Composable internal fun SlidersIcon</ID>
+    <ID>FunctionNaming:PassGameRoute.kt:@Composable internal fun PassGameRoute</ID>
+    <ID>FunctionNaming:PassPreviews.kt:@Composable private fun PassPreviewBackground</ID>
+    <ID>FunctionNaming:PassPreviews.kt:@Preview(widthDp = 360, showBackground = true, backgroundColor = 0xFF120600) @Composable private fun GameOptionsPreview</ID>
+    <ID>FunctionNaming:PassPreviews.kt:@Preview(widthDp = 360, showBackground = true, backgroundColor = 0xFF120600) @Composable private fun TimeControlPreview</ID>
+    <ID>FunctionNaming:PassPreviews.kt:@Preview(widthDp = 393, heightDp = 852) @Composable private fun PassDevicePreview</ID>
+    <ID>FunctionNaming:PassPreviews.kt:@Preview(widthDp = 393, heightDp = 852) @Composable private fun PassSetupPreview</ID>
+    <ID>FunctionNaming:PassSettingsDialog.kt:@Composable internal fun BoardPattern</ID>
+    <ID>FunctionNaming:PassSettingsDialog.kt:@Composable internal fun PassSettingsDialog</ID>
+    <ID>FunctionNaming:PassSettingsDialog.kt:@Composable internal fun PassSettingsPanel</ID>
+    <ID>FunctionNaming:PhotoEditor.kt:@Composable internal fun PhotoEditor</ID>
+    <ID>FunctionNaming:PieceArt.kt:@Composable internal fun PieceArt</ID>
+    <ID>FunctionNaming:PlayScreen.kt:@Composable fun PlayScreen</ID>
+    <ID>FunctionNaming:PlayScreen.kt:@Preview(showBackground = true, widthDp = 393, heightDp = 852) @Composable private fun PlayScreenPreview</ID>
+    <ID>FunctionNaming:ProfileEditor.kt:@Composable internal fun ProfileEditor</ID>
+    <ID>FunctionNaming:ProfileEditor.kt:@Composable private fun AvatarGrid</ID>
+    <ID>FunctionNaming:ProfilePhoto.kt:@Composable internal fun CroppedPhoto</ID>
+    <ID>FunctionNaming:Setting.kt:@Composable internal fun SettingIcon</ID>
+    <ID>FunctionNaming:SettingsDialog.kt:@Composable internal fun SettingsDialog</ID>
+    <ID>FunctionNaming:SettingsDialog.kt:@Composable internal fun SettingsPanel</ID>
+    <ID>FunctionNaming:SettingsDialog.kt:@Composable private fun ThemeSample</ID>
+    <ID>FunctionNaming:SettingsPreviews.kt:@Preview(device = "spec:width=340dp,height=520dp,dpi=160") @Composable private fun ThemeOptionsPreview</ID>
+    <ID>FunctionNaming:SettingsPreviews.kt:@Preview(device = "spec:width=340dp,height=720dp,dpi=160") @Composable private fun BoardOptionsPreview</ID>
+    <ID>FunctionNaming:SettingsPreviews.kt:@Preview(device = "spec:width=340dp,height=900dp,dpi=160") @Composable private fun CustomPhotoPreview</ID>
+    <ID>FunctionNaming:SettingsPreviews.kt:@Preview(device = "spec:width=360dp,height=1000dp,dpi=160") @Composable private fun ProfilePreview</ID>
+    <ID>FunctionNaming:SettingsPreviews.kt:@Preview(device = "spec:width=360dp,height=1100dp,dpi=160") @Composable private fun PortraitPreview</ID>
+    <ID>FunctionNaming:SettingsPreviews.kt:@Preview(device = "spec:width=360dp,height=660dp,dpi=160") @Composable private fun BoardViewPreview</ID>
+    <ID>FunctionNaming:SettingsPreviews.kt:@Preview(widthDp = 390, heightDp = 850, device = "spec:width=390dp,height=850dp,dpi=160") @Composable private fun SettingsPreview</ID>
+    <ID>FunctionNaming:SettingsScreen.kt:@Composable internal fun GoldSwitch</ID>
+    <ID>FunctionNaming:SettingsScreen.kt:@Composable internal fun ProvidePlayerSettings</ID>
+    <ID>FunctionNaming:SettingsScreen.kt:@Composable internal fun SettingsRoute</ID>
+    <ID>FunctionNaming:SettingsScreen.kt:@Composable internal fun SettingsScreen</ID>
+    <ID>FunctionNaming:SettingsScreen.kt:@Composable internal fun VolumeSlider</ID>
+    <ID>FunctionNaming:SettingsScreen.kt:@Composable private fun SettingsRow</ID>
+    <ID>FunctionNaming:SideDialog.kt:@Composable internal fun King</ID>
+    <ID>FunctionNaming:SideDialog.kt:@Composable internal fun ShuffleSymbol</ID>
+    <ID>FunctionNaming:SideDialog.kt:@Composable internal fun SideDialog</ID>
+    <ID>FunctionNaming:SplashScreen.kt:@Composable fun SplashScreen</ID>
+    <ID>FunctionNaming:Theme.kt:@Composable fun TwoBrothersChessTheme</ID>
+    <ID>FunctionNaming:TimeControlDialog.kt:@Composable internal fun TimeControlPanel</ID>
+    <ID>FunctionNaming:TimeControlDialog.kt:@Composable private fun TimeSymbol</ID>
+    <ID>FunctionNaming:VoicePanel.kt:@Composable internal fun CompactVoice</ID>
+    <ID>FunctionNaming:VoicePanel.kt:@Composable internal fun FloatingVoice</ID>
+    <ID>FunctionNaming:VoicePanel.kt:@Composable internal fun VoiceIndicator</ID>
+    <ID>FunctionNaming:VoicePanel.kt:@Composable internal fun VoicePanel</ID>
+    <ID>FunctionNaming:VoicePanel.kt:@Composable private fun Meter</ID>
+    <ID>FunctionNaming:VoicePanel.kt:@Composable private fun Person</ID>
+    <ID>FunctionNaming:VoicePanel.kt:@Composable private fun VoiceButton</ID>
+    <ID>FunctionNaming:VoiceSettings.kt:@Composable internal fun VoiceOptions</ID>
+    <ID>FunctionNaming:VoiceSettings.kt:@Composable private fun MicrophoneTest</ID>
+    <ID>FunctionNaming:WoodenBoard.kt:@Composable internal fun WoodenBoard</ID>
+    <ID>LongMethod:BluetoothLobbyScreen.kt:@Composable internal fun BluetoothLobbyScreen</ID>
+    <ID>LongMethod:BluetoothLobbyViewModel.kt:BluetoothLobbyViewModel$private fun startHosting</ID>
+    <ID>LongMethod:ChessBoardScreen.kt:@Composable internal fun ChessBoard3D</ID>
+    <ID>LongMethod:ChessBoardScreen.kt:@Composable internal fun ChessBoardScreen</ID>
+    <ID>LongMethod:ChessSideDrawer.kt:@Composable internal fun ChessSideDrawer</ID>
+    <ID>LongMethod:ChessSideDrawer.kt:@Composable private fun DrawerGlyphView</ID>
+    <ID>LongMethod:ChessTopBar.kt:@Composable internal fun ChessTopBar</ID>
+    <ID>LongMethod:ConnectedGameScreen.kt:@Composable internal fun ConnectedGameScreen</ID>
+    <ID>LongMethod:FindGameScreen.kt:@Composable internal fun FindGameScreen</ID>
+    <ID>LongMethod:FindGameViewModel.kt:FindGameViewModel$fun connectToDevice</ID>
+    <ID>LongMethod:GameBoardScreen.kt:@Composable internal fun GameBoardScreen</ID>
+    <ID>LongMethod:GameRadar.kt:@Composable internal fun GameRadar</ID>
+    <ID>LongMethod:GameScene.kt:@Composable internal fun GameSceneOverlay</ID>
+    <ID>LongMethod:IncomingInvitationCard.kt:@Composable internal fun IncomingInvitationCard</ID>
+    <ID>LongMethod:MainActivity.kt:@Composable private fun AppNavigator</ID>
+    <ID>LongMethod:Multiplayer.kt:@Composable internal fun LobbySymbol</ID>
+    <ID>LongMethod:PassAndPlayScreen.kt:@Composable internal fun PassAndPlayScreen</ID>
+    <ID>LongMethod:PeerGame.kt:PeerGame$suspend fun run</ID>
+    <ID>LongMethod:PhotoEditor.kt:@Composable internal fun PhotoEditor</ID>
+    <ID>LongMethod:ProfileEditor.kt:@Composable internal fun ProfileEditor</ID>
+    <ID>LongMethod:SettingsDialog.kt:@Composable internal fun SettingsPanel</ID>
+    <ID>LongMethod:SideDialog.kt:@Composable internal fun SideDialog</ID>
+    <ID>LongMethod:VoiceChat.kt:VoiceChat$private suspend fun duplex</ID>
+    <ID>LongMethod:VoicePanel.kt:@Composable internal fun VoicePanel</ID>
+    <ID>LongMethod:VoiceSettings.kt:@Composable private fun MicrophoneTest</ID>
+    <ID>LongMethod:WoodenBoard.kt:@Composable internal fun WoodenBoard</ID>
+    <ID>LoopWithTooManyJumpStatements:BoardProjection.kt:for</ID>
+    <ID>LoopWithTooManyJumpStatements:BoardReflections.kt:for</ID>
+    <ID>LoopWithTooManyJumpStatements:GameAlerts.kt:GameAlerts$for</ID>
+    <ID>LoopWithTooManyJumpStatements:PeerGame.kt:PeerGame$while</ID>
+    <ID>MagicNumber:AppPreferences.kt:Preference.Animation$3</ID>
+    <ID>MagicNumber:AppPreferences.kt:Preference.BoardStyle$5</ID>
+    <ID>MagicNumber:AppPreferences.kt:Preference.Increment$60</ID>
+    <ID>MagicNumber:AppPreferences.kt:Preference.InputType$255</ID>
+    <ID>MagicNumber:AppPreferences.kt:Preference.Language$4</ID>
+    <ID>MagicNumber:AppPreferences.kt:Preference.MicLevel$100</ID>
+    <ID>MagicNumber:AppPreferences.kt:Preference.MicLevel$80</ID>
+    <ID>MagicNumber:AppPreferences.kt:Preference.Minutes$15</ID>
+    <ID>MagicNumber:AppPreferences.kt:Preference.Minutes$180</ID>
+    <ID>MagicNumber:AppPreferences.kt:Preference.Sensitivity$100</ID>
+    <ID>MagicNumber:AppPreferences.kt:Preference.Sensitivity$60</ID>
+    <ID>MagicNumber:AppPreferences.kt:Preference.Time$4</ID>
+    <ID>MagicNumber:AppPreferences.kt:Preference.VoiceLevel$100</ID>
+    <ID>MagicNumber:AppPreferences.kt:Preference.VoiceLevel$90</ID>
+    <ID>MagicNumber:AppPreferences.kt:Preference.VoicePlacement$3</ID>
+    <ID>MagicNumber:AppPreferences.kt:Preference.Volume$100</ID>
+    <ID>MagicNumber:AppPreferences.kt:Preference.Volume$80</ID>
+    <ID>MagicNumber:Avatar.kt:.58f</ID>
+    <ID>MagicNumber:Avatar.kt:0xFF995114</ID>
+    <ID>MagicNumber:BluetoothGameService.kt:BluetoothGameService$0x8000L</ID>
+    <ID>MagicNumber:BluetoothGameService.kt:BluetoothGameService$0xc000L</ID>
+    <ID>MagicNumber:BluetoothGameService.kt:BluetoothGameService$16</ID>
+    <ID>MagicNumber:BluetoothGameService.kt:BluetoothGameService$180</ID>
+    <ID>MagicNumber:BluetoothGameService.kt:BluetoothGameService$60</ID>
+    <ID>MagicNumber:BluetoothLobbyUiState.kt:BluetoothLobbyUiState$5</ID>
+    <ID>MagicNumber:BluetoothLobbyViewModel.kt:BluetoothLobbyViewModel$1_000L</ID>
+    <ID>MagicNumber:BluetoothLobbyViewModel.kt:BluetoothLobbyViewModel$2500</ID>
+    <ID>MagicNumber:BoardHighlights.kt:0x55FFAA00</ID>
+    <ID>MagicNumber:BoardHighlights.kt:10f</ID>
+    <ID>MagicNumber:BoardHighlights.kt:18f</ID>
+    <ID>MagicNumber:BoardHighlights.kt:26f</ID>
+    <ID>MagicNumber:BoardHighlights.kt:3f</ID>
+    <ID>MagicNumber:BoardHighlights.kt:6f</ID>
+    <ID>MagicNumber:BoardHighlights.kt:8f</ID>
+    <ID>MagicNumber:BoardHighlights.kt:90f</ID>
+    <ID>MagicNumber:BoardOptions.kt:.82f</ID>
+    <ID>MagicNumber:BoardOptions.kt:0xFFDF9749</ID>
+    <ID>MagicNumber:BoardOptions.kt:3</ID>
+    <ID>MagicNumber:BoardOptions.kt:7</ID>
+    <ID>MagicNumber:BoardOptions.kt:8f</ID>
+    <ID>MagicNumber:BoardProjection.kt:.0047f</ID>
+    <ID>MagicNumber:BoardProjection.kt:.87f</ID>
+    <ID>MagicNumber:BoardProjection.kt:.94f</ID>
+    <ID>MagicNumber:BoardProjection.kt:1.08f</ID>
+    <ID>MagicNumber:BoardProjection.kt:1.23f</ID>
+    <ID>MagicNumber:BoardProjection.kt:10</ID>
+    <ID>MagicNumber:BoardProjection.kt:12</ID>
+    <ID>MagicNumber:BoardProjection.kt:13</ID>
+    <ID>MagicNumber:BoardProjection.kt:14</ID>
+    <ID>MagicNumber:BoardProjection.kt:16</ID>
+    <ID>MagicNumber:BoardProjection.kt:3.5f</ID>
+    <ID>MagicNumber:BoardProjection.kt:4.5f</ID>
+    <ID>MagicNumber:BoardProjection.kt:BoardProjection$7</ID>
+    <ID>MagicNumber:BoardProjection.kt:BoardProjection$8</ID>
+    <ID>MagicNumber:BoardProjection.kt:RankEdge$8f</ID>
+    <ID>MagicNumber:BoardReflections.kt:.00035f</ID>
+    <ID>MagicNumber:BoardReflections.kt:4f</ID>
+    <ID>MagicNumber:BoardReflections.kt:8</ID>
+    <ID>MagicNumber:BoardReflections.kt:90f</ID>
+    <ID>MagicNumber:BoardViewOptions.kt:.81f</ID>
+    <ID>MagicNumber:BoardViewOptions.kt:.96f</ID>
+    <ID>MagicNumber:BoardViewOptions.kt:2.8f</ID>
+    <ID>MagicNumber:BoardViewOptions.kt:24f</ID>
+    <ID>MagicNumber:BoardViewOptions.kt:4</ID>
+    <ID>MagicNumber:BoardViewOptions.kt:45f</ID>
+    <ID>MagicNumber:BoardViewOptions.kt:5</ID>
+    <ID>MagicNumber:BoardViewOptions.kt:60f</ID>
+    <ID>MagicNumber:BoardViewOptions.kt:8</ID>
+    <ID>MagicNumber:ChessBoardScreen.kt:.036f</ID>
+    <ID>MagicNumber:ChessBoardScreen.kt:.039f</ID>
+    <ID>MagicNumber:ChessBoardScreen.kt:.045f</ID>
+    <ID>MagicNumber:ChessBoardScreen.kt:.10f</ID>
+    <ID>MagicNumber:ChessBoardScreen.kt:.18f</ID>
+    <ID>MagicNumber:ChessBoardScreen.kt:.255f</ID>
+    <ID>MagicNumber:ChessBoardScreen.kt:.25f</ID>
+    <ID>MagicNumber:ChessBoardScreen.kt:.29f</ID>
+    <ID>MagicNumber:ChessBoardScreen.kt:.34f</ID>
+    <ID>MagicNumber:ChessBoardScreen.kt:.36f</ID>
+    <ID>MagicNumber:ChessBoardScreen.kt:.46f</ID>
+    <ID>MagicNumber:ChessBoardScreen.kt:.51f</ID>
+    <ID>MagicNumber:ChessBoardScreen.kt:.54f</ID>
+    <ID>MagicNumber:ChessBoardScreen.kt:.57f</ID>
+    <ID>MagicNumber:ChessBoardScreen.kt:.59f</ID>
+    <ID>MagicNumber:ChessBoardScreen.kt:.65f</ID>
+    <ID>MagicNumber:ChessBoardScreen.kt:.76f</ID>
+    <ID>MagicNumber:ChessBoardScreen.kt:0.075f</ID>
+    <ID>MagicNumber:ChessBoardScreen.kt:0.19f</ID>
+    <ID>MagicNumber:ChessBoardScreen.kt:0.2f</ID>
+    <ID>MagicNumber:ChessBoardScreen.kt:0.315f</ID>
+    <ID>MagicNumber:ChessBoardScreen.kt:0.53f</ID>
+    <ID>MagicNumber:ChessBoardScreen.kt:0.58f</ID>
+    <ID>MagicNumber:ChessBoardScreen.kt:0.65f</ID>
+    <ID>MagicNumber:ChessBoardScreen.kt:0.68f</ID>
+    <ID>MagicNumber:ChessBoardScreen.kt:0.69f</ID>
+    <ID>MagicNumber:ChessBoardScreen.kt:0.80f</ID>
+    <ID>MagicNumber:ChessBoardScreen.kt:0.81f</ID>
+    <ID>MagicNumber:ChessBoardScreen.kt:0.82f</ID>
+    <ID>MagicNumber:ChessBoardScreen.kt:0.87f</ID>
+    <ID>MagicNumber:ChessBoardScreen.kt:2.5f</ID>
+    <ID>MagicNumber:ChessBoardScreen.kt:2.6f</ID>
+    <ID>MagicNumber:ChessClock.kt:ChessClock$1000L</ID>
+    <ID>MagicNumber:ChessEngine.kt:ChessMove.Companion$4</ID>
+    <ID>MagicNumber:ChessHeroArtwork.kt:0.06f</ID>
+    <ID>MagicNumber:ChessHeroArtwork.kt:0.07f</ID>
+    <ID>MagicNumber:ChessHeroArtwork.kt:0.93f</ID>
+    <ID>MagicNumber:ChessHeroArtwork.kt:0.98f</ID>
+    <ID>MagicNumber:ChessSideDrawer.kt:0.05f</ID>
+    <ID>MagicNumber:ChessSideDrawer.kt:0.34f</ID>
+    <ID>MagicNumber:ChessSideDrawer.kt:0.3f</ID>
+    <ID>MagicNumber:ChessSideDrawer.kt:0.42f</ID>
+    <ID>MagicNumber:ChessSideDrawer.kt:0.61f</ID>
+    <ID>MagicNumber:ChessSideDrawer.kt:0.75f</ID>
+    <ID>MagicNumber:ChessSideDrawer.kt:0.76f</ID>
+    <ID>MagicNumber:ChessSideDrawer.kt:4</ID>
+    <ID>MagicNumber:ChessTopBar.kt:0.12f</ID>
+    <ID>MagicNumber:ChessTopBar.kt:0.25f</ID>
+    <ID>MagicNumber:ChessTopBar.kt:0.5f</ID>
+    <ID>MagicNumber:ChessTopBar.kt:0.75f</ID>
+    <ID>MagicNumber:ChessTopBar.kt:0.88f</ID>
+    <ID>MagicNumber:ChessTopBar.kt:4</ID>
+    <ID>MagicNumber:ConnectedGameScreen.kt:0.57f</ID>
+    <ID>MagicNumber:ConnectedGameScreen.kt:0.78f</ID>
+    <ID>MagicNumber:ConnectedGameScreen.kt:0.98f</ID>
+    <ID>MagicNumber:ConnectedGameScreen.kt:0x664A2405</ID>
+    <ID>MagicNumber:ConnectedGameScreen.kt:0xB33A1E0F</ID>
+    <ID>MagicNumber:ConnectedGameScreen.kt:0xCCFFAF13</ID>
+    <ID>MagicNumber:ConnectedGameScreen.kt:0xFF874504</ID>
+    <ID>MagicNumber:ConnectedGameScreen.kt:0xFFFFF1AC</ID>
+    <ID>MagicNumber:ConnectedGameScreen.kt:1500</ID>
+    <ID>MagicNumber:ConnectedGameScreen.kt:90f</ID>
+    <ID>MagicNumber:GameAlerts.kt:GameAlerts$300_000L</ID>
+    <ID>MagicNumber:GameAlerts.kt:GameAlerts$30_000L</ID>
+    <ID>MagicNumber:GameAlerts.kt:GameAlerts$600_000L</ID>
+    <ID>MagicNumber:GameBoardScreen.kt:.08f</ID>
+    <ID>MagicNumber:GameBoardScreen.kt:.14f</ID>
+    <ID>MagicNumber:GameBoardScreen.kt:.45f</ID>
+    <ID>MagicNumber:GameBoardScreen.kt:0x99341907</ID>
+    <ID>MagicNumber:GameBoardScreen.kt:0xC0FFD18B</ID>
+    <ID>MagicNumber:GameBoardScreen.kt:8</ID>
+    <ID>MagicNumber:GameDialog.kt:.05f</ID>
+    <ID>MagicNumber:GameDialog.kt:.18f</ID>
+    <ID>MagicNumber:GameDialog.kt:.25f</ID>
+    <ID>MagicNumber:GameDialog.kt:.45f</ID>
+    <ID>MagicNumber:GameDialog.kt:.4f</ID>
+    <ID>MagicNumber:GameDialog.kt:.5f</ID>
+    <ID>MagicNumber:GameDialog.kt:.64f</ID>
+    <ID>MagicNumber:GameDialog.kt:.65f</ID>
+    <ID>MagicNumber:GameDialog.kt:.75f</ID>
+    <ID>MagicNumber:GameDialog.kt:.82f</ID>
+    <ID>MagicNumber:GameDialog.kt:.92f</ID>
+    <ID>MagicNumber:GameDialog.kt:.94f</ID>
+    <ID>MagicNumber:GameDialog.kt:.95f</ID>
+    <ID>MagicNumber:GameDialog.kt:0xFFFFCF85</ID>
+    <ID>MagicNumber:GameDialog.kt:1.1f</ID>
+    <ID>MagicNumber:GameNavigation.kt:1.3f</ID>
+    <ID>MagicNumber:GameNavigation.kt:1.6f</ID>
+    <ID>MagicNumber:GameNavigation.kt:12</ID>
+    <ID>MagicNumber:GameNavigation.kt:13</ID>
+    <ID>MagicNumber:GameNavigation.kt:14</ID>
+    <ID>MagicNumber:GameNavigation.kt:15</ID>
+    <ID>MagicNumber:GameNavigation.kt:18</ID>
+    <ID>MagicNumber:GameNavigation.kt:180f</ID>
+    <ID>MagicNumber:GameNavigation.kt:19</ID>
+    <ID>MagicNumber:GameNavigation.kt:21</ID>
+    <ID>MagicNumber:GameNavigation.kt:22</ID>
+    <ID>MagicNumber:GameNavigation.kt:3</ID>
+    <ID>MagicNumber:GameNavigation.kt:4</ID>
+    <ID>MagicNumber:GameNavigation.kt:5</ID>
+    <ID>MagicNumber:GameNavigation.kt:60</ID>
+    <ID>MagicNumber:GameNavigation.kt:7</ID>
+    <ID>MagicNumber:GameNavigation.kt:8</ID>
+    <ID>MagicNumber:GameNavigation.kt:9</ID>
+    <ID>MagicNumber:GameNavigation.kt:90f</ID>
+    <ID>MagicNumber:GamePanels.kt:3</ID>
+    <ID>MagicNumber:GameRadar.kt:.014f</ID>
+    <ID>MagicNumber:GameRadar.kt:.03f</ID>
+    <ID>MagicNumber:GameRadar.kt:.13f</ID>
+    <ID>MagicNumber:GameRadar.kt:.18f</ID>
+    <ID>MagicNumber:GameRadar.kt:.335f</ID>
+    <ID>MagicNumber:GameRadar.kt:0xFF260D02</ID>
+    <ID>MagicNumber:GameRadar.kt:1.25f</ID>
+    <ID>MagicNumber:GameScene.kt:.16f</ID>
+    <ID>MagicNumber:GameScene.kt:.29</ID>
+    <ID>MagicNumber:GameScene.kt:.5f</ID>
+    <ID>MagicNumber:GameScene.kt:0xFF512C0B</ID>
+    <ID>MagicNumber:GameScene.kt:12</ID>
+    <ID>MagicNumber:GameScene.kt:14</ID>
+    <ID>MagicNumber:GameScene.kt:4</ID>
+    <ID>MagicNumber:GameScene.kt:60</ID>
+    <ID>MagicNumber:GameScene.kt:7</ID>
+    <ID>MagicNumber:GameScene.kt:BoardCamera$.898</ID>
+    <ID>MagicNumber:GameScene.kt:BoardCamera$24.0</ID>
+    <ID>MagicNumber:GameStart.kt:GamePhase.Three$3</ID>
+    <ID>MagicNumber:HostingCard.kt:0xFF381906</ID>
+    <ID>MagicNumber:HostingCard.kt:0xFF80410D</ID>
+    <ID>MagicNumber:HostingCard.kt:0xFF985319</ID>
+    <ID>MagicNumber:HostingCard.kt:10</ID>
+    <ID>MagicNumber:HostingCard.kt:130f</ID>
+    <ID>MagicNumber:HostingCard.kt:14f</ID>
+    <ID>MagicNumber:HostingCard.kt:2.4f</ID>
+    <ID>MagicNumber:HostingCard.kt:205f</ID>
+    <ID>MagicNumber:HostingCard.kt:3.2f</ID>
+    <ID>MagicNumber:HostingCard.kt:36f</ID>
+    <ID>MagicNumber:HostingCard.kt:7f</ID>
+    <ID>MagicNumber:IncomingInvitationCard.kt:0xFF764319</ID>
+    <ID>MagicNumber:IncomingInvitationCard.kt:1.4f</ID>
+    <ID>MagicNumber:IncomingInvitationCard.kt:1.5f</ID>
+    <ID>MagicNumber:IncomingInvitationCard.kt:10f</ID>
+    <ID>MagicNumber:IncomingInvitationCard.kt:13f</ID>
+    <ID>MagicNumber:IncomingInvitationCard.kt:14f</ID>
+    <ID>MagicNumber:IncomingInvitationCard.kt:16f</ID>
+    <ID>MagicNumber:IncomingInvitationCard.kt:17f</ID>
+    <ID>MagicNumber:IncomingInvitationCard.kt:18.5f</ID>
+    <ID>MagicNumber:IncomingInvitationCard.kt:18f</ID>
+    <ID>MagicNumber:IncomingInvitationCard.kt:20f</ID>
+    <ID>MagicNumber:IncomingInvitationCard.kt:21f</ID>
+    <ID>MagicNumber:IncomingInvitationCard.kt:22f</ID>
+    <ID>MagicNumber:IncomingInvitationCard.kt:23f</ID>
+    <ID>MagicNumber:IncomingInvitationCard.kt:24f</ID>
+    <ID>MagicNumber:IncomingInvitationCard.kt:26f</ID>
+    <ID>MagicNumber:IncomingInvitationCard.kt:28</ID>
+    <ID>MagicNumber:IncomingInvitationCard.kt:32</ID>
+    <ID>MagicNumber:IncomingInvitationCard.kt:4.5f</ID>
+    <ID>MagicNumber:IncomingInvitationCard.kt:5f</ID>
+    <ID>MagicNumber:IncomingInvitationCard.kt:6f</ID>
+    <ID>MagicNumber:IncomingInvitationCard.kt:9f</ID>
+    <ID>MagicNumber:LocalMenuButton.kt:0.7f</ID>
+    <ID>MagicNumber:MainActivity.kt:60</ID>
+    <ID>MagicNumber:MainActivity.kt:MainActivity$36</ID>
+    <ID>MagicNumber:MainBottomNavigation.kt:11.5f</ID>
+    <ID>MagicNumber:MainBottomNavigation.kt:11f</ID>
+    <ID>MagicNumber:MainBottomNavigation.kt:12f</ID>
+    <ID>MagicNumber:MainBottomNavigation.kt:13f</ID>
+    <ID>MagicNumber:MainBottomNavigation.kt:14f</ID>
+    <ID>MagicNumber:MainBottomNavigation.kt:15f</ID>
+    <ID>MagicNumber:MainBottomNavigation.kt:17f</ID>
+    <ID>MagicNumber:MainBottomNavigation.kt:18.5f</ID>
+    <ID>MagicNumber:MainBottomNavigation.kt:19f</ID>
+    <ID>MagicNumber:MainBottomNavigation.kt:2.8f</ID>
+    <ID>MagicNumber:MainBottomNavigation.kt:20f</ID>
+    <ID>MagicNumber:MainBottomNavigation.kt:21.5f</ID>
+    <ID>MagicNumber:MainBottomNavigation.kt:21f</ID>
+    <ID>MagicNumber:MainBottomNavigation.kt:22f</ID>
+    <ID>MagicNumber:MainBottomNavigation.kt:24f</ID>
+    <ID>MagicNumber:MainBottomNavigation.kt:3</ID>
+    <ID>MagicNumber:MainBottomNavigation.kt:3.2f</ID>
+    <ID>MagicNumber:MainBottomNavigation.kt:3f</ID>
+    <ID>MagicNumber:MainBottomNavigation.kt:4f</ID>
+    <ID>MagicNumber:MainBottomNavigation.kt:5.5f</ID>
+    <ID>MagicNumber:MainBottomNavigation.kt:5f</ID>
+    <ID>MagicNumber:MainBottomNavigation.kt:6f</ID>
+    <ID>MagicNumber:MainBottomNavigation.kt:7.5f</ID>
+    <ID>MagicNumber:MainBottomNavigation.kt:8</ID>
+    <ID>MagicNumber:MainBottomNavigation.kt:8f</ID>
+    <ID>MagicNumber:MainBottomNavigation.kt:9f</ID>
+    <ID>MagicNumber:Multiplayer.kt:0.03f</ID>
+    <ID>MagicNumber:Multiplayer.kt:0.16f</ID>
+    <ID>MagicNumber:Multiplayer.kt:0.61f</ID>
+    <ID>MagicNumber:Multiplayer.kt:1.3f</ID>
+    <ID>MagicNumber:Multiplayer.kt:10</ID>
+    <ID>MagicNumber:Multiplayer.kt:11</ID>
+    <ID>MagicNumber:Multiplayer.kt:114f</ID>
+    <ID>MagicNumber:Multiplayer.kt:12</ID>
+    <ID>MagicNumber:Multiplayer.kt:123f</ID>
+    <ID>MagicNumber:Multiplayer.kt:13</ID>
+    <ID>MagicNumber:Multiplayer.kt:15</ID>
+    <ID>MagicNumber:Multiplayer.kt:16</ID>
+    <ID>MagicNumber:Multiplayer.kt:17</ID>
+    <ID>MagicNumber:Multiplayer.kt:18</ID>
+    <ID>MagicNumber:Multiplayer.kt:180f</ID>
+    <ID>MagicNumber:Multiplayer.kt:19</ID>
+    <ID>MagicNumber:Multiplayer.kt:20</ID>
+    <ID>MagicNumber:Multiplayer.kt:21</ID>
+    <ID>MagicNumber:Multiplayer.kt:285f</ID>
+    <ID>MagicNumber:Multiplayer.kt:3</ID>
+    <ID>MagicNumber:Multiplayer.kt:30f</ID>
+    <ID>MagicNumber:Multiplayer.kt:4</ID>
+    <ID>MagicNumber:Multiplayer.kt:5</ID>
+    <ID>MagicNumber:Multiplayer.kt:57f</ID>
+    <ID>MagicNumber:Multiplayer.kt:6</ID>
+    <ID>MagicNumber:Multiplayer.kt:7</ID>
+    <ID>MagicNumber:Multiplayer.kt:8</ID>
+    <ID>MagicNumber:Multiplayer.kt:9</ID>
+    <ID>MagicNumber:PassAndPlayScreen.kt:1.45f</ID>
+    <ID>MagicNumber:PassAndPlayScreen.kt:TimeControl.Blitz$5</ID>
+    <ID>MagicNumber:PassAndPlayScreen.kt:TimeControl.Rapid$10</ID>
+    <ID>MagicNumber:PassArtwork.kt:1.6f</ID>
+    <ID>MagicNumber:PassArtwork.kt:10f</ID>
+    <ID>MagicNumber:PassArtwork.kt:119f</ID>
+    <ID>MagicNumber:PassArtwork.kt:120f</ID>
+    <ID>MagicNumber:PassArtwork.kt:124f</ID>
+    <ID>MagicNumber:PassArtwork.kt:125f</ID>
+    <ID>MagicNumber:PassArtwork.kt:131f</ID>
+    <ID>MagicNumber:PassArtwork.kt:14</ID>
+    <ID>MagicNumber:PassArtwork.kt:140f</ID>
+    <ID>MagicNumber:PassArtwork.kt:149f</ID>
+    <ID>MagicNumber:PassArtwork.kt:155f</ID>
+    <ID>MagicNumber:PassArtwork.kt:156f</ID>
+    <ID>MagicNumber:PassArtwork.kt:16</ID>
+    <ID>MagicNumber:PassArtwork.kt:161f</ID>
+    <ID>MagicNumber:PassArtwork.kt:16f</ID>
+    <ID>MagicNumber:PassArtwork.kt:19</ID>
+    <ID>MagicNumber:PassArtwork.kt:2.5f</ID>
+    <ID>MagicNumber:PassArtwork.kt:20</ID>
+    <ID>MagicNumber:PassArtwork.kt:22</ID>
+    <ID>MagicNumber:PassArtwork.kt:23</ID>
+    <ID>MagicNumber:PassArtwork.kt:246f</ID>
+    <ID>MagicNumber:PassArtwork.kt:280f</ID>
+    <ID>MagicNumber:PassArtwork.kt:29</ID>
+    <ID>MagicNumber:PassArtwork.kt:3</ID>
+    <ID>MagicNumber:PassArtwork.kt:31</ID>
+    <ID>MagicNumber:PassArtwork.kt:34f</ID>
+    <ID>MagicNumber:PassArtwork.kt:35f</ID>
+    <ID>MagicNumber:PassArtwork.kt:3f</ID>
+    <ID>MagicNumber:PassArtwork.kt:4</ID>
+    <ID>MagicNumber:PassArtwork.kt:46f</ID>
+    <ID>MagicNumber:PassArtwork.kt:48f</ID>
+    <ID>MagicNumber:PassArtwork.kt:4f</ID>
+    <ID>MagicNumber:PassArtwork.kt:54f</ID>
+    <ID>MagicNumber:PassArtwork.kt:56f</ID>
+    <ID>MagicNumber:PassArtwork.kt:5f</ID>
+    <ID>MagicNumber:PassArtwork.kt:62f</ID>
+    <ID>MagicNumber:PassArtwork.kt:66f</ID>
+    <ID>MagicNumber:PassArtwork.kt:6f</ID>
+    <ID>MagicNumber:PassArtwork.kt:71f</ID>
+    <ID>MagicNumber:PassArtwork.kt:77f</ID>
+    <ID>MagicNumber:PassArtwork.kt:8</ID>
+    <ID>MagicNumber:PassArtwork.kt:80f</ID>
+    <ID>MagicNumber:PassArtwork.kt:83f</ID>
+    <ID>MagicNumber:PassArtwork.kt:8f</ID>
+    <ID>MagicNumber:PassArtwork.kt:9</ID>
+    <ID>MagicNumber:PassArtwork.kt:90f</ID>
+    <ID>MagicNumber:PassGameRoute.kt:1_000_000L</ID>
+    <ID>MagicNumber:PassGameRoute.kt:200</ID>
+    <ID>MagicNumber:PassSettingsDialog.kt:.056f</ID>
+    <ID>MagicNumber:PassSettingsDialog.kt:.069f</ID>
+    <ID>MagicNumber:PassSettingsDialog.kt:.18f</ID>
+    <ID>MagicNumber:PassSettingsDialog.kt:.82f</ID>
+    <ID>MagicNumber:PassSettingsDialog.kt:4</ID>
+    <ID>MagicNumber:PassSettingsDialog.kt:7</ID>
+    <ID>MagicNumber:PeerGame.kt:PeerGame$10000</ID>
+    <ID>MagicNumber:PeerGame.kt:PeerGame$180</ID>
+    <ID>MagicNumber:PeerGame.kt:PeerGame$1_000_000L</ID>
+    <ID>MagicNumber:PeerGame.kt:PeerGame$3</ID>
+    <ID>MagicNumber:PeerGame.kt:PeerGame$4</ID>
+    <ID>MagicNumber:PeerGame.kt:PeerGame$40</ID>
+    <ID>MagicNumber:PeerGame.kt:PeerGame$5</ID>
+    <ID>MagicNumber:PeerGame.kt:PeerGame$6</ID>
+    <ID>MagicNumber:PeerGame.kt:PeerGame$60</ID>
+    <ID>MagicNumber:PeerGame.kt:PeerGame$8</ID>
+    <ID>MagicNumber:PeerGame.kt:PeerGame$9</ID>
+    <ID>MagicNumber:PeerGame.kt:PeerGame$900L</ID>
+    <ID>MagicNumber:PeerGame.kt:PeerTime$180</ID>
+    <ID>MagicNumber:PeerGame.kt:PeerTime$60</ID>
+    <ID>MagicNumber:PieceArt.kt:.94f</ID>
+    <ID>MagicNumber:PieceArt.kt:48</ID>
+    <ID>MagicNumber:ProfilePhoto.kt:1600</ID>
+    <ID>MagicNumber:ProfilePhoto.kt:94</ID>
+    <ID>MagicNumber:ProfilePhoto.kt:ProfilePhoto.Companion$5</ID>
+    <ID>MagicNumber:ProfilePhoto.kt:ProfilePhoto.Companion$6</ID>
+    <ID>MagicNumber:Setting.kt:1.9f</ID>
+    <ID>MagicNumber:Setting.kt:24f</ID>
+    <ID>MagicNumber:SettingsDialog.kt:.42f</ID>
+    <ID>MagicNumber:SettingsDialog.kt:0xFF502403</ID>
+    <ID>MagicNumber:SettingsDialog.kt:1.4f</ID>
+    <ID>MagicNumber:SettingsDialog.kt:1.6f</ID>
+    <ID>MagicNumber:SettingsDialog.kt:1.8f</ID>
+    <ID>MagicNumber:SettingsDialog.kt:3</ID>
+    <ID>MagicNumber:SideDialog.kt:0.56f</ID>
+    <ID>MagicNumber:SideDialog.kt:0xFF422B0D</ID>
+    <ID>MagicNumber:SideDialog.kt:1.6f</ID>
+    <ID>MagicNumber:SideDialog.kt:14</ID>
+    <ID>MagicNumber:SideDialog.kt:15</ID>
+    <ID>MagicNumber:SideDialog.kt:15f</ID>
+    <ID>MagicNumber:SideDialog.kt:16</ID>
+    <ID>MagicNumber:SideDialog.kt:17</ID>
+    <ID>MagicNumber:SideDialog.kt:19</ID>
+    <ID>MagicNumber:SideDialog.kt:2.5f</ID>
+    <ID>MagicNumber:SideDialog.kt:22</ID>
+    <ID>MagicNumber:SideDialog.kt:3</ID>
+    <ID>MagicNumber:SideDialog.kt:3f</ID>
+    <ID>MagicNumber:SideDialog.kt:41f</ID>
+    <ID>MagicNumber:SideDialog.kt:42f</ID>
+    <ID>MagicNumber:SideDialog.kt:47f</ID>
+    <ID>MagicNumber:SideDialog.kt:51f</ID>
+    <ID>MagicNumber:SideDialog.kt:5f</ID>
+    <ID>MagicNumber:SideDialog.kt:7</ID>
+    <ID>MagicNumber:SideDialog.kt:81f</ID>
+    <ID>MagicNumber:SideDialog.kt:9</ID>
+    <ID>MagicNumber:SideDialog.kt:90f</ID>
+    <ID>MagicNumber:SideDialog.kt:9f</ID>
+    <ID>MagicNumber:SplashScreen.kt:0.65f</ID>
+    <ID>MagicNumber:TimeControlDialog.kt:0xFF502403</ID>
+    <ID>MagicNumber:TimeControlDialog.kt:1.5f</ID>
+    <ID>MagicNumber:TimeControlDialog.kt:10f</ID>
+    <ID>MagicNumber:TimeControlDialog.kt:11f</ID>
+    <ID>MagicNumber:TimeControlDialog.kt:12f</ID>
+    <ID>MagicNumber:TimeControlDialog.kt:13f</ID>
+    <ID>MagicNumber:TimeControlDialog.kt:14f</ID>
+    <ID>MagicNumber:TimeControlDialog.kt:15f</ID>
+    <ID>MagicNumber:TimeControlDialog.kt:16f</ID>
+    <ID>MagicNumber:TimeControlDialog.kt:17f</ID>
+    <ID>MagicNumber:TimeControlDialog.kt:20f</ID>
+    <ID>MagicNumber:TimeControlDialog.kt:21f</ID>
+    <ID>MagicNumber:TimeControlDialog.kt:22f</ID>
+    <ID>MagicNumber:TimeControlDialog.kt:26f</ID>
+    <ID>MagicNumber:TimeControlDialog.kt:28f</ID>
+    <ID>MagicNumber:TimeControlDialog.kt:2f</ID>
+    <ID>MagicNumber:TimeControlDialog.kt:31f</ID>
+    <ID>MagicNumber:TimeControlDialog.kt:4f</ID>
+    <ID>MagicNumber:TimeControlDialog.kt:5f</ID>
+    <ID>MagicNumber:TimeControlDialog.kt:6f</ID>
+    <ID>MagicNumber:TimeControlDialog.kt:8f</ID>
+    <ID>MagicNumber:TimeControlDialog.kt:9.5f</ID>
+    <ID>MagicNumber:TimeControlDialog.kt:9f</ID>
+    <ID>MagicNumber:TurnTransition.kt:TurnTransition$.24f</ID>
+    <ID>MagicNumber:TurnTransition.kt:TurnTransition$900</ID>
+    <ID>MagicNumber:TurnTransition.kt:TurnTransition$900f</ID>
+    <ID>MagicNumber:VoiceChat.kt:VoiceChat$1000</ID>
+    <ID>MagicNumber:VoiceChat.kt:VoiceChat$16000f</ID>
+    <ID>MagicNumber:VoiceChat.kt:VoiceChat$20</ID>
+    <ID>MagicNumber:VoiceChat.kt:VoiceChat$31</ID>
+    <ID>MagicNumber:VoiceChat.kt:VoiceChat$4</ID>
+    <ID>MagicNumber:VoiceFrame.kt:VoiceFrame$128</ID>
+    <ID>MagicNumber:VoiceFrame.kt:VoiceFrame$3</ID>
+    <ID>MagicNumber:VoiceFrame.kt:VoiceFrame$4</ID>
+    <ID>MagicNumber:VoiceLink.kt:5000</ID>
+    <ID>MagicNumber:VoiceLink.kt:6000</ID>
+    <ID>MagicNumber:VoiceOptions.kt:SpeechGate$12</ID>
+    <ID>MagicNumber:VoiceOptions.kt:SpeechGate$5</ID>
+    <ID>MagicNumber:VoicePanel.kt:0xFFFF765C</ID>
+    <ID>MagicNumber:VoicePanel.kt:11</ID>
+    <ID>MagicNumber:VoicePanel.kt:3</ID>
+    <ID>MagicNumber:VoicePanel.kt:31</ID>
+    <ID>MagicNumber:VoicePanel.kt:5</ID>
+    <ID>MagicNumber:VoicePanel.kt:7</ID>
+    <ID>MagicNumber:VoicePanel.kt:8</ID>
+    <ID>MagicNumber:VoicePanel.kt:9</ID>
+    <ID>MagicNumber:VoiceSettings.kt:12000f</ID>
+    <ID>MagicNumber:VoiceSettings.kt:250</ID>
+    <ID>MagicNumber:WoodenBoard.kt:.024f</ID>
+    <ID>MagicNumber:WoodenBoard.kt:.027f</ID>
+    <ID>MagicNumber:WoodenBoard.kt:.034f</ID>
+    <ID>MagicNumber:WoodenBoard.kt:.048f</ID>
+    <ID>MagicNumber:WoodenBoard.kt:.04f</ID>
+    <ID>MagicNumber:WoodenBoard.kt:.055f</ID>
+    <ID>MagicNumber:WoodenBoard.kt:.065f</ID>
+    <ID>MagicNumber:WoodenBoard.kt:.08f</ID>
+    <ID>MagicNumber:WoodenBoard.kt:.094f</ID>
+    <ID>MagicNumber:WoodenBoard.kt:.10f</ID>
+    <ID>MagicNumber:WoodenBoard.kt:0x7AFFDC91</ID>
+    <ID>MagicNumber:WoodenBoard.kt:0x99F7AF54</ID>
+    <ID>MagicNumber:WoodenBoard.kt:0xAC481500</ID>
+    <ID>MagicNumber:WoodenBoard.kt:0xCC210800</ID>
+    <ID>MagicNumber:WoodenBoard.kt:0xFF1F0901</ID>
+    <ID>MagicNumber:WoodenBoard.kt:0xFF230C03</ID>
+    <ID>MagicNumber:WoodenBoard.kt:0xFF240A00</ID>
+    <ID>MagicNumber:WoodenBoard.kt:0xFFA85923</ID>
+    <ID>MagicNumber:WoodenBoard.kt:64</ID>
+    <ID>MagicNumber:WoodenBoard.kt:7</ID>
+    <ID>MatchingDeclarationName:ChessButtonDefaults.kt:ChessUi</ID>
+    <ID>MatchingDeclarationName:GameNavigation.kt:GameTab</ID>
+    <ID>MatchingDeclarationName:MainBottomNavigation.kt:MainTab</ID>
+    <ID>MatchingDeclarationName:Multiplayer.kt:LobbyIcon</ID>
+    <ID>MaxLineLength:Avatar.kt:internal</ID>
+    <ID>MaxLineLength:BluetoothDeviceScanner.kt:BluetoothDeviceScanner.&lt;no name provided&gt;$?.</ID>
+    <ID>MaxLineLength:BluetoothGameClient.kt:BluetoothGameClient$connectInBackground(adapter, device, currentGeneration, gameId, guestPreference, onConnected, onError)</ID>
+    <ID>MaxLineLength:BluetoothLobbyViewModel.kt:BluetoothLobbyViewModel$val prefs = AppPreferences.read(getApplication&lt;Application&gt;().getSharedPreferences(AppPreferences.FILE, 0).all)</ID>
+    <ID>MaxLineLength:BoardOptions.kt:Segments(arrayOf(stringResource(R.string.settings_boards), stringResource(R.string.settings_pieces)), tab) { tab = it }</ID>
+    <ID>MaxLineLength:BoardOptions.kt:color = if (prefs[Preference.PieceColor] == 0) ChessOnBackground else Color(0xFFDF9749)</ID>
+    <ID>MaxLineLength:BoardViewOptions.kt:Box</ID>
+    <ID>MaxLineLength:BoardViewOptions.kt:RadioButton(selected, onClick = null, colors = RadioButtonDefaults.colors(unselectedColor = ChessMutedText))</ID>
+    <ID>MaxLineLength:BoardViewOptions.kt:Text(stringResource(R.string.board_angle), color = ChessOnBackground, style = MaterialTheme.typography.titleSmall)</ID>
+    <ID>MaxLineLength:BoardViewOptions.kt:color = ChessOnBackground</ID>
+    <ID>MaxLineLength:ChessMenuActionButton.kt:Box(Modifier.size(if (ChessUi.compact) 36.dp else 46.dp), contentAlignment = Alignment.Center, content = leadingIcon)</ID>
+    <ID>MaxLineLength:ChessMenuActionButton.kt:ChessActionRow</ID>
+    <ID>MaxLineLength:ChessSideDrawer.kt:drawCircle(color, size.minDimension * 0.42f, center = Offset(size.width / 2f, size.height / 2f), style = stroke)</ID>
+    <ID>MaxLineLength:ChessSideDrawer.kt:text = session?.prefs?.playerName?.takeIf { it.isNotBlank() } ?: stringResource(R.string.app_name)</ID>
+    <ID>MaxLineLength:ConnectedGameScreen.kt:onMove = match::move</ID>
+    <ID>MaxLineLength:ConnectedGameScreen.kt:var confirm by remember(match, board.state.isFinished, board.disconnected, board.offer) { mutableStateOf&lt;PeerAction?&gt;(null) }</ID>
+    <ID>MaxLineLength:FindGameViewModel.kt:FindGameViewModel$val prefs = AppPreferences.read(getApplication&lt;Application&gt;().getSharedPreferences(AppPreferences.FILE, 0).all)</ID>
+    <ID>MaxLineLength:GameBoardScreen.kt:Decision.RESIGNATION -&gt; return stringResource(if (white) R.string.game_resigned_white else R.string.game_resigned_black)</ID>
+    <ID>MaxLineLength:GameBoardScreen.kt:MenuItem</ID>
+    <ID>MaxLineLength:GameBoardScreen.kt:PieceArt(if (position.turn == PlayerColor.WHITE) piece.uppercaseChar() else piece.lowercaseChar())</ID>
+    <ID>MaxLineLength:GameBoardScreen.kt:color = ChessOnBackground</ID>
+    <ID>MaxLineLength:GameBoardScreen.kt:displayed</ID>
+    <ID>MaxLineLength:GameBoardScreen.kt:flipped = if (transition?.rotate == true &amp;&amp; transition.milliseconds &lt; 550) !finalFlip else finalFlip</ID>
+    <ID>MaxLineLength:GameBoardScreen.kt:if (position.inCheck) stringResource(R.string.game_turn, turn, stringResource(R.string.game_check)) else turn</ID>
+    <ID>MaxLineLength:GameBoardScreen.kt:stringResource(R.string.match_info)</ID>
+    <ID>MaxLineLength:GameBoardScreen.kt:val color = stringResource(if (piece.isUpperCase()) R.string.side_white else R.string.side_black)</ID>
+    <ID>MaxLineLength:GameNavigation.kt:.</ID>
+    <ID>MaxLineLength:GameNavigation.kt:GameTab$Undo : GameTab</ID>
+    <ID>MaxLineLength:GameNavigation.kt:Row</ID>
+    <ID>MaxLineLength:GameNavigation.kt:Text</ID>
+    <ID>MaxLineLength:GameNavigation.kt:Text(if (delta &lt; 0) "←" else "→", Modifier.clearAndSetSemantics { contentDescription = label }, fontSize = 22.sp)</ID>
+    <ID>MaxLineLength:GameNavigation.kt:internal</ID>
+    <ID>MaxLineLength:GamePanels.kt:Row</ID>
+    <ID>MaxLineLength:GameScene.kt:LaunchedEffect</ID>
+    <ID>MaxLineLength:GameScene.kt:extra</ID>
+    <ID>MaxLineLength:MainActivity.kt:val</ID>
+    <ID>MaxLineLength:Multiplayer.kt:LobbySymbol(icon, if (primary) ChessOnPrimary else ChessPrimary, Modifier.size(if (ChessUi.compact) 24.dp else 30.dp))</ID>
+    <ID>MaxLineLength:PassGameRoute.kt:PassGameViewModel$if</ID>
+    <ID>MaxLineLength:PeerGame.kt:PeerGame$current.value</ID>
+    <ID>MaxLineLength:PeerGame.kt:PeerGame$current.value = checkNotNull(current.value).copy(closed = true, pending = false, remaining = reading())</ID>
+    <ID>MaxLineLength:PeerGame.kt:PeerGame$current.value = last.copy(remaining = reading(), disconnected = true, pending = false, previous = null, offer = null, request = null)</ID>
+    <ID>MaxLineLength:PeerGame.kt:PeerGame$fun ms</ID>
+    <ID>MaxLineLength:PeerGame.kt:PeerGame$if</ID>
+    <ID>MaxLineLength:PeerGame.kt:PeerGame$verify(deferred.size &lt; 8 &amp;&amp; (response.local || response.text.startsWith("TRY ") || response.text == "BYE"))</ID>
+    <ID>MaxLineLength:PeerReconnect.kt:adapter.listenUsingRfcommWithServiceRecord("Two Brothers Chess", service)</ID>
+    <ID>MaxLineLength:PeerReconnect.kt:if (candidate.remoteDevice == remote) socket = candidate else candidate.release()</ID>
+    <ID>MaxLineLength:PhotoEditor.kt:Text(photo.name, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis, color = ChessOnBackground)</ID>
+    <ID>MaxLineLength:PieceArt.kt:'b' to path("M10 38 Q13 34 19 32 L19 28 Q12 26 15 18 Q16 14 22 9 A3 3 0 1 1 26 9 Q37 18 33 24 L29 28 V32 Q35 34 38 38Z")</ID>
+    <ID>MaxLineLength:PieceArt.kt:'k' to path("M10 38 Q15 34 14 28 Q3 17 12 14 Q18 12 23 19 L21 10 H17 V6 H21 V2 H27 V6 H31 V10 H27 L25 19 Q30 12 36 14 Q45 17 34 28 Q33 34 38 38Z")</ID>
+    <ID>MaxLineLength:PieceArt.kt:'p' to path("M13 38 Q13 33 19 29 L19 26 Q13 25 17 20 L19 19 A8 8 0 1 1 29 19 L31 20 Q35 25 29 26 L29 29 Q35 33 35 38Z")</ID>
+    <ID>MaxLineLength:PieceArt.kt:'q' to path("M10 38 Q17 32 14 26 L6 12 L17 20 L15 7 L22 18 L24 4 L27 18 L33 7 L31 20 L42 12 L34 26 Q31 32 38 38Z")</ID>
+    <ID>MaxLineLength:ProfileEditor.kt:for</ID>
+    <ID>MaxLineLength:ProfileEditor.kt:listOf(R.string.profile_avatars, R.string.profile_portraits, R.string.profile_custom)</ID>
+    <ID>MaxLineLength:Setting.kt:R.string.settings_game_board to listOf(Setting.BoardView, Setting.Board, Setting.Rotate, Setting.Orientation, Setting.Legal, Setting.Coordinates)</ID>
+    <ID>MaxLineLength:Setting.kt:R.string.settings_general to listOf(Setting.Language, Setting.Theme, Setting.System, Setting.Notifications, Setting.Nearby, Setting.Voice)</ID>
+    <ID>MaxLineLength:Setting.kt:Setting$Animation : Setting</ID>
+    <ID>MaxLineLength:Setting.kt:Setting$Language : Setting</ID>
+    <ID>MaxLineLength:Setting.kt:Setting$Orientation : Setting</ID>
+    <ID>MaxLineLength:Setting.kt:Setting.System -&gt; "M12,7a5,5 0,1 0,.01,0 M12,1v2 M12,21v2 M1,12h2 M21,12h2 M4,4l1,1 M19,19l1,1 M4,20l1,-1 M19,5l1,-1"</ID>
+    <ID>MaxLineLength:Setting.kt:Setting.Theme -&gt; "M12,22A10,10 0,1 1,22,12Q22,16 17,16H14Q12,16 14,19T12,22 M7,10h.2 M11,6h.2 M16,8h.2 M18,12h.2"</ID>
+    <ID>MaxLineLength:Setting.kt:Setting.Volume -&gt; "M3,5h9m4,0h5 M3,12h3m4,0h11 M3,19h11m4,0h3 M14,3a2,2 0,1 0,.01,0 M8,10a2,2 0,1 0,.01,0 M16,17a2,2 0,1 0,.01,0"</ID>
+    <ID>MaxLineLength:SettingsDialog.kt:RadioButton(selected, null, colors = RadioButtonDefaults.colors(unselectedColor = ChessMutedText))</ID>
+    <ID>MaxLineLength:SettingsDialog.kt:Setting.Sync -&gt; listOf(Preference.Sync to R.string.settings_cloud, Preference.Autosave to R.string.settings_autosave)</ID>
+    <ID>MaxLineLength:SettingsDialog.kt:Text(stringResource(label) + " · " + prefs[keyTime], Modifier.padding(top = 12.dp), color = ChessOnBackground)</ID>
+    <ID>MaxLineLength:SettingsDialog.kt:valueRange = range.first.toFloat()..range.last.toFloat()</ID>
+    <ID>MaxLineLength:SettingsPreviews.kt:SettingsPanel(Setting.Profile, AppPreferences(playerName = "Alex").updated(Preference.Avatar, PORTRAITS), "1.0", {}, {})</ID>
+    <ID>MaxLineLength:SideDialog.kt:Column</ID>
+    <ID>MaxLineLength:SideDialog.kt:color = ChessOnBackground</ID>
+    <ID>MaxLineLength:SideDialog.kt:drawLine(Color.White, Offset(size.width, 0f), Offset(0f, size.height), 3.dp.toPx(), StrokeCap.Round)</ID>
+    <ID>MaxLineLength:SideDialog.kt:drawLine(Color.White, Offset.Zero, Offset(size.width, size.height), 3.dp.toPx(), StrokeCap.Round)</ID>
+    <ID>MaxLineLength:SideDialog.kt:fontSize = if (compact) 22.sp else 26.sp</ID>
+    <ID>MaxLineLength:TimeControlDialog.kt:.</ID>
+    <ID>MaxLineLength:TimeControlDialog.kt:RadioButton(checked, onClick = null, colors = RadioButtonDefaults.colors(unselectedColor = ChessMutedText))</ID>
+    <ID>MaxLineLength:VoiceChat.kt:VoiceChat$.</ID>
+    <ID>MaxLineLength:VoicePanel.kt:.</ID>
+    <ID>MaxLineLength:VoicePanel.kt:Person</ID>
+    <ID>MaxLineLength:VoicePanel.kt:Row</ID>
+    <ID>MaxLineLength:VoicePanel.kt:control(if (push) R.string.voice_hold else if (s.muted) R.string.voice_unmute else R.string.voice_mute, !s.muted, "") { chat.mute() }</ID>
+    <ID>MaxLineLength:VoicePanel.kt:control(if (s.silent) R.string.voice_listen else R.string.voice_sound, !s.silent, if (s.silent) "×" else "◖))") { chat.silence() }</ID>
+    <ID>MaxLineLength:VoicePanel.kt:permanent &amp;&amp; context.checkSelfPermission(mic) != PackageManager.PERMISSION_GRANTED -&gt; R.string.voice_open</ID>
+    <ID>MaxLineLength:VoicePanel.kt:val height = (constraints.maxHeight - with(androidx.compose.ui.platform.LocalDensity.current) { 56.dp.roundToPx() }).coerceAtLeast(0)</ID>
+    <ID>MaxLineLength:VoicePanel.kt:val width = (constraints.maxWidth - with(androidx.compose.ui.platform.LocalDensity.current) { 56.dp.roundToPx() }).coerceAtLeast(0)</ID>
+    <ID>MaxLineLength:VoiceSettings.kt:DropdownMenuItem({ Text(device.productName.toString()) }, { set(Preference.InputType, device.type); menu = false })</ID>
+    <ID>MaxLineLength:VoiceSettings.kt:DropdownMenuItem({ Text(stringResource(R.string.voice_system)) }, { set(Preference.InputType, 0); menu = false })</ID>
+    <ID>MaxLineLength:VoiceSettings.kt:Text(stringResource(R.string.voice_auto_hint), color = ChessMutedText, style = MaterialTheme.typography.bodySmall)</ID>
+    <ID>MaxLineLength:VoiceSettings.kt:permanent &amp;&amp; context.checkSelfPermission(permission) != PackageManager.PERMISSION_GRANTED -&gt; R.string.voice_open</ID>
+    <ID>MaxLineLength:WoodenBoard.kt:dstOffset = androidx.compose.ui.unit.IntOffset(origin.x.toInt(), origin.y.toInt())</ID>
+    <ID>NewLineAtEndOfFile:AppPreferences.kt:com.evglukhov.twobrotherschess.ui.screens.settings.AppPreferences.kt</ID>
+    <ID>NewLineAtEndOfFile:AppPreferencesTest.kt:com.evglukhov.twobrotherschess.ui.screens.settings.AppPreferencesTest.kt</ID>
+    <ID>NewLineAtEndOfFile:Avatar.kt:com.evglukhov.twobrotherschess.ui.screens.settings.Avatar.kt</ID>
+    <ID>NewLineAtEndOfFile:AvatarTest.kt:com.evglukhov.twobrotherschess.ui.screens.settings.AvatarTest.kt</ID>
+    <ID>NewLineAtEndOfFile:BluetoothGameClient.kt:com.evglukhov.twobrotherschess.data.bluetooth.BluetoothGameClient.kt</ID>
+    <ID>NewLineAtEndOfFile:BluetoothGameServer.kt:com.evglukhov.twobrotherschess.data.bluetooth.BluetoothGameServer.kt</ID>
+    <ID>NewLineAtEndOfFile:BoardOptions.kt:com.evglukhov.twobrotherschess.ui.screens.settings.BoardOptions.kt</ID>
+    <ID>NewLineAtEndOfFile:BoardProjectionTest.kt:com.evglukhov.twobrotherschess.ui.screens.board.BoardProjectionTest.kt</ID>
+    <ID>NewLineAtEndOfFile:ChessBodyText.kt:com.evglukhov.twobrotherschess.ui.kit.ChessBodyText.kt</ID>
+    <ID>NewLineAtEndOfFile:ChessCard.kt:com.evglukhov.twobrotherschess.ui.kit.ChessCard.kt</ID>
+    <ID>NewLineAtEndOfFile:ChessCardTitle.kt:com.evglukhov.twobrotherschess.ui.kit.ChessCardTitle.kt</ID>
+    <ID>NewLineAtEndOfFile:ChessScreenTitle.kt:com.evglukhov.twobrotherschess.ui.kit.ChessScreenTitle.kt</ID>
+    <ID>NewLineAtEndOfFile:ChessStatusChip.kt:com.evglukhov.twobrotherschess.ui.kit.ChessStatusChip.kt</ID>
+    <ID>NewLineAtEndOfFile:Color.kt:com.evglukhov.twobrotherschess.ui.theme.Color.kt</ID>
+    <ID>NewLineAtEndOfFile:ExampleInstrumentedTest.kt:com.evglukhov.twobrotherschess.ExampleInstrumentedTest.kt</ID>
+    <ID>NewLineAtEndOfFile:ExampleUnitTest.kt:com.evglukhov.twobrotherschess.ExampleUnitTest.kt</ID>
+    <ID>NewLineAtEndOfFile:FindGameRoute.kt:com.evglukhov.twobrotherschess.ui.screens.findgame.FindGameRoute.kt</ID>
+    <ID>NewLineAtEndOfFile:FindGameUiState.kt:com.evglukhov.twobrotherschess.ui.screens.findgame.FindGameUiState.kt</ID>
+    <ID>NewLineAtEndOfFile:FindGameViewModel.kt:com.evglukhov.twobrotherschess.ui.screens.findgame.FindGameViewModel.kt</ID>
+    <ID>NewLineAtEndOfFile:GameBoardPreview.kt:com.evglukhov.twobrotherschess.ui.screens.board.GameBoardPreview.kt</ID>
+    <ID>NewLineAtEndOfFile:GameBoardScreen.kt:com.evglukhov.twobrotherschess.ui.screens.board.GameBoardScreen.kt</ID>
+    <ID>NewLineAtEndOfFile:MainActivity.kt:com.evglukhov.twobrotherschess.MainActivity.kt</ID>
+    <ID>NewLineAtEndOfFile:PassGameTest.kt:com.evglukhov.twobrotherschess.ui.screens.play.PassGameTest.kt</ID>
+    <ID>NewLineAtEndOfFile:PhotoEditor.kt:com.evglukhov.twobrotherschess.ui.screens.settings.PhotoEditor.kt</ID>
+    <ID>NewLineAtEndOfFile:PieceArt.kt:com.evglukhov.twobrotherschess.ui.screens.board.PieceArt.kt</ID>
+    <ID>NewLineAtEndOfFile:ProfileEditor.kt:com.evglukhov.twobrotherschess.ui.screens.settings.ProfileEditor.kt</ID>
+    <ID>NewLineAtEndOfFile:ProfilePhoto.kt:com.evglukhov.twobrotherschess.ui.screens.settings.ProfilePhoto.kt</ID>
+    <ID>NewLineAtEndOfFile:Setting.kt:com.evglukhov.twobrotherschess.ui.screens.settings.Setting.kt</ID>
+    <ID>NewLineAtEndOfFile:SettingsDialog.kt:com.evglukhov.twobrotherschess.ui.screens.settings.SettingsDialog.kt</ID>
+    <ID>NewLineAtEndOfFile:SettingsPreviews.kt:com.evglukhov.twobrotherschess.ui.screens.settings.SettingsPreviews.kt</ID>
+    <ID>NewLineAtEndOfFile:SettingsScreen.kt:com.evglukhov.twobrotherschess.ui.screens.settings.SettingsScreen.kt</ID>
+    <ID>NewLineAtEndOfFile:SettingsStorageTest.kt:com.evglukhov.twobrotherschess.ui.screens.settings.SettingsStorageTest.kt</ID>
+    <ID>NewLineAtEndOfFile:Theme.kt:com.evglukhov.twobrotherschess.ui.theme.Theme.kt</ID>
+    <ID>NewLineAtEndOfFile:Type.kt:com.evglukhov.twobrotherschess.ui.theme.Type.kt</ID>
+    <ID>ReturnCount:BluetoothDeviceScanner.kt:BluetoothDeviceScanner$@SuppressLint("MissingPermission") fun startDiscovery: BluetoothScanStartResult</ID>
+    <ID>ReturnCount:BluetoothGameBeacon.kt:BluetoothGameBeacon$@SuppressLint("MissingPermission") fun start: BluetoothGameBeaconStartResult</ID>
+    <ID>ReturnCount:BluetoothGameClient.kt:BluetoothGameClient$@SuppressLint("MissingPermission") fun connect: BluetoothGameClientStartResult</ID>
+    <ID>ReturnCount:BluetoothGameServer.kt:BluetoothGameServer$@SuppressLint("MissingPermission") fun start: BluetoothGameServerStartResult</ID>
+    <ID>ReturnCount:BluetoothGameService.kt:BluetoothGameService$internal fun timeFor: PeerTime?</ID>
+    <ID>ReturnCount:BoardProjection.kt:BoardProjection$fun square: String?</ID>
+    <ID>ReturnCount:BoardProjection.kt:internal fun ModelNode.projectBoard: BoardProjection?</ID>
+    <ID>ReturnCount:ChessEngine.kt:ChesslibEngine$override fun play: Boolean</ID>
+    <ID>ReturnCount:ConnectedGameScreen.kt:@Composable internal fun ConnectedGameScreen</ID>
+    <ID>ReturnCount:GameAlerts.kt:GameAlertReceiver$@Suppress("DEPRECATION") override fun onReceive</ID>
+    <ID>ReturnCount:GameAlerts.kt:GameAlerts$fun invitation: NearbyBluetoothDevice?</ID>
+    <ID>ReturnCount:GameAlerts.kt:GameAlerts$fun start: Boolean</ID>
+    <ID>ReturnCount:GameAlerts.kt:GameAlerts$internal fun announce</ID>
+    <ID>ReturnCount:GameBoardScreen.kt:@Composable internal fun gameStatus: String</ID>
+    <ID>ReturnCount:GameSession.kt:GameSession$fun claimDraw: Boolean</ID>
+    <ID>ReturnCount:GameSession.kt:GameSession$fun pgn: String</ID>
+    <ID>ReturnCount:GameSession.kt:GameSession$fun submit: Rejection?</ID>
+    <ID>ReturnCount:PassGameRoute.kt:PassGameViewModel$private fun persist</ID>
+    <ID>ReturnCount:PeerGame.kt:PeerGame$fun reading: ClockReading?</ID>
+    <ID>ReturnCount:PeerReconnect.kt:@SuppressLint("MissingPermission") internal suspend fun PeerGame.playConnected</ID>
+    <ID>ReturnCount:ProfilePhoto.kt:ProfilePhoto.Companion$fun decode: ProfilePhoto?</ID>
+    <ID>ReturnCount:VoicePanel.kt:@Composable internal fun rememberVoice: VoiceChat?</ID>
+    <ID>ThrowsCount:BluetoothGameClient.kt:BluetoothGameClient$private fun readInvitationDecision: InvitationDecision</ID>
+    <ID>ThrowsCount:ProfilePhoto.kt:internal fun importPhoto: ProfilePhoto</ID>
+    <ID>TooManyFunctions:BluetoothLobbyViewModel.kt:BluetoothLobbyViewModel : AndroidViewModel</ID>
+    <ID>TooManyFunctions:GameAlerts.kt:GameAlerts</ID>
+    <ID>TooManyFunctions:PassGameRoute.kt:PassGameViewModel : ViewModel</ID>
+    <ID>TooManyFunctions:VoiceChat.kt:VoiceChat</ID>
+    <ID>TopLevelPropertyNaming:VoicePanel.kt:private const val mic = Manifest.permission.RECORD_AUDIO</ID>
+    <ID>WildcardImport:Avatar.kt:import androidx.compose.foundation.layout.*</ID>
+    <ID>WildcardImport:Avatar.kt:import androidx.compose.runtime.*</ID>
+    <ID>WildcardImport:Avatar.kt:import androidx.compose.ui.graphics.*</ID>
+    <ID>WildcardImport:Avatar.kt:import androidx.compose.ui.unit.*</ID>
+    <ID>WildcardImport:Avatar.kt:import com.evglukhov.twobrotherschess.ui.theme.*</ID>
+    <ID>WildcardImport:AvatarTest.kt:import org.junit.Assert.*</ID>
+    <ID>WildcardImport:BluetoothLobbyScreen.kt:import androidx.compose.foundation.layout.*</ID>
+    <ID>WildcardImport:BluetoothLobbyScreen.kt:import androidx.compose.material3.*</ID>
+    <ID>WildcardImport:BluetoothLobbyScreen.kt:import androidx.compose.runtime.*</ID>
+    <ID>WildcardImport:BluetoothLobbyScreen.kt:import com.evglukhov.twobrotherschess.ui.kit.*</ID>
+    <ID>WildcardImport:BluetoothLobbyScreen.kt:import com.evglukhov.twobrotherschess.ui.screens.settings.*</ID>
+    <ID>WildcardImport:BluetoothLobbyScreenTest.kt:import androidx.compose.ui.test.*</ID>
+    <ID>WildcardImport:BoardOptions.kt:import androidx.compose.foundation.layout.*</ID>
+    <ID>WildcardImport:BoardOptions.kt:import androidx.compose.runtime.*</ID>
+    <ID>WildcardImport:BoardOptions.kt:import com.evglukhov.twobrotherschess.ui.theme.*</ID>
+    <ID>WildcardImport:BoardProjectionTest.kt:import org.junit.Assert.*</ID>
+    <ID>WildcardImport:BoardViewOptions.kt:import androidx.compose.foundation.*</ID>
+    <ID>WildcardImport:BoardViewOptions.kt:import androidx.compose.foundation.layout.*</ID>
+    <ID>WildcardImport:BoardViewOptions.kt:import androidx.compose.material3.*</ID>
+    <ID>WildcardImport:BoardViewOptions.kt:import androidx.compose.ui.semantics.*</ID>
+    <ID>WildcardImport:BoardViewOptions.kt:import com.evglukhov.twobrotherschess.ui.theme.*</ID>
+    <ID>WildcardImport:ChessButtonDefaults.kt:import androidx.compose.foundation.layout.*</ID>
+    <ID>WildcardImport:ChessButtonDefaults.kt:import com.evglukhov.twobrotherschess.ui.theme.*</ID>
+    <ID>WildcardImport:ChessClockTest.kt:import com.evglukhov.twobrotherschess.chess.*</ID>
+    <ID>WildcardImport:ChessClockTest.kt:import org.junit.Assert.*</ID>
+    <ID>WildcardImport:ChessEngineTest.kt:import org.junit.Assert.*</ID>
+    <ID>WildcardImport:ChessLandingScreen.kt:import androidx.compose.foundation.layout.*</ID>
+    <ID>WildcardImport:ConnectedGameScreen.kt:import androidx.compose.foundation.layout.*</ID>
+    <ID>WildcardImport:ConnectedGameScreen.kt:import androidx.compose.runtime.*</ID>
+    <ID>WildcardImport:ConnectedGameScreen.kt:import com.evglukhov.twobrotherschess.ui.kit.*</ID>
+    <ID>WildcardImport:ConnectedGameScreen.kt:import com.evglukhov.twobrotherschess.ui.theme.*</ID>
+    <ID>WildcardImport:ExampleInstrumentedTest.kt:import org.junit.Assert.*</ID>
+    <ID>WildcardImport:ExampleUnitTest.kt:import org.junit.Assert.*</ID>
+    <ID>WildcardImport:FindGameScreen.kt:import androidx.compose.foundation.layout.*</ID>
+    <ID>WildcardImport:FindGameScreen.kt:import androidx.compose.material3.*</ID>
+    <ID>WildcardImport:FindGameScreen.kt:import androidx.compose.runtime.*</ID>
+    <ID>WildcardImport:FindGameScreen.kt:import com.evglukhov.twobrotherschess.ui.kit.*</ID>
+    <ID>WildcardImport:FindGameScreen.kt:import com.evglukhov.twobrotherschess.ui.theme.*</ID>
+    <ID>WildcardImport:GameAlerts.kt:import android.app.*</ID>
+    <ID>WildcardImport:GameAlerts.kt:import android.bluetooth.le.*</ID>
+    <ID>WildcardImport:GameAlerts.kt:import android.content.*</ID>
+    <ID>WildcardImport:GameAlertsTest.kt:import com.evglukhov.twobrotherschess.data.bluetooth.*</ID>
+    <ID>WildcardImport:GameAlertsTest.kt:import org.junit.Assert.*</ID>
+    <ID>WildcardImport:GameBoardScreen.kt:import androidx.compose.foundation.*</ID>
+    <ID>WildcardImport:GameBoardScreen.kt:import androidx.compose.foundation.layout.*</ID>
+    <ID>WildcardImport:GameBoardScreen.kt:import androidx.compose.material3.*</ID>
+    <ID>WildcardImport:GameBoardScreen.kt:import androidx.compose.runtime.*</ID>
+    <ID>WildcardImport:GameBoardScreen.kt:import androidx.compose.ui.semantics.*</ID>
+    <ID>WildcardImport:GameBoardScreen.kt:import androidx.compose.ui.unit.*</ID>
+    <ID>WildcardImport:GameBoardScreen.kt:import com.evglukhov.twobrotherschess.chess.*</ID>
+    <ID>WildcardImport:GameBoardScreen.kt:import com.evglukhov.twobrotherschess.game.*</ID>
+    <ID>WildcardImport:GameBoardScreen.kt:import com.evglukhov.twobrotherschess.ui.kit.*</ID>
+    <ID>WildcardImport:GameBoardScreen.kt:import com.evglukhov.twobrotherschess.ui.theme.*</ID>
+    <ID>WildcardImport:GameDialog.kt:import androidx.compose.foundation.*</ID>
+    <ID>WildcardImport:GameDialog.kt:import androidx.compose.foundation.layout.*</ID>
+    <ID>WildcardImport:GameDialog.kt:import androidx.compose.material3.*</ID>
+    <ID>WildcardImport:GameDialog.kt:import com.evglukhov.twobrotherschess.ui.screens.play.*</ID>
+    <ID>WildcardImport:GameDialog.kt:import com.evglukhov.twobrotherschess.ui.theme.*</ID>
+    <ID>WildcardImport:GameNavigation.kt:import androidx.compose.foundation.*</ID>
+    <ID>WildcardImport:GameNavigation.kt:import androidx.compose.foundation.layout.*</ID>
+    <ID>WildcardImport:GameNavigation.kt:import androidx.compose.material3.*</ID>
+    <ID>WildcardImport:GameNavigation.kt:import androidx.compose.runtime.*</ID>
+    <ID>WildcardImport:GameNavigation.kt:import androidx.compose.ui.geometry.*</ID>
+    <ID>WildcardImport:GameNavigation.kt:import androidx.compose.ui.graphics.*</ID>
+    <ID>WildcardImport:GameNavigation.kt:import androidx.compose.ui.semantics.*</ID>
+    <ID>WildcardImport:GameNavigation.kt:import com.evglukhov.twobrotherschess.chess.*</ID>
+    <ID>WildcardImport:GameNavigation.kt:import com.evglukhov.twobrotherschess.game.*</ID>
+    <ID>WildcardImport:GameNavigation.kt:import com.evglukhov.twobrotherschess.ui.theme.*</ID>
+    <ID>WildcardImport:GameNavigation.kt:import kotlinx.coroutines.*</ID>
+    <ID>WildcardImport:GameOptionsDialog.kt:import androidx.compose.foundation.layout.*</ID>
+    <ID>WildcardImport:GameOptionsDialog.kt:import com.evglukhov.twobrotherschess.ui.theme.*</ID>
+    <ID>WildcardImport:GamePanels.kt:import androidx.compose.foundation.*</ID>
+    <ID>WildcardImport:GamePanels.kt:import androidx.compose.foundation.layout.*</ID>
+    <ID>WildcardImport:GamePanels.kt:import androidx.compose.material3.*</ID>
+    <ID>WildcardImport:GamePanels.kt:import androidx.compose.runtime.*</ID>
+    <ID>WildcardImport:GamePanels.kt:import com.evglukhov.twobrotherschess.game.*</ID>
+    <ID>WildcardImport:GamePanels.kt:import com.evglukhov.twobrotherschess.ui.theme.*</ID>
+    <ID>WildcardImport:GameScene.kt:import androidx.compose.foundation.layout.*</ID>
+    <ID>WildcardImport:GameScene.kt:import androidx.compose.runtime.*</ID>
+    <ID>WildcardImport:GameScene.kt:import androidx.compose.ui.graphics.*</ID>
+    <ID>WildcardImport:GameScene.kt:import kotlin.math.*</ID>
+    <ID>WildcardImport:GameSession.kt:import com.evglukhov.twobrotherschess.chess.*</ID>
+    <ID>WildcardImport:GameSessionTest.kt:import com.evglukhov.twobrotherschess.chess.*</ID>
+    <ID>WildcardImport:GameSessionTest.kt:import org.junit.Assert.*</ID>
+    <ID>WildcardImport:HostingCard.kt:import androidx.compose.animation.core.*</ID>
+    <ID>WildcardImport:HostingCard.kt:import androidx.compose.foundation.layout.*</ID>
+    <ID>WildcardImport:HostingCard.kt:import com.evglukhov.twobrotherschess.ui.kit.*</ID>
+    <ID>WildcardImport:HostingCard.kt:import com.evglukhov.twobrotherschess.ui.theme.*</ID>
+    <ID>WildcardImport:IncomingInvitationCard.kt:import androidx.compose.foundation.layout.*</ID>
+    <ID>WildcardImport:IncomingInvitationCard.kt:import androidx.compose.ui.graphics.*</ID>
+    <ID>WildcardImport:IncomingInvitationCard.kt:import com.evglukhov.twobrotherschess.ui.kit.*</ID>
+    <ID>WildcardImport:IncomingInvitationCard.kt:import com.evglukhov.twobrotherschess.ui.theme.*</ID>
+    <ID>WildcardImport:IncomingInvitationTest.kt:import androidx.compose.ui.test.*</ID>
+    <ID>WildcardImport:LocalMenuButton.kt:import androidx.compose.foundation.layout.*</ID>
+    <ID>WildcardImport:LocalMenuButton.kt:import com.evglukhov.twobrotherschess.ui.kit.*</ID>
+    <ID>WildcardImport:LocalMenuButton.kt:import com.evglukhov.twobrotherschess.ui.theme.*</ID>
+    <ID>WildcardImport:MainBottomBarTest.kt:import androidx.compose.ui.test.*</ID>
+    <ID>WildcardImport:MainBottomNavigation.kt:import androidx.compose.foundation.layout.*</ID>
+    <ID>WildcardImport:MainBottomNavigation.kt:import androidx.compose.runtime.*</ID>
+    <ID>WildcardImport:MainBottomNavigation.kt:import androidx.compose.ui.graphics.*</ID>
+    <ID>WildcardImport:Multiplayer.kt:import androidx.compose.foundation.*</ID>
+    <ID>WildcardImport:Multiplayer.kt:import androidx.compose.foundation.layout.*</ID>
+    <ID>WildcardImport:Multiplayer.kt:import androidx.compose.material3.*</ID>
+    <ID>WildcardImport:Multiplayer.kt:import androidx.compose.runtime.*</ID>
+    <ID>WildcardImport:Multiplayer.kt:import androidx.compose.ui.graphics.*</ID>
+    <ID>WildcardImport:Multiplayer.kt:import com.evglukhov.twobrotherschess.ui.theme.*</ID>
+    <ID>WildcardImport:NearbySettings.kt:import androidx.compose.foundation.layout.*</ID>
+    <ID>WildcardImport:NearbySettings.kt:import androidx.compose.material3.*</ID>
+    <ID>WildcardImport:NearbySettings.kt:import androidx.compose.runtime.*</ID>
+    <ID>WildcardImport:NearbySettings.kt:import com.evglukhov.twobrotherschess.ui.kit.*</ID>
+    <ID>WildcardImport:PassAndPlayScreen.kt:import androidx.compose.foundation.layout.*</ID>
+    <ID>WildcardImport:PassAndPlayScreen.kt:import androidx.compose.material3.*</ID>
+    <ID>WildcardImport:PassAndPlayScreen.kt:import androidx.compose.runtime.*</ID>
+    <ID>WildcardImport:PassAndPlayScreen.kt:import com.evglukhov.twobrotherschess.ui.kit.*</ID>
+    <ID>WildcardImport:PassAndPlayScreen.kt:import com.evglukhov.twobrotherschess.ui.theme.*</ID>
+    <ID>WildcardImport:PassArtwork.kt:import androidx.compose.foundation.layout.*</ID>
+    <ID>WildcardImport:PassArtwork.kt:import com.evglukhov.twobrotherschess.ui.theme.*</ID>
+    <ID>WildcardImport:PassGameRoute.kt:import androidx.compose.runtime.*</ID>
+    <ID>WildcardImport:PassGameRoute.kt:import com.evglukhov.twobrotherschess.game.*</ID>
+    <ID>WildcardImport:PassGameTest.kt:import org.junit.Assert.*</ID>
+    <ID>WildcardImport:PassSettingsDialog.kt:import androidx.compose.foundation.*</ID>
+    <ID>WildcardImport:PassSettingsDialog.kt:import androidx.compose.foundation.layout.*</ID>
+    <ID>WildcardImport:PassSettingsDialog.kt:import androidx.compose.material3.*</ID>
+    <ID>WildcardImport:PassSettingsDialog.kt:import androidx.compose.ui.geometry.*</ID>
+    <ID>WildcardImport:PassSettingsDialog.kt:import androidx.compose.ui.graphics.*</ID>
+    <ID>WildcardImport:PassSettingsDialog.kt:import com.evglukhov.twobrotherschess.ui.kit.*</ID>
+    <ID>WildcardImport:PassSettingsDialog.kt:import com.evglukhov.twobrotherschess.ui.theme.*</ID>
+    <ID>WildcardImport:PeerGame.kt:import com.evglukhov.twobrotherschess.game.*</ID>
+    <ID>WildcardImport:PeerGame.kt:import java.io.*</ID>
+    <ID>WildcardImport:PeerGame.kt:import kotlinx.coroutines.*</ID>
+    <ID>WildcardImport:PeerGameTest.kt:import kotlinx.coroutines.*</ID>
+    <ID>WildcardImport:PeerGameTest.kt:import org.junit.Assert.*</ID>
+    <ID>WildcardImport:PeerReconnect.kt:import kotlinx.coroutines.*</ID>
+    <ID>WildcardImport:PhotoEditor.kt:import androidx.compose.foundation.*</ID>
+    <ID>WildcardImport:PhotoEditor.kt:import androidx.compose.foundation.layout.*</ID>
+    <ID>WildcardImport:PhotoEditor.kt:import androidx.compose.material3.*</ID>
+    <ID>WildcardImport:PhotoEditor.kt:import androidx.compose.runtime.*</ID>
+    <ID>WildcardImport:PhotoEditor.kt:import com.evglukhov.twobrotherschess.ui.theme.*</ID>
+    <ID>WildcardImport:PhotoEditor.kt:import kotlinx.coroutines.*</ID>
+    <ID>WildcardImport:PieceArt.kt:import androidx.compose.ui.graphics.*</ID>
+    <ID>WildcardImport:ProfileEditor.kt:import androidx.compose.foundation.*</ID>
+    <ID>WildcardImport:ProfileEditor.kt:import androidx.compose.foundation.layout.*</ID>
+    <ID>WildcardImport:ProfileEditor.kt:import androidx.compose.material3.*</ID>
+    <ID>WildcardImport:ProfileEditor.kt:import androidx.compose.runtime.*</ID>
+    <ID>WildcardImport:ProfileEditor.kt:import androidx.compose.ui.semantics.*</ID>
+    <ID>WildcardImport:ProfileEditor.kt:import com.evglukhov.twobrotherschess.ui.kit.*</ID>
+    <ID>WildcardImport:ProfileEditor.kt:import com.evglukhov.twobrotherschess.ui.theme.*</ID>
+    <ID>WildcardImport:ProfilePhoto.kt:import androidx.compose.runtime.*</ID>
+    <ID>WildcardImport:Setting.kt:import androidx.compose.ui.graphics.*</ID>
+    <ID>WildcardImport:SettingsDialog.kt:import androidx.compose.foundation.*</ID>
+    <ID>WildcardImport:SettingsDialog.kt:import androidx.compose.foundation.layout.*</ID>
+    <ID>WildcardImport:SettingsDialog.kt:import androidx.compose.material3.*</ID>
+    <ID>WildcardImport:SettingsDialog.kt:import androidx.compose.runtime.*</ID>
+    <ID>WildcardImport:SettingsDialog.kt:import com.evglukhov.twobrotherschess.ui.theme.*</ID>
+    <ID>WildcardImport:SettingsScreen.kt:import androidx.compose.foundation.*</ID>
+    <ID>WildcardImport:SettingsScreen.kt:import androidx.compose.foundation.layout.*</ID>
+    <ID>WildcardImport:SettingsScreen.kt:import androidx.compose.material3.*</ID>
+    <ID>WildcardImport:SettingsScreen.kt:import androidx.compose.runtime.*</ID>
+    <ID>WildcardImport:SettingsScreen.kt:import com.evglukhov.twobrotherschess.ui.kit.*</ID>
+    <ID>WildcardImport:SettingsScreen.kt:import com.evglukhov.twobrotherschess.ui.theme.*</ID>
+    <ID>WildcardImport:SideDialog.kt:import androidx.compose.foundation.*</ID>
+    <ID>WildcardImport:SideDialog.kt:import androidx.compose.foundation.layout.*</ID>
+    <ID>WildcardImport:SideDialog.kt:import androidx.compose.material3.*</ID>
+    <ID>WildcardImport:SideDialog.kt:import androidx.compose.runtime.*</ID>
+    <ID>WildcardImport:SideDialog.kt:import androidx.compose.ui.graphics.*</ID>
+    <ID>WildcardImport:SideDialog.kt:import androidx.compose.ui.semantics.*</ID>
+    <ID>WildcardImport:SideDialog.kt:import com.evglukhov.twobrotherschess.ui.theme.*</ID>
+    <ID>WildcardImport:SplashScreen.kt:import androidx.compose.foundation.layout.*</ID>
+    <ID>WildcardImport:TimeControlDialog.kt:import androidx.compose.foundation.*</ID>
+    <ID>WildcardImport:TimeControlDialog.kt:import androidx.compose.foundation.layout.*</ID>
+    <ID>WildcardImport:TimeControlDialog.kt:import androidx.compose.material3.*</ID>
+    <ID>WildcardImport:TimeControlDialog.kt:import androidx.compose.ui.geometry.*</ID>
+    <ID>WildcardImport:TimeControlDialog.kt:import androidx.compose.ui.graphics.*</ID>
+    <ID>WildcardImport:TimeControlDialog.kt:import com.evglukhov.twobrotherschess.ui.kit.*</ID>
+    <ID>WildcardImport:TimeControlDialog.kt:import com.evglukhov.twobrotherschess.ui.theme.*</ID>
+    <ID>WildcardImport:VoiceChat.kt:import android.media.*</ID>
+    <ID>WildcardImport:VoiceChat.kt:import kotlinx.coroutines.*</ID>
+    <ID>WildcardImport:VoiceChat.kt:import kotlinx.coroutines.flow.*</ID>
+    <ID>WildcardImport:VoiceFrameTest.kt:import java.io.*</ID>
+    <ID>WildcardImport:VoiceFrameTest.kt:import org.junit.Assert.*</ID>
+    <ID>WildcardImport:VoiceLink.kt:import kotlinx.coroutines.*</ID>
+    <ID>WildcardImport:VoicePanel.kt:import androidx.compose.foundation.*</ID>
+    <ID>WildcardImport:VoicePanel.kt:import androidx.compose.foundation.layout.*</ID>
+    <ID>WildcardImport:VoicePanel.kt:import androidx.compose.material3.*</ID>
+    <ID>WildcardImport:VoicePanel.kt:import androidx.compose.runtime.*</ID>
+    <ID>WildcardImport:VoicePanel.kt:import androidx.compose.ui.semantics.*</ID>
+    <ID>WildcardImport:VoicePanel.kt:import androidx.lifecycle.*</ID>
+    <ID>WildcardImport:VoicePanel.kt:import com.evglukhov.twobrotherschess.data.bluetooth.*</ID>
+    <ID>WildcardImport:VoicePanel.kt:import com.evglukhov.twobrotherschess.ui.screens.settings.*</ID>
+    <ID>WildcardImport:VoicePanel.kt:import com.evglukhov.twobrotherschess.ui.theme.*</ID>
+    <ID>WildcardImport:VoicePanelTest.kt:import androidx.compose.foundation.layout.*</ID>
+    <ID>WildcardImport:VoicePanelTest.kt:import androidx.compose.runtime.*</ID>
+    <ID>WildcardImport:VoicePanelTest.kt:import androidx.compose.ui.test.*</ID>
+    <ID>WildcardImport:VoicePanelTest.kt:import com.evglukhov.twobrotherschess.data.bluetooth.*</ID>
+    <ID>WildcardImport:VoicePanelTest.kt:import com.evglukhov.twobrotherschess.ui.screens.board.*</ID>
+    <ID>WildcardImport:VoicePanelTest.kt:import com.evglukhov.twobrotherschess.ui.screens.settings.*</ID>
+    <ID>WildcardImport:VoiceSettings.kt:import android.media.*</ID>
+    <ID>WildcardImport:VoiceSettings.kt:import androidx.compose.foundation.*</ID>
+    <ID>WildcardImport:VoiceSettings.kt:import androidx.compose.foundation.layout.*</ID>
+    <ID>WildcardImport:VoiceSettings.kt:import androidx.compose.material3.*</ID>
+    <ID>WildcardImport:VoiceSettings.kt:import androidx.compose.runtime.*</ID>
+    <ID>WildcardImport:VoiceSettings.kt:import androidx.lifecycle.*</ID>
+    <ID>WildcardImport:VoiceSettings.kt:import com.evglukhov.twobrotherschess.ui.theme.*</ID>
+    <ID>WildcardImport:VoiceSettings.kt:import kotlinx.coroutines.*</ID>
+    <ID>WildcardImport:VoiceSettingsTest.kt:import org.junit.Assert.*</ID>
+    <ID>WildcardImport:WoodenBoard.kt:import androidx.compose.foundation.layout.*</ID>
+    <ID>WildcardImport:WoodenBoard.kt:import androidx.compose.ui.geometry.*</ID>
+    <ID>WildcardImport:WoodenBoard.kt:import androidx.compose.ui.graphics.*</ID>
+  </CurrentIssues>
+</SmellBaseline>

@@ -14,7 +14,6 @@
     <string name="profile_remove">Удалить фото</string>
     <string name="profile_large">Выберите файл до 5 МБ.</string>
     <string name="profile_invalid">Не удалось открыть фото. Выберите JPG, PNG или WebP.</string>
-    <string name="profile_missing">Фото недоступно. Выберите другое.</string>
     <string name="profile_portrait">Портрет %1$d</string>
     <string name="profile_edit">Изменить аватар</string>
     <string-array name="profile_symbols">

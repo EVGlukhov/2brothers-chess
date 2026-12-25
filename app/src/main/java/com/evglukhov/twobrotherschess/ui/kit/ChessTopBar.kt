@@ -7,11 +7,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -19,7 +17,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
@@ -109,30 +106,5 @@ internal fun ChessTopBar(
         ) {
             PlayerAvatar(session?.prefs ?: AppPreferences(), 40.dp)
         }
-    }
-}
-
-@Composable
-internal fun ChessBoardIcon(modifier: Modifier = Modifier) {
-    val tint = LocalContentColor.current
-
-    Canvas(modifier = modifier) {
-        val cell = size.minDimension / 4f
-        repeat(4) { row ->
-            repeat(4) { column ->
-                if ((row + column) % 2 == 0) {
-                    drawRect(
-                        color = tint,
-                        topLeft = Offset(column * cell, row * cell),
-                        size = Size(cell, cell)
-                    )
-                }
-            }
-        }
-        drawRect(
-            color = tint,
-            size = size,
-            style = Stroke(width = size.minDimension * 0.06f)
-        )
     }
 }

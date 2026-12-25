@@ -1,8 +1,8 @@
 package com.evglukhov.twobrotherschess.ui.screens
 
+import androidx.core.net.toUri
 import android.Manifest
 import android.content.Intent
-import android.net.Uri
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -66,7 +66,7 @@ internal fun NearbySettings(modifier: Modifier, onBack: () -> Unit) {
                         background.launch(Manifest.permission.ACCESS_BACKGROUND_LOCATION)
                     } else {
                         settings.launch(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                            Uri.parse("package:" + context.packageName)))
+                            ("package:" + context.packageName).toUri()))
                     }
                 }) { Text(stringResource(R.string.nav_settings)) }
             }

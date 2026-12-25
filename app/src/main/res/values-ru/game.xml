@@ -9,8 +9,6 @@
     <string name="game_fifty">Ничья · 50 ходов</string>
     <string name="game_seventy">Ничья · 75 ходов</string>
     <string name="game_check">Шах</string>
-    <string name="game_select">Выберите фигуру, затем поле для хода</string>
-    <string name="game_demo">Просмотр 3D · Пример позиции</string>
     <string name="game_confirm">Сделать ход %1$s?</string>
     <string name="game_move">Ходить</string>
     <string name="game_promote">Превращение пешки</string>
@@ -47,7 +45,6 @@
     <string name="game_time_draw">Время истекло · Ничья</string>
     <string name="game_close">Закрыть</string>
     <string name="game_no_time">Без ограничения времени</string>
-    <string name="game_over">Партия завершена</string>
     <string name="game_confirm_title">Подтверждение хода</string>
     <string name="pause_hint">Партия приостановлена. Продолжите игру или выйдите.</string>
     <string name="leave_title">Выйти из игры?</string>
@@ -81,7 +78,6 @@
     <string name="peer_lost">Связь потеряна</string>
     <string name="peer_ended">Соединение Bluetooth прервано.</string>
     <string name="peer_menu">Меню игры</string>
-    <string name="peer_running">Пока меню открыто, игра продолжается.</string>
     <string name="peer_swap">Сыграть ещё раз со сменой цветов?</string>
     <string name="peer_draw">Соперник предлагает ничью.</string>
     <string name="peer_left">Соперник вышел</string>
@@ -101,5 +97,4 @@
     <string name="peer_undo">Отменить последний ход и восстановить время?</string>
     <string name="peer_restart">Начать заново с теми же цветами и контролем времени?</string>
     <string name="peer_paused">Часы остановлены. Для продолжения нужно согласие обоих игроков.</string>
-    <string name="peer_unknown_time">Контроль времени не указан</string>
 </resources>

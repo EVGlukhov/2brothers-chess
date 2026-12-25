@@ -129,7 +129,7 @@ internal fun SettingsPanel(
                         Preference.Increment to R.string.settings_increment)) {
                         val range = keyTime.allowed
                         Text(stringResource(label) + " · " + prefs[keyTime], Modifier.padding(top = 12.dp), color = ChessOnBackground)
-                        Slider(value = prefs[keyTime].toFloat(), onValueChange = { set(keyTime, it.toInt()) },
+                        SettingsSlider(value = prefs[keyTime].toFloat(), onValueChange = { set(keyTime, it.toInt()) },
                             valueRange = range.first.toFloat()..range.last.toFloat(), steps = range.last - range.first - 1)
                     }
                 }

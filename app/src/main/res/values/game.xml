@@ -9,8 +9,6 @@
     <string name="game_fifty">Draw · 50 moves</string>
     <string name="game_seventy">Draw · 75 moves</string>
     <string name="game_check">Check</string>
-    <string name="game_select">Select a piece, then a destination</string>
-    <string name="game_demo">3D preview · Sample position</string>
     <string name="game_confirm">Play %1$s?</string>
     <string name="game_move">Move</string>
     <string name="game_promote">Promote pawn</string>
@@ -47,7 +45,6 @@
     <string name="game_time_draw">Time expired · Draw</string>
     <string name="game_close">Close</string>
     <string name="game_no_time">No time limit</string>
-    <string name="game_over">Game over</string>
     <string name="game_confirm_title">Confirm move</string>
     <string name="pause_hint">Your game is on hold. Resume or leave the game.</string>
     <string name="leave_title">Leave Game?</string>
@@ -81,7 +78,6 @@
     <string name="peer_lost">Connection lost</string>
     <string name="peer_ended">The Bluetooth session has ended.</string>
     <string name="peer_menu">Game menu</string>
-    <string name="peer_running">The game continues while this menu is open.</string>
     <string name="peer_swap">Play again with colors swapped?</string>
     <string name="peer_draw">Your opponent offers a draw.</string>
     <string name="peer_left">Opponent left</string>
@@ -101,5 +97,4 @@
     <string name="peer_undo">Take back the last move and restore the clocks?</string>
     <string name="peer_restart">Start over with the same colors and time control?</string>
     <string name="peer_paused">Both clocks are stopped. Both players must agree to resume.</string>
-    <string name="peer_unknown_time">Time control not advertised</string>
 </resources>
