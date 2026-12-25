@@ -7,7 +7,7 @@ import androidx.core.content.edit
 internal enum class Preference(val initial: Int = 0, val allowed: IntRange = 0..1) {
     Language(0, 0..4), Theme(0, 0..2), ManualTheme,
     Invitations(1), Turn(1), Results(1), Achievements, News,
-    AutoRotate(1), BoardStyle(0, 0..5), Dimensions, PieceSet(0, 0..2), PieceColor,
+    AutoRotate(1), BoardStyle(0, 0..5), Dimensions, BoardAngle(1, 0..2), PieceSet(0, 0..2), PieceColor,
     Orientation, Confirm, Legal(1), Coordinates(1), Highlight(1), Animation(2, 0..3),
     Sound(1), Vibration(1), Volume(80, 0..100),
     Time(0, 0..4), Minutes(15, 1..180), Increment(0, 0..60), GameType(0, 0..2),

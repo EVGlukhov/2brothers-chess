@@ -47,7 +47,7 @@ internal fun BoardOptions(prefs: AppPreferences, set: (Preference, Int) -> Unit)
                     Column(Modifier.weight(1f).choice(index == prefs[key]) { set(key, index) }
                         .padding(6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         if (boards) {
-                            BoardSample(index, prefs[Preference.Dimensions] == 1)
+                            BoardSample(index)
                         } else {
                             Box(Modifier.fillMaxWidth().aspectRatio(1f), contentAlignment = Alignment.Center) {
                                 Text(if (index == 1) "♘" else "♞",
@@ -67,9 +67,11 @@ internal fun BoardOptions(prefs: AppPreferences, set: (Preference, Int) -> Unit)
         }
     }
     Spacer(Modifier.height(12.dp))
-    val option = if (boards) Preference.Dimensions else Preference.PieceColor
-    Segments(stringArrayResource(if (boards) R.array.settings_dimensions else R.array.settings_materials),
-        prefs[option]) { set(option, it) }
+    if (!boards) {
+        Segments(stringArrayResource(R.array.settings_materials), prefs[Preference.PieceColor]) {
+            set(Preference.PieceColor, it)
+        }
+    }
 }
 
 @Composable
@@ -92,7 +94,7 @@ internal fun OrientationOptions(prefs: AppPreferences, set: (Preference, Int) ->
             Column(Modifier.weight(1f).choice(index == prefs[Preference.Orientation]) {
                 set(Preference.Orientation, index)
             }.padding(9.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                BoardSample(prefs[Preference.BoardStyle], false, index)
+                BoardSample(prefs[Preference.BoardStyle], index)
                 Text(label, Modifier.padding(top = 8.dp), color = ChessOnBackground,
                     textAlign = TextAlign.Center, style = MaterialTheme.typography.labelLarge)
             }
@@ -101,14 +103,9 @@ internal fun OrientationOptions(prefs: AppPreferences, set: (Preference, Int) ->
 }
 
 @Composable
-private fun BoardSample(style: Int, perspective: Boolean, orientation: Int? = null) {
+private fun BoardSample(style: Int, orientation: Int? = null) {
     val (light, dark) = palettes[style]
-    Box(Modifier.fillMaxWidth().aspectRatio(1f).graphicsLayer {
-        if (perspective) {
-            rotationX = 44f
-            cameraDistance = 180f * density
-        }
-    }.clip(RoundedCornerShape(8.dp))) {
+    Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(8.dp))) {
         Canvas(Modifier.matchParentSize()) {
             val cell = size.width / 8
             drawRect(light)

@@ -145,6 +145,7 @@ private fun SettingsRow(
         Setting.Profile -> prefs.playerName.ifBlank { stringResource(item.prompt) }
         Setting.Sync -> stringResource(R.string.settings_sync_hint)
         Setting.Privacy -> stringResource(R.string.settings_privacy_hint)
+        Setting.BoardView -> stringResource(R.string.board_view_hint)
         Setting.Board -> stringArrayResource(R.array.settings_styles)[prefs[Preference.BoardStyle]] +
             " · " + stringArrayResource(R.array.settings_sets)[prefs[Preference.PieceSet]]
         else -> null

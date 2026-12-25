@@ -20,9 +20,36 @@ data class GameState(
     val position: ChessPosition,
     val moves: List<ChessMove>,
     val claimedDraw: Ending? = null,
+    val capturesByPly: List<Char?> = emptyList(),
+    val timedOut: PlayerColor? = null,
 ) {
     val ending: Ending? get() = position.ending ?: claimedDraw
-    val isFinished: Boolean get() = ending != null
+    val isFinished: Boolean get() = ending != null || timedOut != null
+    val materialBalance: Int = position.pieces.values.sumOf { piece ->
+        val value = when (piece.lowercaseChar()) {
+            'q' -> 9
+            'r' -> 5
+            'n', 'b' -> 3
+            'p' -> 1
+            else -> 0
+        }
+        if (piece.isUpperCase()) value else -value
+    }
+
+    val winner: PlayerColor? get() {
+        val loser = timedOut ?: return position.winner
+        val opponent = if (loser == PlayerColor.WHITE) PlayerColor.BLACK else PlayerColor.WHITE
+        val pieces = position.pieces.values.filter { it.isUpperCase() == (opponent == PlayerColor.WHITE) }
+            .map { it.lowercaseChar() }.filterNot { it == 'k' }
+        if (pieces.isEmpty()) return null
+        if (pieces.size == 1) {
+            val defenders = position.pieces.values.filter { it.isUpperCase() == (loser == PlayerColor.WHITE) }
+                .map { it.lowercaseChar() }
+            if (pieces.single() == 'n' && defenders.all { it in "kq" }) return null
+            if (pieces.single() == 'b' && defenders.all { it in "kqr" }) return null
+        }
+        return opponent
+    }
     val ply: Int get() = moves.size
 }
 
@@ -42,8 +69,16 @@ class GameSession(
         if (request.ply != state.ply) return Rejection.OUT_OF_ORDER
         if (request.side != state.position.turn) return Rejection.WRONG_TURN
         if (!engine.play(request.uci)) return Rejection.ILLEGAL_MOVE
-        state = GameState(engine.position, state.moves + state.position.legalMoves.single { it.uci == request.uci })
+        val move = state.position.legalMoves.single { it.uci == request.uci }
+        val board = state.position.pieces
+        val captured = board[move.to] ?: if (board[move.from]?.lowercaseChar() == 'p' &&
+            move.from[0] != move.to[0]) board["${move.to[0]}${move.from[1]}"] else null
+        state = GameState(engine.position, state.moves + move, capturesByPly = state.capturesByPly + captured)
         return null
+    }
+
+    fun expire() {
+        if (!state.isFinished) state = state.copy(timedOut = state.position.turn)
     }
 
     fun claimDraw(side: PlayerColor): Boolean {
@@ -55,7 +90,7 @@ class GameSession(
 
     fun undo(): Boolean {
         if (!engine.undo()) return false
-        state = GameState(engine.position, engine.history)
+        state = GameState(engine.position, engine.history, capturesByPly = state.capturesByPly.dropLast(1))
         return true
     }
 
@@ -65,6 +100,14 @@ class GameSession(
         val text = engine.pgn()
             .replace("[White \"?\"]", "[White \"${escape(config.white)}\"]")
             .replace("[Black \"?\"]", "[Black \"${escape(config.black)}\"]")
+        if (state.timedOut != null) {
+            val result = when (state.winner) {
+                PlayerColor.WHITE -> "1-0"
+                PlayerColor.BLACK -> "0-1"
+                null -> "1/2-1/2"
+            }
+            return text.replace("[Result \"*\"]", "[Result \"$result\"]").removeSuffix("*") + result
+        }
         if (state.claimedDraw == null) return text
         return text.replace("[Result \"*\"]", "[Result \"1/2-1/2\"]").removeSuffix("*") + "1/2-1/2"
     }

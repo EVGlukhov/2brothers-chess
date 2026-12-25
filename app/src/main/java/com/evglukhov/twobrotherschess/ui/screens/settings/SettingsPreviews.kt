@@ -31,6 +31,14 @@ private fun CustomPhotoPreview() {
     }
 }
 
+@Preview(device = "spec:width=360dp,height=660dp,dpi=160")
+@Composable
+private fun BoardViewPreview() {
+    TwoBrothersChessTheme {
+        SettingsPanel(Setting.BoardView, AppPreferences().updated(Preference.Dimensions, 1), "1.0", {}, {})
+    }
+}
+
 @Preview(widthDp = 390, heightDp = 850, device = "spec:width=390dp,height=850dp,dpi=160")
 @Composable
 private fun SettingsPreview() {

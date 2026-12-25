@@ -3,8 +3,11 @@ package com.evglukhov.twobrotherschess.ui.screens.play
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.evglukhov.twobrotherschess.R
 import com.evglukhov.twobrotherschess.game.*
@@ -12,12 +15,25 @@ import com.evglukhov.twobrotherschess.ui.screens.board.BoardModel
 import com.evglukhov.twobrotherschess.ui.screens.board.GameBoardScreen
 import com.evglukhov.twobrotherschess.ui.screens.settings.LocalPlayerSettings
 import com.evglukhov.twobrotherschess.ui.screens.settings.Preference
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.delay
+
+private fun nowMs() = System.nanoTime() / 1_000_000L
 
 internal class PassGameViewModel(private val saved: SavedStateHandle) : ViewModel() {
     val rotate = saved.get<String>("rotate").toBoolean()
     private val minutes = saved.get<String>("minutes")?.toIntOrNull()?.takeIf { it > 0 }
+    private val clock = minutes?.let { ChessClock(it, saved = saved["clock"]) }
     private var session: GameSession? = null
+    private var visible = false
+    val config get() = checkNotNull(session).config
     var state by mutableStateOf<GameState?>(null)
+        private set
+    var previous by mutableStateOf<GameState?>(null)
+        private set
+    var reading by mutableStateOf(clock?.read(0))
+        private set
+    var paused by mutableStateOf(saved.get<Boolean>("paused") ?: false)
         private set
 
     fun start(white: String, black: String) {
@@ -26,24 +42,75 @@ internal class PassGameViewModel(private val saved: SavedStateHandle) : ViewMode
         saved["white"] = config.white
         saved["black"] = config.black
         val history = saved.get<ArrayList<String>>("moves").orEmpty()
-        session = GameSession.restore(config, history)
-        state = session?.state
+        val game = GameSession.restore(config, history)
+        session = game
+        if (reading?.get(game.state.position.turn) == 0L) game.expire()
+        state = game.state
     }
 
-    fun move(uci: String) {
+    fun setVisible(value: Boolean, now: Long = nowMs()) {
+        visible = value
+        syncClock(now)
+    }
+
+    fun togglePause() {
+        paused = !paused
+        saved["paused"] = paused
+        syncClock(nowMs())
+    }
+
+    private fun syncClock(now: Long) {
         val game = session ?: return
+        val timer = clock ?: return
+        if (visible && !paused && previous == null && !game.state.isFinished) timer.resume(game.state.position.turn, now)
+        else timer.pause(now)
+        tick(now)
+        saved["clock"] = timer.save(now)
+    }
+
+    fun tick(now: Long = nowMs()) {
+        val game = session ?: return
+        val timer = clock ?: return
+        val time = timer.read(now)
+        reading = time
+        if (!game.state.isFinished && time[game.state.position.turn] == 0L) {
+            timer.pause(now)
+            game.expire()
+            state = game.state
+            saved["clock"] = timer.save(now)
+        }
+    }
+
+    fun finishTransition(now: Long = nowMs()) {
+        if (previous == null) return
+        previous = null
+        syncClock(now)
+    }
+
+    fun move(uci: String, now: Long = nowMs(), animate: Boolean = false) {
+        val game = session ?: return
+        if (paused || previous != null) return
+        tick(now)
         val before = game.state
-        if (game.submit(MoveRequest(before.position.turn, before.ply, uci)) == null) publish(game)
+        if (game.submit(MoveRequest(before.position.turn, before.ply, uci)) == null) {
+            clock?.moved(before.position.turn, now)
+            if (animate) previous = before
+            publish(game, now)
+        }
     }
 
     fun undo() {
         val game = session ?: return
-        if (game.undo()) publish(game)
+        if (!paused && previous == null && game.undo()) {
+            clock?.undo()
+            publish(game, nowMs())
+        }
     }
 
-    private fun publish(game: GameSession) {
+    private fun publish(game: GameSession, now: Long) {
         state = game.state
         saved["moves"] = ArrayList(game.state.moves.map { it.uci })
+        syncClock(now)
     }
 }
 
@@ -58,14 +125,39 @@ internal fun PassGameRoute(
     val guest = stringResource(R.string.game_guest)
     LaunchedEffect(model) { model.start(prefs.playerName, guest) }
     val state = model.state ?: return
+    val owner = LocalLifecycleOwner.current
+    LaunchedEffect(owner, model, model.paused, state.isFinished) {
+        owner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            model.setVisible(true)
+            try {
+                if (model.paused || state.isFinished || model.config.minutesPerPlayer == null) awaitCancellation()
+                while (true) {
+                    delay(200)
+                    model.tick()
+                }
+            } finally {
+                model.setVisible(false)
+            }
+        }
+    }
     GameBoardScreen(
         state = state,
+        config = model.config,
+        profile = prefs,
+        clock = { model.reading },
+        paused = model.paused,
+        onPause = model::togglePause,
         rotate = model.rotate,
+        startIn3D = prefs[Preference.Dimensions] == 1,
+        boardAngle = prefs[Preference.BoardAngle],
+        blackAtBottom = prefs[Preference.Orientation] == 1,
         showMoves = prefs[Preference.Legal] == 1,
         showCoordinates = prefs[Preference.Coordinates] == 1,
         showLast = prefs[Preference.Highlight] == 1,
         confirmMoves = prefs[Preference.Confirm] == 1,
-        onMove = model::move,
+        previous = model.previous,
+        onTransitionEnd = { model.finishTransition() },
+        onMove = { model.move(it, animate = true) },
         onUndo = model::undo,
         boardModel = boardModel,
         onBack = onBackClick,

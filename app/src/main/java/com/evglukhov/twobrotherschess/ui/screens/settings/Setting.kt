@@ -28,6 +28,7 @@ internal enum class Setting(
     Notifications(R.string.settings_notifications, R.string.settings_notifications_hint),
     Nearby(R.string.settings_nearby, R.string.nearby_notifications),
     Rotate(R.string.settings_rotate, R.string.settings_rotate_hint, Preference.AutoRotate),
+    BoardView(R.string.board_view, R.string.board_view_prompt, Preference.Dimensions, R.array.settings_dimensions),
     Board(R.string.settings_board, R.string.settings_board_hint),
     Orientation(R.string.settings_orientation, R.string.settings_orientation_hint, Preference.Orientation, R.array.settings_views),
     Legal(R.string.settings_legal, R.string.settings_legal_hint, Preference.Legal),
@@ -48,7 +49,7 @@ internal enum class Setting(
 internal val groups = listOf(
     R.string.settings_account to listOf(Setting.Profile),
     R.string.settings_general to listOf(Setting.Language, Setting.Theme, Setting.System, Setting.Notifications, Setting.Nearby),
-    R.string.settings_game_board to listOf(Setting.Rotate, Setting.Board, Setting.Orientation, Setting.Legal, Setting.Coordinates),
+    R.string.settings_game_board to listOf(Setting.BoardView, Setting.Board, Setting.Rotate, Setting.Orientation, Setting.Legal, Setting.Coordinates),
     R.string.settings_gameplay to listOf(Setting.Animation, Setting.Confirm, Setting.Highlight),
     R.string.settings_audio to listOf(Setting.Sound, Setting.Vibration, Setting.Volume),
     R.string.settings_defaults to listOf(Setting.Time, Setting.Type),
@@ -67,6 +68,7 @@ internal fun SettingIcon(item: Setting, size: Dp = 24.dp) {
             Setting.Notifications -> "M3,18h18l-2,-4v-4a7,7 0,0 0,-14,0v4Z M10,21q2,2 4,0 M12,2v1"
             Setting.Nearby -> "M6,6l12,12 -6,5V1l6,5L6,18"
             Setting.Rotate -> "M3,10a9,9 0,0 1,17,-2 M20,4v5h-5 M21,14a9,9 0,0 1,-17,2 M4,20v-5h5"
+            Setting.BoardView -> "M12,2L22,7V17L12,22L2,17V7Z M2,7L12,12L22,7 M12,12V22"
             Setting.Board -> "M4,21h16 M6,18Q4,10 11,7L8,3L15,4L21,11L18,14L14,12Q12,16 17,18Z M14,8h.1"
             Setting.Orientation -> "M2,12Q12,-3 22,12Q12,27 2,12Z M12,9a3,3 0,1 0,.01,0"
             Setting.Legal -> "M13,1L4,14H11L9,23L20,10H13Z"

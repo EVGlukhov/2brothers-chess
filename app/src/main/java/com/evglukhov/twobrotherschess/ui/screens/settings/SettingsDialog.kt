@@ -74,6 +74,7 @@ internal fun SettingsPanel(
         onDone = done,
     ) {
         when (item) {
+            Setting.BoardView -> BoardViewOptions(prefs, ::set)
             Setting.Board -> BoardOptions(prefs, ::set)
             Setting.Orientation -> OrientationOptions(prefs, ::set)
             Setting.Profile -> ProfileEditor(prefs, update)

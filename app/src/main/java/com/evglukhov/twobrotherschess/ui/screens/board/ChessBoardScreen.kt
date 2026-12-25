@@ -25,6 +25,8 @@ import com.evglukhov.twobrotherschess.ui.kit.ChessUi
 import com.evglukhov.twobrotherschess.ui.kit.chessSelection
 import com.evglukhov.twobrotherschess.ui.theme.ChessOutline
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.unit.IntSize
+import io.github.sceneview.node.ModelNode as SceneModel
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -37,6 +39,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -116,11 +120,11 @@ internal fun ChessBoardScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .padding(horizontal = ChessUi.inset, vertical = ChessUi.topInset),
+            .padding(vertical = ChessUi.topInset),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = ChessUi.inset),
             verticalAlignment = Alignment.CenterVertically
         ) {
             ChessBackButton(onBackClick)
@@ -153,6 +157,7 @@ internal fun ChessBoardScreen(
                 ChessBoard2D(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .padding(horizontal = ChessUi.inset)
                         .aspectRatio(1f)
                 )
             }
@@ -229,7 +234,21 @@ private fun BoardModeOption(
     }
 }
 
-private class BoardCameraManipulator(eye: Position, private val center: Position) :
+private val previewPieces = buildMap {
+    for ((rank, row) in mapOf(1 to "RNBQKBNR", 2 to "PPPPPPPP", 7 to "pppppppp", 8 to "rnbqkbnr")) {
+        row.forEachIndexed { file, piece -> put("${'a' + file}$rank", piece) }
+    }
+    remove("e2")
+    remove("e7")
+    put("e4", 'P')
+    put("e6", 'p')
+}
+
+private class BoardCameraManipulator(
+    eye: Position,
+    private val center: Position,
+    private val onOrbit: (Position) -> Unit
+) :
     CameraGestureDetector.DefaultCameraManipulator(eyePosition = eye, targetPosition = center) {
 
     override fun getTransform(): Transform {
@@ -239,12 +258,15 @@ private class BoardCameraManipulator(eye: Position, private val center: Position
         val width = abs(right.x) + abs(right.z)
         return Transform(pose).apply {
             position = center + (pose.position - center) * width
+            onOrbit(position)
         }
     }
 }
 
 @Composable
-internal fun ChessBoard3D(boardModel: BoardModel, visible: Boolean) {
+internal fun ChessBoard3D(boardModel: BoardModel, visible: Boolean, game: GameScene? = null) {
+    var activeModel by remember(boardModel) { mutableStateOf<SceneModel?>(null) }
+    var viewport by remember { mutableStateOf(IntSize.Zero) }
     val modelLoader = boardModel.loader
     val loadState = boardModel.state
     val engine = modelLoader.engine
@@ -256,42 +278,57 @@ internal fun ChessBoard3D(boardModel: BoardModel, visible: Boolean) {
             indirectLight?.intensity = 4_200f
         }
     }
-    // A shorter lens makes the near rank larger while retaining the whole frame.
-    val eye = Position(x = 0f, y = 2.43f, z = 2.28f)
-    val target = Position(x = 0f, y = 0.085f, z = 0f)
+    val framing = remember(game?.angle) { BoardCamera(game?.angle ?: 1) }
+    val eye = framing.eye(1f)
+    val motion = game?.transition
+    val pieces = if (motion != null && motion.moving) motion.before.position.pieces
+        else game?.state?.position?.pieces ?: previewPieces
+    var previewEye by remember { mutableStateOf(eye) }
+    val target = framing.target
     val cameraNode = rememberCameraNode(engine) {
         setExposure(16f, 1f / 125f, 270f)
         position = eye
         lookAt(target)
-        focusDistance = 3.27f
+        focusDistance = framing.distance
     }
     val cameraManipulator = rememberCameraManipulator(
         orbitHomePosition = eye,
         targetPosition = target
     ) {
-        BoardCameraManipulator(eye, target)
+        BoardCameraManipulator(eye, target) { next ->
+            // Ignore sub-pixel jitter while the preview camera settles.
+            if (abs(next.x - previewEye.x) + abs(next.y - previewEye.y) +
+                abs(next.z - previewEye.z) > .06f
+            ) previewEye = next
+        }
     }
     val mainLightNode = rememberMainLightNode(engine) {
-        intensity = 52_000f
-        color = colorOf(1f, 0.84f, 0.65f)
-        lightDirection = Direction(x = -0.38f, y = -1f, z = 0.48f)
+        intensity = 57_000f
+        color = colorOf(1f, 0.88f, 0.75f)
+        lightDirection = Direction(x = -0.47f, y = -1f, z = 0.26f)
         isShadowCaster = true
         updateShadowOptions {
-            mapSize = 512
-            vsm = LightManager.ShadowOptions.Vsm(false, 9f)
+            mapSize = 1024
+            vsm = LightManager.ShadowOptions.Vsm(false, 5f)
         }
     }
     Box(
         modifier = Modifier
             .fillMaxSize()
             .alpha(if (visible) 1f else 0f)
-            .background(
-                Brush.radialGradient(
-                    0f to Color(0xB978441B),
-                    0.68f to Color(0x66281004),
-                    1f to Color.Transparent
+            .drawWithCache {
+                // Backlight the far rank so ebony pieces stand out against the background.
+                val span = size.minDimension
+                val glowY = size.height / 2f - .31f * span
+                val glow = Brush.radialGradient(
+                    0f to Color(0xB079431A),
+                    .6f to Color(0x66542E12),
+                    1f to Color.Transparent,
+                    center = Offset(size.width / 2f, glowY),
+                    radius = minOf(.59f * span, glowY)
                 )
-            ),
+                onDrawBehind { drawRect(glow) }
+            },
         contentAlignment = Alignment.Center
     ) {
         SceneView(
@@ -300,7 +337,8 @@ internal fun ChessBoard3D(boardModel: BoardModel, visible: Boolean) {
                 .onSizeChanged { size ->
                     // Filament uses a vertical field of view. Fit the board to the shorter edge.
                     if (size.width > 0 && size.height > 0) {
-                        cameraNode.focalLength = 71.0 * minOf(size.width, size.height) / size.height
+                        viewport = size
+                        cameraNode.focalLength = framing.lens(size, game?.coordinates ?: true)
                     }
                 },
             engine = engine,
@@ -308,7 +346,7 @@ internal fun ChessBoard3D(boardModel: BoardModel, visible: Boolean) {
             view = view,
             modelLoader = modelLoader,
             cameraNode = cameraNode,
-            cameraManipulator = cameraManipulator,
+            cameraManipulator = if (game == null) cameraManipulator else null,
             onTouchEvent = { _, _ -> !visible },
             environment = environment,
             mainLightNode = mainLightNode,
@@ -322,39 +360,60 @@ internal fun ChessBoard3D(boardModel: BoardModel, visible: Boolean) {
                     modelInstance = loadState.instance,
                     scaleToUnits = 1f,
                     apply = {
-                        // Preview 1.e4 e6. The imported pawn meshes have non-uniform
-                        // scale. Only replace the translation on their local transforms.
-                        val transforms = engine.transformManager
-                        renderableNodes.forEach { node ->
-                            val z = when (node.name) {
-                                "pawn white 5_glb" -> SQUARE / 2
-                                "pawn black 5_glb" -> -1.5f * SQUARE
-                                else -> return@forEach
-                            }
-                            val instance = transforms.getInstance(node.entity)
-                            val matrix = transforms.getTransform(instance, FloatArray(16))
-                            matrix[14] = z
-                            transforms.setTransform(instance, matrix)
-                        }
+                        activeModel = this
+                        placePieces(pieces, game?.flipped ?: true, game?.coordinates ?: true)
                         materialInstances.flatten().distinct().forEach { material ->
                             when (material.name) {
+                                "Coordinates | ivory" -> {
+                                    material.setBaseColorFactor(colorOf(.76f, .51f, .25f))
+                                    material.setMetallicFactor(.18f)
+                                    material.setRoughnessFactor(.46f)
+                                }
+                                "MAT_Frame_Walnut" ->
+                                    material.setBaseColorFactor(colorOf(.36f, .29f, .25f))
+                                "MAT_Maple_Light_glb" -> {
+                                    material.setBaseColorFactor(colorOf(.65f, .54f, .51f))
+                                    material.setRoughnessFactor(.36f)
+                                }
+                                "MAT_Dark_Walnut_glb" -> {
+                                    material.setBaseColorFactor(colorOf(.57f, .57f, .59f))
+                                    material.setRoughnessFactor(.34f)
+                                }
                                 "white_glb" -> {
-                                    material.setBaseColorFactor(colorOf(0.99f, 0.69f, 0.39f))
-                                    material.setMetallicFactor(0.04f)
-                                    material.setRoughnessFactor(0.26f)
+                                    material.setBaseColorFactor(colorOf(0.81f, 0.53f, 0.315f))
+                                    material.setMetallicFactor(0.2f)
+                                    material.setRoughnessFactor(0.19f)
                                 }
                                 "black_glb" -> {
-                                    material.setBaseColorFactor(colorOf(0.055f, 0.041f, 0.031f))
-                                    material.setMetallicFactor(0.27f)
-                                    material.setRoughnessFactor(0.215f)
+                                    material.setBaseColorFactor(colorOf(.045f, .039f, .036f))
+                                    material.setMetallicFactor(.10f)
+                                    material.setRoughnessFactor(.255f)
                                 }
                             }
                         }
                     }
                 ) {
-                    BoardHighlights()
+                    val reflectionEye = if (game == null) previewEye
+                        else if (motion?.rotate == true) {
+                            val end = framing.eye(if (game.flipped) 1f else -1f)
+                            val angle = kotlin.math.PI * (motion.swap * 12).toInt() / 12
+                            Position((end.z * kotlin.math.sin(angle)).toFloat(), end.y,
+                                (-end.z * kotlin.math.cos(angle)).toFloat())
+                        } else framing.eye(if (game.flipped) 1f else -1f)
+                    activeModel?.let { BoardReflections(it, pieces, reflectionEye) }
+                    if (game == null) {
+                        BoardHighlights(listOf("e4", "e5", "e6"))
+                    } else if (game.showLast && motion?.moving != true) {
+                        game.state.moves.lastOrNull()?.let { move ->
+                            BoardHighlights(listOf(move.from, move.to))
+                        }
+                    }
                 }
             }
+        }
+
+        if (game != null) activeModel?.let { model ->
+            Box(Modifier.fillMaxSize()) { GameSceneOverlay(model, cameraNode, viewport, game) }
         }
 
         when (loadState) {
@@ -394,8 +453,8 @@ internal fun ChessBoard3D(boardModel: BoardModel, visible: Boolean) {
         view.shadowType = View.ShadowType.VSM
         view.ambientOcclusionOptions = view.ambientOcclusionOptions.apply {
             enabled = true
-            radius = 0.06f
-            intensity = 2.2f
+            radius = 0.075f
+            intensity = 2.6f
         }
         view.bloomOptions = view.bloomOptions.apply { enabled = false }
         renderer.clearOptions = Renderer.ClearOptions().apply {
@@ -410,31 +469,31 @@ private fun SceneScope.BoardFillLights() {
     // Side and front lights outline the pieces. Only the main light casts shadows.
     LightNode(
         type = LightManager.Type.POINT,
-        position = Position(x = 0.94f, y = 0.25f, z = -0.05f),
-        intensity = 145_000f,
-        color = colorOf(1f, 0.68f, 0.4f),
+        position = Position(x = 0.78f, y = 0.23f, z = -0.09f),
+        intensity = 87_000f,
+        color = colorOf(1f, 0.82f, 0.65f),
         apply = { falloff(2.5f) }
     )
     LightNode(
         type = LightManager.Type.POINT,
-        position = Position(x = -0.98f, y = 0.32f, z = 0.15f),
-        intensity = 170_000f,
-        color = colorOf(1f, 0.74f, 0.5f),
+        position = Position(x = -0.79f, y = 0.26f, z = 0.14f),
+        intensity = 85_000f,
+        color = colorOf(1f, 0.87f, 0.69f),
         apply = { falloff(2.5f) }
     )
     LightNode(
         type = LightManager.Type.POINT,
-        position = Position(x = 0.05f, y = 0.48f, z = 1.06f),
-        intensity = 95_000f,
-        color = colorOf(1f, 0.78f, 0.58f),
+        position = Position(x = -0.16f, y = 0.55f, z = 1.00f),
+        intensity = 131_000f,
+        color = colorOf(1f, 0.82f, 0.68f),
         apply = { falloff(2.5f) }
     )
     LightNode(
         type = LightManager.Type.POINT,
-        position = Position(x = 0.06f, y = 0.91f, z = -0.48f),
-        intensity = 175_000f,
-        color = colorOf(1f, 0.72f, 0.44f),
-        apply = { falloff(1.6f) }
+        position = Position(x = 0.23f, y = 0.58f, z = -0.98f),
+        intensity = 142_000f,
+        color = colorOf(1f, 0.80f, 0.58f),
+        apply = { falloff(2.5f) }
     )
 }
 

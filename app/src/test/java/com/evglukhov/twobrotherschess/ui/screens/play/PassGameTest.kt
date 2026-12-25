@@ -7,6 +7,53 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class PassGameTest {
+    @Test fun transitionFreezesBothClocksAndBlocksInputUntilCompletion() {
+        val game = PassGameViewModel(SavedStateHandle(mapOf("minutes" to "1")))
+        game.start("Alex", "Guest")
+        game.setVisible(true, 0)
+        game.move("e2e4", 1000, animate = true)
+        game.move("e7e5", 1200, animate = true)
+        game.undo()
+        game.tick(1899)
+        assertEquals(1, game.state!!.ply)
+        assertEquals(59000L, game.reading!!.whiteMs)
+        assertEquals(60000L, game.reading!!.blackMs)
+        game.finishTransition(1900)
+        game.tick(2900)
+        assertEquals(59000L, game.reading!!.blackMs)
+        game.move("e7e5", 2900, animate = true)
+        assertEquals(2, game.state!!.ply)
+    }
+
+    @Test fun onlyAcceptedMovesSwitchClocksAndLateMovesAreRejected() {
+        val handle = SavedStateHandle(mapOf("minutes" to "1"))
+        val game = PassGameViewModel(handle)
+        game.start("Alex", "Guest")
+        game.setVisible(true, 0)
+        game.move("e2e5", 5000)
+        game.move("e2e4", 10000)
+        game.setVisible(false, 13000)
+        val restored = PassGameViewModel(handle)
+        restored.start("Alex", "Guest")
+        assertEquals(50000L, restored.reading!!.whiteMs)
+        assertEquals(57000L, restored.reading!!.blackMs)
+        restored.setVisible(true, 90000)
+        restored.move("e7e5", 147000)
+        assertEquals(1, restored.state!!.ply)
+        assertEquals(PlayerColor.BLACK, restored.state!!.timedOut)
+        assertEquals(0L, restored.reading!!.blackMs)
+    }
+
+    @Test fun untimedGameNeverFlags() {
+        val game = PassGameViewModel(SavedStateHandle(mapOf("minutes" to "0")))
+        game.start("Alex", "Guest")
+        game.setVisible(true, 0)
+        game.move("e2e4", 9999999)
+        assertNull(game.reading)
+        assertFalse(game.state!!.isFinished)
+        assertEquals(1, game.state!!.ply)
+    }
+
     @Test fun rotatedBoardMapsEverySquareToTheOppositeCell() {
         val squares = mutableSetOf<String>()
         for (row in 0..7) for (column in 0..7) {

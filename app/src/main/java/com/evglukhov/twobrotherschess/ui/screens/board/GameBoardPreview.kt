@@ -15,6 +15,8 @@ private fun BoardGamePreview() {
     TwoBrothersChessTheme {
         val game = GameSession.restore(GameConfig("Alex", "Guest"), listOf("e2e4", "e7e5"))
         GameBoardScreen(
+            config = game.config, clock = { null }, paused = false, onPause = {},
+            profile = com.evglukhov.twobrotherschess.ui.screens.settings.AppPreferences(playerName = "Alex"),
             state = game.state, rotate = true, showMoves = true, showCoordinates = true,
             showLast = true, confirmMoves = false, onMove = {}, onUndo = {}, boardModel = null,
             onBack = {}, modifier = Modifier.background(ChessBackground),

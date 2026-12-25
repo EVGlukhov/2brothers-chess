@@ -13,24 +13,24 @@ import io.github.sceneview.math.Size
 
 // Local dimensions of chess_start_position.glb, before ModelNode scales the board.
 internal const val SQUARE = 0.0672f
-private const val SURFACE = 0.043f
+internal const val SURFACE = 0.043f
 private const val TILE_PX = 128
 private const val HALO_PX = 24
 
 @Composable
-internal fun SceneScope.BoardHighlights() {
+internal fun SceneScope.BoardHighlights(squares: List<String>) {
     val glow = remember { squareGlow() }
     val width = SQUARE * glow.width / TILE_PX
-    // The central file between the two advanced pawns in the 3D preview.
-    for (rank in 6 downTo 4) {
+    // The GLB rotates its mesh hierarchy by 180 degrees relative to the model node.
+    for (square in squares) {
         ImageNode(
             bitmap = glow,
             size = Size(width, width, 0f),
             rotation = Rotation(-90f, 0f, 0f),
             position = Position(
-                x = -SQUARE * 0.5f,
+                x = (3.5f - (square[0] - 'a')) * SQUARE,
                 y = SURFACE + 0.0005f,
-                z = (rank - 4.5f) * SQUARE
+                z = ((square[1] - '0') - 4.5f) * SQUARE
             ),
             apply = {
                 isShadowCaster = false
