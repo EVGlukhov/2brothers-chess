@@ -38,6 +38,7 @@ internal fun PassSettingsPanel(
     icon: @Composable () -> Unit,
     onDone: () -> Unit,
     patternHeight: Dp = 44.dp,
+    actionLabel: String = stringResource(R.string.done),
     content: @Composable () -> Unit,
 ) {
     Column(
@@ -56,11 +57,11 @@ internal fun PassSettingsPanel(
         )
         content()
         BoardPattern(patternHeight)
-        ChessPrimaryButton(onDone, Modifier.fillMaxWidth()) { Text(stringResource(R.string.done)) }
+        ChessPrimaryButton(onDone, Modifier.fillMaxWidth()) { Text(actionLabel) }
     }
 }
 
-private fun Modifier.settingsFrame() = drawWithCache {
+internal fun Modifier.settingsFrame() = drawWithCache {
     val inset = 1.dp.toPx()
     val top = 22.dp.toPx()
     val width = size.width
@@ -94,7 +95,7 @@ private fun Modifier.settingsFrame() = drawWithCache {
 }
 
 @Composable
-private fun BoardPattern(height: Dp) {
+internal fun BoardPattern(height: Dp) {
     Canvas(Modifier.fillMaxWidth().height(height)) {
         val light = Brush.radialGradient(listOf(Color(0xFFA45308), Color.Transparent), center, size.width * .46f)
         fun point(file: Int, rank: Int): Offset {

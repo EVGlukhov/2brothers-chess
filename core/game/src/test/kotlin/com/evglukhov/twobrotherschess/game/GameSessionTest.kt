@@ -7,6 +7,19 @@ import org.junit.Test
 class GameSessionTest {
     private val config = GameConfig("Alex", "Guest", 5)
 
+    @Test fun decisionsFinishOnceAndSetPgnResult() {
+        val game = GameSession.restore(config, listOf("e2e4"))
+        assertTrue(game.finish(Decision.RESIGNATION))
+        assertEquals(PlayerColor.WHITE, game.state.winner)
+        assertFalse(game.finish(Decision.AGREED_DRAW))
+        assertEquals(Rejection.FINISHED, game.submit(MoveRequest(PlayerColor.BLACK, 1, "e7e5")))
+        assertTrue(game.pgn().endsWith("1-0"))
+        val draw = GameSession(config)
+        assertTrue(draw.finish(Decision.AGREED_DRAW))
+        assertNull(draw.state.winner)
+        assertTrue(draw.pgn().endsWith("1/2-1/2"))
+    }
+
     @Test fun replayedWrongSideAndIllegalRequestsCannotChangeState() {
         val game = GameSession(config)
         val first = MoveRequest(PlayerColor.WHITE, 0, "e2e4")

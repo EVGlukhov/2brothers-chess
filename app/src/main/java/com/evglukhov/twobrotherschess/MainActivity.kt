@@ -269,7 +269,9 @@ private fun AppNavigator(
                 startDestination = "home"
             ) {
                 composable("home") {
-                    HomeScreen(modifier = screenModifier)
+                    HomeScreen(modifier = screenModifier) {
+                        navController.navigate("passBoard/resume/false") { launchSingleTop = true }
+                    }
                 }
                 composable("play") {
                     PlayScreen(
@@ -304,6 +306,12 @@ private fun AppNavigator(
                 }
                 composable("passBoard/{minutes}/{rotate}") {
                     PassGameRoute(
+                        onSaved = {
+                            navController.navigate("home") {
+                                popUpTo("home")
+                                launchSingleTop = true
+                            }
+                        },
                         modifier = screenModifier,
                         boardModel = boardModel,
                         onBackClick = { navController.popBackStack() }

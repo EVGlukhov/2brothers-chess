@@ -16,15 +16,18 @@ data class GameConfig(
     fun player(side: PlayerColor): String = if (side == PlayerColor.WHITE) white else black
 }
 
+enum class Decision { RESIGNATION, AGREED_DRAW }
+
 data class GameState(
     val position: ChessPosition,
     val moves: List<ChessMove>,
     val claimedDraw: Ending? = null,
     val capturesByPly: List<Char?> = emptyList(),
     val timedOut: PlayerColor? = null,
+    val decision: Decision? = null,
 ) {
     val ending: Ending? get() = position.ending ?: claimedDraw
-    val isFinished: Boolean get() = ending != null || timedOut != null
+    val isFinished: Boolean get() = ending != null || timedOut != null || decision != null
     val materialBalance: Int = position.pieces.values.sumOf { piece ->
         val value = when (piece.lowercaseChar()) {
             'q' -> 9
@@ -37,6 +40,9 @@ data class GameState(
     }
 
     val winner: PlayerColor? get() {
+        if (decision == Decision.RESIGNATION) {
+            return if (position.turn == PlayerColor.WHITE) PlayerColor.BLACK else PlayerColor.WHITE
+        }
         val loser = timedOut ?: return position.winner
         val opponent = if (loser == PlayerColor.WHITE) PlayerColor.BLACK else PlayerColor.WHITE
         val pieces = position.pieces.values.filter { it.isUpperCase() == (opponent == PlayerColor.WHITE) }
@@ -77,6 +83,12 @@ class GameSession(
         return null
     }
 
+    fun finish(decision: Decision): Boolean {
+        if (state.isFinished) return false
+        state = state.copy(decision = decision)
+        return true
+    }
+
     fun expire() {
         if (!state.isFinished) state = state.copy(timedOut = state.position.turn)
     }
@@ -100,7 +112,7 @@ class GameSession(
         val text = engine.pgn()
             .replace("[White \"?\"]", "[White \"${escape(config.white)}\"]")
             .replace("[Black \"?\"]", "[Black \"${escape(config.black)}\"]")
-        if (state.timedOut != null) {
+        if (state.timedOut != null || state.decision != null) {
             val result = when (state.winner) {
                 PlayerColor.WHITE -> "1-0"
                 PlayerColor.BLACK -> "0-1"

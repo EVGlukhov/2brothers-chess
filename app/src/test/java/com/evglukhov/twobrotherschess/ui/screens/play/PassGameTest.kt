@@ -5,8 +5,35 @@ import com.evglukhov.twobrotherschess.chess.PlayerColor
 import com.evglukhov.twobrotherschess.ui.screens.board.squareAt
 import org.junit.Assert.*
 import org.junit.Test
+import com.evglukhov.twobrotherschess.game.Decision
 
 class PassGameTest {
+    @Test fun resignationSurvivesRecreationAndRematchSwapsSidesAndResetsClock() {
+        val saved = SavedStateHandle(mapOf("minutes" to "5"))
+        val game = PassGameViewModel(saved)
+        game.start("Alex", "Guest")
+        game.move("e2e4", 0)
+        game.togglePause()
+        game.decide(Decision.RESIGNATION)
+        val restored = PassGameViewModel(saved)
+        restored.start("Alex", "Guest")
+        assertEquals(PlayerColor.WHITE, restored.state!!.winner)
+        restored.restart(true)
+        assertEquals("Guest", restored.config.white)
+        assertEquals("Alex", restored.config.black)
+        assertTrue(restored.swapped)
+        assertEquals(0, restored.state!!.ply)
+        assertFalse(restored.state!!.isFinished)
+        assertEquals(300000L, restored.reading!!.blackMs)
+        restored.togglePause()
+        restored.decide(Decision.AGREED_DRAW)
+        assertTrue(restored.state!!.isFinished)
+        assertNull(restored.state!!.winner)
+        restored.restart(true)
+        assertFalse(restored.swapped)
+        assertEquals("Alex", restored.config.white)
+    }
+
     @Test fun transitionFreezesBothClocksAndBlocksInputUntilCompletion() {
         val game = PassGameViewModel(SavedStateHandle(mapOf("minutes" to "1")))
         game.start("Alex", "Guest")

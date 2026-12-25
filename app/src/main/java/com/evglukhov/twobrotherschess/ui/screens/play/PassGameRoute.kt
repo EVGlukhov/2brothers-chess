@@ -2,6 +2,7 @@ package com.evglukhov.twobrotherschess.ui.screens.play
 
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.SavedStateHandle
@@ -21,9 +22,11 @@ import kotlinx.coroutines.delay
 private fun nowMs() = System.nanoTime() / 1_000_000L
 
 internal class PassGameViewModel(private val saved: SavedStateHandle) : ViewModel() {
-    val rotate = saved.get<String>("rotate").toBoolean()
-    private val minutes = saved.get<String>("minutes")?.toIntOrNull()?.takeIf { it > 0 }
-    private val clock = minutes?.let { ChessClock(it, saved = saved["clock"]) }
+    private var store: PassSave? = null
+    private var exiting = false
+    val rotate get() = saved.get<String>("rotate").toBoolean()
+    private val minutes get() = saved.get<String>("minutes")?.toIntOrNull()?.takeIf { it > 0 }
+    private var clock = minutes?.let { ChessClock(it, saved = saved["clock"]) }
     private var session: GameSession? = null
     private var visible = false
     val config get() = checkNotNull(session).config
@@ -36,6 +39,59 @@ internal class PassGameViewModel(private val saved: SavedStateHandle) : ViewMode
     var paused by mutableStateOf(saved.get<Boolean>("paused") ?: false)
         private set
 
+    var swapped by mutableStateOf(saved.get<Boolean>("swapped") ?: false)
+        private set
+
+    fun decide(outcome: Decision) {
+        val game = session ?: return
+        if (!paused || previous != null || !game.finish(outcome)) return
+        saved["decision"] = outcome.name
+        paused = false
+        saved["paused"] = false
+        publish(game, nowMs())
+    }
+
+    fun restart(rematch: Boolean) {
+        if (previous != null || (rematch && state?.isFinished != true)) return
+        val old = config
+        val next = if (rematch) old.copy(white = old.black, black = old.white) else old
+        swapped = swapped xor rematch
+        saved["swapped"] = swapped
+        saved["white"] = next.white
+        saved["black"] = next.black
+        saved.remove<String>("decision")
+        paused = false
+        saved["paused"] = false
+        clock = minutes?.let { ChessClock(it) }
+        val game = GameSession(next)
+        session = game
+        publish(game, nowMs())
+    }
+
+    fun attach(storage: PassSave, autosave: Boolean) {
+        if (session != null) return
+        if (saved.get<String>("minutes") == "resume") {
+            storage.restore(saved)
+            swapped = saved["swapped"] ?: false
+            clock = minutes?.let { ChessClock(it, saved = saved["clock"]) }
+            reading = clock?.read(0)
+        }
+        if (autosave) store = storage else storage.clear()
+    }
+
+    private fun persist(now: Long) {
+        val storage = store ?: return
+        val current = state ?: return
+        if (exiting) return
+        if (current.isFinished) storage.clear()
+        else storage.write(config, rotate, swapped, current.moves.map { it.uci }, clock?.save(now))
+    }
+
+    fun leave(keep: Boolean) {
+        if (keep) persist(nowMs()) else store?.clear()
+        exiting = true
+    }
+
     fun start(white: String, black: String) {
         if (session != null) return
         val config = GameConfig(saved["white"] ?: white, saved["black"] ?: black, minutes)
@@ -44,6 +100,7 @@ internal class PassGameViewModel(private val saved: SavedStateHandle) : ViewMode
         val history = saved.get<ArrayList<String>>("moves").orEmpty()
         val game = GameSession.restore(config, history)
         session = game
+        saved.get<String>("decision")?.let { game.finish(Decision.valueOf(it)) }
         if (reading?.get(game.state.position.turn) == 0L) game.expire()
         state = game.state
     }
@@ -61,11 +118,12 @@ internal class PassGameViewModel(private val saved: SavedStateHandle) : ViewMode
 
     private fun syncClock(now: Long) {
         val game = session ?: return
-        val timer = clock ?: return
+        val timer = clock ?: return persist(now)
         if (visible && !paused && previous == null && !game.state.isFinished) timer.resume(game.state.position.turn, now)
         else timer.pause(now)
         tick(now)
         saved["clock"] = timer.save(now)
+        persist(now)
     }
 
     fun tick(now: Long = nowMs()) {
@@ -78,6 +136,7 @@ internal class PassGameViewModel(private val saved: SavedStateHandle) : ViewMode
             game.expire()
             state = game.state
             saved["clock"] = timer.save(now)
+            persist(now)
         }
     }
 
@@ -119,11 +178,17 @@ internal fun PassGameRoute(
     modifier: Modifier,
     boardModel: BoardModel?,
     onBackClick: () -> Unit,
+    onSaved: () -> Unit,
     model: PassGameViewModel = viewModel(),
 ) {
     val prefs = LocalPlayerSettings.current?.prefs ?: return
     val guest = stringResource(R.string.game_guest)
-    LaunchedEffect(model) { model.start(prefs.playerName, guest) }
+    val context = LocalContext.current
+    val autosave = prefs[Preference.Autosave] == 1
+    LaunchedEffect(model) {
+        model.attach(PassSave(context), autosave)
+        model.start(prefs.playerName, guest)
+    }
     val state = model.state ?: return
     val owner = LocalLifecycleOwner.current
     LaunchedEffect(owner, model, model.paused, state.isFinished) {
@@ -160,7 +225,12 @@ internal fun PassGameRoute(
         onMove = { model.move(it, animate = true) },
         onUndo = model::undo,
         boardModel = boardModel,
-        onBack = onBackClick,
+        onBack = { model.leave(false); onBackClick() },
+        saveExit = if (autosave) ({ model.leave(true); onSaved() }) else null,
+        onNewGame = { model.restart(false) },
+        onRematch = { model.restart(true) },
+        swapped = model.swapped,
+        decide = model::decide,
         modifier = modifier,
     )
 }

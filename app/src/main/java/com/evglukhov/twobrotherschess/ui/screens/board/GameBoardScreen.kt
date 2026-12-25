@@ -47,6 +47,11 @@ internal fun GameBoardScreen(
     blackAtBottom: Boolean = false,
     previous: GameState? = null,
     onTransitionEnd: () -> Unit = {},
+    onNewGame: () -> Unit = onBack,
+    onRematch: () -> Unit = onNewGame,
+    swapped: Boolean = false,
+    decide: (Decision) -> Unit = {},
+    saveExit: (() -> Unit)? = null,
 ) {
     val position = state.position
     var selected by rememberSaveable(state.ply) { mutableStateOf<String?>(null) }
@@ -84,11 +89,43 @@ internal fun GameBoardScreen(
         }
     }
 
+    var info by rememberSaveable(state.isFinished) { mutableStateOf(false) }
+    var restart by rememberSaveable(state.isFinished) { mutableStateOf(false) }
+    if (info && !state.isFinished) {
+        val close = { info = false }
+        val time = config.minutesPerPlayer?.let { stringResource(R.string.match_minutes, it) }
+            ?: stringResource(R.string.game_no_time)
+        GameDialog(
+            stringResource(R.string.match_info), stringResource(R.string.pass_and_play), "i",
+            R.string.done, close, close,
+        ) {
+            Column(Modifier.fillMaxWidth().padding(bottom = 12.dp)
+                .border(1.dp, ChessOutline, ChessUi.shape).padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.pass_time) + " · " + time, color = ChessOnBackground)
+                Text(stringResource(R.string.game_side_white) + " · " + config.white, color = ChessOnBackground)
+                Text(stringResource(R.string.game_side_black) + " · " + config.black, color = ChessOnBackground)
+            }
+        }
+    }
+    if (restart && !state.isFinished) {
+        GameDialog(
+            stringResource(R.string.restart_title), stringResource(R.string.restart_hint), "↻",
+            R.string.new_match, { restart = false; onNewGame() }, { restart = false }, R.string.game_back,
+        )
+    }
     Column(modifier.fillMaxSize().padding(vertical = ChessUi.topInset),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(5.dp)) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             ChessBackButton({ if (!locked) { if (state.isFinished) onBack() else onPause() } })
+            if (!state.isFinished) {
+                val infoLabel = stringResource(R.string.match_info)
+                val restartLabel = stringResource(R.string.new_match)
+                TextButton({ info = true }, enabled = !locked) { Text("ⓘ", fontSize = 22.sp,
+                    modifier = Modifier.clearAndSetSemantics { contentDescription = infoLabel }) }
+                TextButton({ restart = true }, enabled = !locked) { Text("↻", Modifier.clearAndSetSemantics { contentDescription = restartLabel }, fontSize = 24.sp) }
+            }
             Spacer(Modifier.weight(1f))
             if (boardModel != null) BoardModeSelector(use3D && !failed) {
                 if (locked) return@BoardModeSelector
@@ -103,7 +140,7 @@ internal fun GameBoardScreen(
         }
         TurnContent(transition, state) { shown ->
             val side = if (shown !== state && transition?.rotate == true) bottomPlayer else topPlayer
-            GamePlayerCard(side, shown, config, profile, clock)
+            GamePlayerCard(side, shown, config, profile, clock, swapped)
         }
         Box(Modifier.fillMaxWidth().weight(1f).graphicsLayer {
             alpha = transition?.brightness(use3D && !failed) ?: 1f
@@ -125,44 +162,72 @@ internal fun GameBoardScreen(
         }
         TurnContent(transition, state) { shown ->
             val side = if (shown !== state && transition?.rotate == true) topPlayer else bottomPlayer
-            GamePlayerCard(side, shown, config, profile, clock)
+            GamePlayerCard(side, shown, config, profile, clock, swapped)
         }
         if (failed) Text(stringResource(R.string.board_fallback), color = ChessMutedText)
         TurnContent(transition, state) { shown ->
             Text(shown.moves.takeLast(4).joinToString("   ") { it.uci }, color = ChessMutedText,
                 style = MaterialTheme.typography.bodyMedium)
         }
-        GameControls(state, paused, onPause, onUndo, onBack, locked)
+        GameControls(state, paused, onPause, onUndo, onBack, locked, config, decide, saveExit)
     }
 
     val choices = targets.filter { it.to == pending }
-    if (choices.isNotEmpty()) {
+    var resultClosed by rememberSaveable(state.isFinished) { mutableStateOf(false) }
+    if (state.isFinished && !locked && !resultClosed) {
+        val close = { resultClosed = true }
+        val title = when (state.winner) {
+            PlayerColor.WHITE -> R.string.white_win
+            PlayerColor.BLACK -> R.string.black_win
+            null -> R.string.draw_match
+        }
+        GameDialog(
+            stringResource(title), gameStatus(state), if (state.winner == null) "½" else "♛",
+            R.string.game_rematch, onRematch, close, R.string.review_match, stacked = true,
+        ) {
+            TextButton(onNewGame) { Text(stringResource(R.string.new_match)) }
+        }
+    } else if (choices.isNotEmpty() && !paused && !locked) {
         val promotion = choices.first().promotion != null
-        AlertDialog(
-            onDismissRequest = { pending = null },
-            containerColor = ChessSurface,
-            title = {
-                ChessScreenTitle(if (promotion) stringResource(R.string.game_promote)
-                    else stringResource(R.string.game_confirm, choices.first().uci))
-            },
-            confirmButton = {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    choices.forEach { move ->
-                        ChessPrimaryButton({ pending = null; onMove(move.uci) }, Modifier.fillMaxWidth()) {
-                            Text(stringResource(move.promotion?.let(::pieceLabel) ?: R.string.game_move))
+        val cancel = { pending = null }
+        var index by rememberSaveable(pending) { mutableIntStateOf(0) }
+        GameDialog(
+            stringResource(if (promotion) R.string.game_promote else R.string.game_confirm_title),
+            stringResource(R.string.game_confirm, choices[index].uci), if (promotion) "♛" else "?",
+            R.string.game_move, { pending = null; onMove(choices[index].uci) }, cancel, R.string.game_back,
+        ) {
+            if (promotion) {
+                choices.forEachIndexed { i, move ->
+                    val piece = requireNotNull(move.promotion)
+                    Row(
+                        Modifier.fillMaxWidth().padding(bottom = 6.dp)
+                            .background(if (i == index) ChessSurfaceVariant else ChessSurface, ChessUi.shape)
+                            .border(1.dp, if (i == index) ChessPrimary else ChessOutline, ChessUi.shape)
+                            .clickable { index = i }.padding(horizontal = 12.dp).heightIn(min = 52.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Box(Modifier.size(34.dp)) {
+                            PieceArt(if (position.turn == PlayerColor.WHITE) piece.uppercaseChar() else piece.lowercaseChar())
                         }
+                        Text(stringResource(pieceLabel(piece)), Modifier.weight(1f).padding(start = 12.dp),
+                            color = ChessOnBackground)
+                        RadioButton(selected = i == index, onClick = null)
                     }
                 }
-            },
-            dismissButton = { TextButton({ pending = null }) { Text(stringResource(R.string.game_back)) } },
-        )
+            }
+        }
     }
 }
 
 @Composable
-private fun gameStatus(state: GameState): String {
+internal fun gameStatus(state: GameState): String {
     val position = state.position
     val white = position.turn == PlayerColor.WHITE
+    when (state.decision) {
+        Decision.RESIGNATION -> return stringResource(if (white) R.string.game_resigned_white else R.string.game_resigned_black)
+        Decision.AGREED_DRAW -> return stringResource(R.string.game_agreed_draw)
+        null -> Unit
+    }
     if (state.timedOut != null) return stringResource(when (state.winner) {
         PlayerColor.WHITE -> R.string.game_time_white
         PlayerColor.BLACK -> R.string.game_time_black

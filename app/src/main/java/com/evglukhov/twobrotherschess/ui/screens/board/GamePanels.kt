@@ -27,10 +27,12 @@ internal fun GamePlayerCard(
     config: GameConfig,
     profile: AppPreferences,
     clock: () -> ClockReading?,
+    swapped: Boolean,
 ) {
     val white = side == PlayerColor.WHITE
     val active = !state.isFinished && side == state.position.turn
-    val avatar = if (white) profile else remember(config.black) { AppPreferences(playerName = config.black) }
+    val avatar = if (white != swapped) profile.copy(playerName = config.player(side)) else
+        remember(config, side) { AppPreferences(playerName = config.player(side)) }
     val captured = remember(state.capturesByPly, side) {
         state.capturesByPly.filterNotNull().filter { it.isLowerCase() == white }
     }
@@ -75,11 +77,13 @@ private fun PlayerClock(side: PlayerColor, active: Boolean, clock: () -> ClockRe
 }
 
 @Composable
-internal fun GameControls(state: GameState, paused: Boolean, onPause: () -> Unit, onUndo: () -> Unit, onBack: () -> Unit, locked: Boolean) {
-    var history by rememberSaveable { mutableStateOf(false) }
+internal fun GameControls(state: GameState, paused: Boolean, onPause: () -> Unit, onUndo: () -> Unit, onBack: () -> Unit, locked: Boolean,
+    config: GameConfig, decide: (Decision) -> Unit, saveExit: (() -> Unit)?,
+) {
+    var history by rememberSaveable(state.isFinished) { mutableStateOf(false) }
     Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp).background(ChessSurface, ChessUi.shape),
         horizontalArrangement = Arrangement.SpaceEvenly) {
-        TextButton(onClick = { if (!locked) onUndo() }, enabled = state.moves.isNotEmpty()) { Text(stringResource(R.string.game_undo)) }
+        TextButton(onClick = { if (!locked) onUndo() }, enabled = !state.isFinished && state.moves.isNotEmpty()) { Text(stringResource(R.string.game_undo)) }
         TextButton(onClick = { if (!locked) history = true }, enabled = state.moves.isNotEmpty()) {
             Text(stringResource(R.string.game_move_history))
         }
@@ -87,27 +91,70 @@ internal fun GameControls(state: GameState, paused: Boolean, onPause: () -> Unit
             Text(stringResource(if (state.isFinished) R.string.game_close else R.string.game_pause))
         }
     }
-    if (paused) {
-        AlertDialog(onDismissRequest = onPause, containerColor = ChessSurface,
-            title = { Text(stringResource(R.string.game_paused)) },
-            text = { Text(stringResource(R.string.game_leave_note)) },
-            confirmButton = { Button(onClick = onPause) { Text(stringResource(R.string.game_resume)) } },
-            dismissButton = { TextButton(onClick = onBack) { Text(stringResource(R.string.game_leave)) } })
-    }
-    if (history) {
-        AlertDialog(onDismissRequest = { history = false }, containerColor = ChessSurface,
-            title = { Text(stringResource(R.string.game_move_history)) },
-            text = {
-                LazyColumn(Modifier.heightIn(max = 360.dp)) {
+    if (paused && !state.isFinished) {
+        var leaving by rememberSaveable { mutableStateOf(false) }
+        var request by rememberSaveable { mutableStateOf<Decision?>(null) }
+        val white = state.position.turn == PlayerColor.WHITE
+        val opponent = if (white) config.black else config.white
+        if (request == Decision.RESIGNATION) {
+            GameDialog(
+                stringResource(R.string.game_resign_title),
+                stringResource(R.string.game_resign_note, config.player(state.position.turn)), "?",
+                R.string.game_resign, { decide(Decision.RESIGNATION) }, { request = null }, R.string.game_back,
+            )
+        } else if (request == Decision.AGREED_DRAW) {
+            GameDialog(
+                stringResource(R.string.game_draw_offer), stringResource(R.string.game_draw_note, opponent), "½",
+                R.string.game_draw_accept, { decide(Decision.AGREED_DRAW) }, onPause,
+                R.string.game_draw_decline, stacked = true,
+            )
+        } else if (leaving) {
+            GameDialog(
+                stringResource(R.string.leave_title), stringResource(R.string.game_leave_note), "?",
+                R.string.leave_now, onBack, { leaving = false }, R.string.game_back,
+            )
+        } else {
+            GameDialog(
+                stringResource(R.string.game_paused), stringResource(R.string.pause_hint), "Ⅱ",
+                R.string.game_resume, onPause, onPause, R.string.game_leave, { leaving = true },
+            ) {
+                Column(Modifier.fillMaxWidth().padding(bottom = 14.dp).border(1.dp, ChessOutline, ChessUi.shape)) {
+                    TextButton({ request = Decision.AGREED_DRAW }, Modifier.fillMaxWidth()) {
+                        Text(stringResource(R.string.game_offer_draw))
+                    }
+                    TextButton({ request = Decision.RESIGNATION }, Modifier.fillMaxWidth()) {
+                        Text(stringResource(R.string.game_resign))
+                    }
+                    if (saveExit != null) TextButton(saveExit, Modifier.fillMaxWidth()) {
+                        Text(stringResource(R.string.game_save_exit))
+                    }
+                }
+            }
+        }
+    } else if (history) {
+        val close = { history = false }
+        GameDialog(
+            stringResource(R.string.game_move_history), gameStatus(state), "≡",
+            R.string.game_close, close, close,
+        ) {
+            Column(Modifier.fillMaxWidth().padding(bottom = 14.dp).background(ChessSurface, ChessUi.shape)
+                .border(1.dp, ChessOutline, ChessUi.shape).padding(14.dp)) {
+                Row {
+                    Spacer(Modifier.weight(.6f))
+                    Text(stringResource(R.string.game_side_white), Modifier.weight(1f), color = ChessPrimary)
+                    Text(stringResource(R.string.game_side_black), Modifier.weight(1f), color = ChessPrimary)
+                }
+                LazyColumn(Modifier.heightIn(max = 300.dp)) {
                     items((state.ply + 1) / 2) { row ->
-                        Row(Modifier.fillMaxWidth().padding(vertical = 5.dp)) {
+                        Row(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
                             Text("${row + 1}.", Modifier.weight(.6f), color = ChessMutedText)
-                            Text(state.moves[row * 2].uci, Modifier.weight(1f))
-                            Text(state.moves.getOrNull(row * 2 + 1)?.uci.orEmpty(), Modifier.weight(1f))
+                            Text(state.moves[row * 2].uci, Modifier.weight(1f), color = ChessOnBackground)
+                            Text(state.moves.getOrNull(row * 2 + 1)?.uci.orEmpty(),
+                                Modifier.weight(1f), color = ChessOnBackground)
                         }
                     }
                 }
-            },
-            confirmButton = { TextButton(onClick = { history = false }) { Text(stringResource(R.string.game_close)) } })
+            }
+        }
     }
 }
