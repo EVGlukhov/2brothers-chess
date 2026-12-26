@@ -13,6 +13,27 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class PeerGameTest {
+    @Test fun voiceChangesReachBothPlayersDuringPlay() {
+        connected { a, b ->
+            val host = PeerGame(true, PlayerColor.WHITE, "Host")
+            val guest = PeerGame(false, PlayerColor.BLACK, "Guest")
+            play(host, a)
+            play(guest, b)
+            host.awaitBoard { true }
+            guest.localVoice.value = true
+            host.peerVoice.first { it }
+            assertFalse(guest.peerVoice.value)
+            host.move("e2e4")
+            host.localVoice.value = true
+            guest.localVoice.value = false
+            guest.peerVoice.first { it }
+            host.peerVoice.first { !it }
+            guest.awaitBoard { it.state.ply == 1 }
+            guest.localVoice.value = true
+            host.peerVoice.first { it }
+        }
+    }
+
     @Test fun roomPreservesSideAndClock() {
         for (side in Side.entries) {
             assertNull(BluetoothGameService.timeFor(BluetoothGameService.newGame(side, 60)))
@@ -243,7 +264,7 @@ class PeerGameTest {
             play(host, a)
             val input = DataInputStream(b.getInputStream())
             val output = DataOutputStream(b.getOutputStream())
-            assertEquals("TBC4 0 0 -1 Host", input.readUTF())
+            assertEquals("TBC4 0 +0 -1 Host", input.readUTF())
             output.writeUTF("TBC4 0 0 -1 Guest")
             assertTrue(input.readUTF().startsWith("SESSION "))
             assertTrue(input.readUTF().startsWith("BOARD 0 0 "))

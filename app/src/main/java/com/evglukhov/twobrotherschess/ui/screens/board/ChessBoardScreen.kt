@@ -270,11 +270,7 @@ internal fun ChessBoard3D(boardModel: BoardModel, game: GameScene) {
                                 (-end.z * kotlin.math.cos(angle)).toFloat())
                         } else framing.eye(if (game.flipped) 1f else -1f)
                     activeModel?.let { BoardReflections(it, pieces, reflectionEye) }
-                    if (game.showLast && motion?.moving != true) {
-                        game.state.moves.lastOrNull()?.let { move ->
-                            BoardHighlights(listOf(move.from, move.to))
-                        }
-                    }
+                    BoardHighlights(game)
                 }
             }
         }

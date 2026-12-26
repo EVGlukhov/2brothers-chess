@@ -1,6 +1,9 @@
 package com.evglukhov.twobrotherschess
 
 import android.os.Bundle
+import com.evglukhov.twobrotherschess.ui.kit.Cue
+import com.evglukhov.twobrotherschess.ui.kit.LocalAudio
+import com.evglukhov.twobrotherschess.ui.kit.ProvideGameAudio
 import android.content.Intent
 import com.evglukhov.twobrotherschess.data.bluetooth.GameAlerts
 import com.evglukhov.twobrotherschess.ui.screens.NearbySettings
@@ -140,7 +143,9 @@ class MainActivity : ComponentActivity() {
                             viewModelStoreOwner = this@MainActivity
                         )
                         ProvidePlayerSettings {
-                            AppNavigator(bluetoothLobbyViewModel, boardModel, invitation) { invitation = null }
+                            ProvideGameAudio {
+                                AppNavigator(bluetoothLobbyViewModel, boardModel, invitation) { invitation = null }
+                            }
                         }
                     }
                 }
@@ -173,6 +178,11 @@ private fun AppNavigator(
     val navController = rememberNavController()
     val currentRoute by navController.currentBackStackEntryAsState()
     val uiState by bluetoothLobbyViewModel.uiState.collectAsState()
+    val audio = LocalAudio.current
+    val incoming = uiState.status is BluetoothLobbyStatus.IncomingInvitation
+    LaunchedEffect(incoming) {
+        if (incoming) audio.play(Cue.Invitation)
+    }
     var drawerOpen by remember { mutableStateOf(false) }
     val route = currentRoute?.destination?.route
     val joiningGame = currentRoute?.takeIf { route == "find" || route == "invite/{key}" }?.let { entry ->

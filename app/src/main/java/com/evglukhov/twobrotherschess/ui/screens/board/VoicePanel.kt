@@ -1,6 +1,9 @@
 package com.evglukhov.twobrotherschess.ui.screens.board
 
 import androidx.core.net.toUri
+import android.widget.Toast
+import com.evglukhov.twobrotherschess.ui.kit.LocalAudio
+import com.evglukhov.twobrotherschess.ui.kit.Cue
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -67,6 +70,28 @@ internal fun rememberVoice(match: PeerGame, available: Boolean): VoiceChat? {
         onDispose {
             owner.lifecycle.removeObserver(observer)
             chat.stop()
+        }
+    }
+    LaunchedEffect(chat, match) {
+        try {
+            chat.enabled.collect { match.localVoice.value = it }
+        } finally {
+            match.localVoice.value = false
+        }
+    }
+    val audio = LocalAudio.current
+    LaunchedEffect(match, owner) {
+        var announced = false
+        owner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            match.peerVoice.collect { enabled ->
+                if (enabled && !announced) {
+                    audio.play(Cue.VoiceJoin)
+                    Toast.makeText(context, R.string.voice_peer_joined, Toast.LENGTH_SHORT).show()
+                } else if (!enabled && announced) {
+                    audio.play(Cue.VoiceLeave)
+                }
+                announced = enabled
+            }
         }
     }
     LaunchedEffect(chat, owner) {

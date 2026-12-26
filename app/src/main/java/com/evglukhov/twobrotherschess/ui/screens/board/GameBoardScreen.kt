@@ -63,6 +63,8 @@ internal fun GameBoardScreen(
     voice: com.evglukhov.twobrotherschess.data.bluetooth.VoiceChat? = null,
     peerDecision: (Decision) -> Unit = {},
 ) {
+    val audio = LocalAudio.current
+    BoardAudio(state, localSide, clock, paused || awaitingPeer)
     val multiplayer = localSide != null
     val placement = profile[Preference.VoicePlacement]
     var tab by rememberSaveable(state.ply, state.isFinished, paused, awaitingPeer) { mutableStateOf<GameTab?>(null) }
@@ -112,7 +114,10 @@ internal fun GameBoardScreen(
                 else onMove(options.single().uci)
             }
             position.legalMoves.any { it.from == square } -> selected = square
-            else -> selected = null
+            else -> {
+                if (selected != null) audio.play(Cue.Invalid)
+                selected = null
+            }
         }
     }
 

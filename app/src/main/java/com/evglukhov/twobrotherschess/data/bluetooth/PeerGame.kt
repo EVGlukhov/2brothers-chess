@@ -43,6 +43,10 @@ internal class PeerGame(
     private val avatar: Int = -1,
     private val now: () -> Long = { System.nanoTime() / 1_000_000L },
 ) {
+    val localVoice = MutableStateFlow(false)
+    private val remoteVoice = MutableStateFlow(false)
+    val peerVoice = remoteVoice.asStateFlow()
+
     internal var advertised: PeerTime? = null
     private var clockHistory: LongArray? = null
     val side get() = color(current.value?.round ?: 0)
@@ -117,7 +121,7 @@ internal class PeerGame(
             if (!ok) throw IOException("Invalid chess message")
         }
         // Keep reading even on our own turn to detect an opponent leaving.
-        val incoming = launch(Dispatchers.IO) {
+        launch(Dispatchers.IO) {
             try {
                 while (isActive) events.send(Event(false, reader.readUTF()))
             } catch (e: IOException) {
@@ -128,10 +132,13 @@ internal class PeerGame(
             ?: throw IOException("No chess acknowledgement")
         try {
             val localName = name.trim().take(40).filterNot { it.isISOControl() }.ifBlank { "Player" }
-            send("TBC4 ${control.minutes} ${control.increment} $avatar $localName")
+            // A signed positive increment advertises VOICE support. Older TBC4 peers
+            // parse the same numeric value and never receive extra frames.
+            send("TBC4 ${control.minutes} +${control.increment} $avatar $localName")
             val hello = receive()
             val fields = hello.text.split(' ', limit = 5)
             verify(!hello.local && fields.size == 5 && fields[0] == "TBC4")
+            val supportsVoice = fields[2].startsWith("+")
             val peer = fields[4]
             verify(peer.isNotBlank() && peer.length <= 40 && peer.none { it.isISOControl() })
             val icon = fields[3].toIntOrNull()?.takeIf { it in 0..39 } ?: -1
@@ -172,6 +179,12 @@ internal class PeerGame(
             }
 
             val deferred = ArrayDeque<Event>()
+            fun handleVoice(event: Event): Boolean {
+                if (!supportsVoice || (event.text != "VOICE ON" && event.text != "VOICE OFF")) return false
+                if (event.local) send(event.text) else remoteVoice.value = event.text == "VOICE ON"
+                return true
+            }
+
             suspend fun publish(command: String, previous: GameState?) {
                 val state = game.state
                 val remaining = timer?.read(now())
@@ -185,6 +198,7 @@ internal class PeerGame(
                 withTimeoutOrNull(10000) {
                     while (true) {
                         val response = events.receive()
+                        if (handleVoice(response)) continue
                         if (response == Event(false, "ACK $round ${state.ply}")) break
                         verify(deferred.size < 8 && (response.local || response.text.startsWith("TRY ") || response.text == "BYE"))
                         deferred.addLast(response)
@@ -254,6 +268,11 @@ internal class PeerGame(
             }
 
             if (host) publish("SYNC", null) else applyFrame(receive().text, true)
+            if (supportsVoice) launch {
+                localVoice.collect { enabled ->
+                    events.send(Event(true, if (enabled) "VOICE ON" else "VOICE OFF"))
+                }
+            }
             while (isActive) {
                 val before = game.state
                 val active = timer?.takeUnless { before.isFinished || paused }
@@ -271,6 +290,7 @@ internal class PeerGame(
                     publish("-", null)
                     continue
                 }
+                if (handleVoice(event)) continue
                 if (event.text == "BYE" || event.local && event.text.endsWith(" LEAVE")) {
                     if (event.local) send("BYE")
                     current.value = checkNotNull(current.value).copy(closed = true, pending = false, remaining = reading())
@@ -364,7 +384,8 @@ internal class PeerGame(
             val last = current.value ?: throw e
             current.value = last.copy(remaining = reading(), disconnected = true, pending = false, previous = null, offer = null, request = null)
         } finally {
-            incoming.cancel()
+            coroutineContext.cancelChildren()
+            remoteVoice.value = false
             close()
         }
     }

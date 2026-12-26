@@ -60,6 +60,7 @@ internal fun ChessActionRow(
 ) {
     val compact = ChessUi.compact
     val shape = ChessUi.shape
+    val audio = LocalAudio.current
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val fill =
@@ -77,7 +78,10 @@ internal fun ChessActionRow(
                 interactionSource = interaction,
                 indication = null,
                 role = Role.Button,
-                onClick = onClick,
+                onClick = {
+                    audio.play(Cue.Click)
+                    onClick()
+                },
             )
     CompositionLocalProvider(
         LocalContentColor provides if (primary) ChessOnPrimary else ChessOnBackground

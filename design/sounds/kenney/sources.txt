@@ -1,0 +1,14 @@
+check.ogg = glass_002.ogg
+victory.ogg = confirmation_004.ogg
+defeat.ogg = minimize_008.ogg
+draw.ogg = pluck_002.ogg
+promotion.ogg = maximize_006.ogg
+illegal_move.ogg = error_002.ogg
+timeout.ogg = bong_001.ogg
+invitation.ogg = question_002.ogg
+connected.ogg = open_002.ogg
+disconnected.ogg = close_002.ogg
+voice_join.ogg = toggle_001.ogg
+voice_leave.ogg = toggle_002.ogg
+button_click.ogg = click_003.ogg
+clock_tick.ogg = tick_001.ogg

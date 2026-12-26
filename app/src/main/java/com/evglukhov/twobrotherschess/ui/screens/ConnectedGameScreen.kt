@@ -71,6 +71,11 @@ internal fun ConnectedGameScreen(
                 kotlinx.coroutines.delay(100)
             } while (true)
         }
+        val audio = LocalAudio.current
+        val offline = board.disconnected || board.closed
+        LaunchedEffect(match, offline) {
+            audio.play(if (offline) Cue.Disconnected else Cue.Connected)
+        }
         val black = match.side == PlayerColor.BLACK
         var menu by remember(match, board.state.isFinished, board.disconnected, board.offer) { mutableStateOf(false) }
         var confirm by remember(match, board.state.isFinished, board.disconnected, board.offer) { mutableStateOf<PeerAction?>(null) }

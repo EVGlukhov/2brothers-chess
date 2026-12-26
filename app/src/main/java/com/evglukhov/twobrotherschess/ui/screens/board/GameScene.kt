@@ -1,19 +1,13 @@
 package com.evglukhov.twobrotherschess.ui.screens.board
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.*
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.unit.dp
-import com.evglukhov.twobrotherschess.chess.PlayerColor
 import com.evglukhov.twobrotherschess.game.GameState
-import com.evglukhov.twobrotherschess.ui.theme.ChessPrimary
 import io.github.sceneview.math.Position
 import io.github.sceneview.node.CameraNode
 import io.github.sceneview.node.ModelNode
@@ -132,43 +126,11 @@ internal fun GameSceneOverlay(node: ModelNode, camera: CameraNode, size: IntSize
     }
     val projection = grid ?: return
     val current by rememberUpdatedState(game)
-    Canvas(Modifier.fillMaxSize().pointerInput(projection) {
+    Spacer(Modifier.fillMaxSize().pointerInput(projection) {
         detectTapGestures { point ->
             if (!current.state.isFinished) projection.square(point)?.let(current.onTap)
         }
-    }) {
-        val position = game.state.position
-        val king = if (position.turn == PlayerColor.WHITE) 'K' else 'k'
-        for (row in 0..7) {
-            val top = projection.edges[row]
-            val bottom = projection.edges[row + 1]
-            for (file in 0..7) {
-                val square = squareAt(row, file, game.flipped)
-                val a = top.point(file)
-                val b = bottom.point(file + 1)
-                val check = game.transition == null && position.inCheck && position.pieces[square] == king
-                if (square == game.selected || check || square in game.targets) {
-                    val path = Path().apply {
-                        moveTo(a.x, a.y)
-                        lineTo(top.point(file + 1).x, a.y)
-                        lineTo(b.x, b.y)
-                        lineTo(bottom.point(file).x, b.y)
-                        close()
-                    }
-                    val tint = if (check) Color(0xFFFF4830) else ChessPrimary
-                    val fill = when {
-                        check -> .24f
-                        square in position.pieces -> .10f
-                        else -> .20f
-                    }
-                    drawPath(path, tint.copy(alpha = fill))
-                    drawPath(path, tint, style = Stroke(2.dp.toPx()))
-                    if (square in game.targets && square !in position.pieces)
-                        drawCircle(Color(0xFF512C0B), (b.y - a.y) * .16f, (a + b) / 2f)
-                }
-            }
-        }
-    }
+    })
     // Preserve all legal promotion choices even when both original pieces are still on the board.
     for ((square, piece) in extra) {
         val col = if (game.flipped) 'h' - square[0] else square[0] - 'a'

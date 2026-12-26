@@ -6,7 +6,11 @@ import android.graphics.BlurMaskFilter
 import android.graphics.Canvas
 import android.graphics.Paint
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.toArgb
+import com.evglukhov.twobrotherschess.chess.PlayerColor
+import com.evglukhov.twobrotherschess.ui.theme.ChessPrimary
 import io.github.sceneview.SceneScope
 import io.github.sceneview.math.Position
 import io.github.sceneview.math.Rotation
@@ -18,12 +22,33 @@ internal const val SURFACE = 0.043f
 private const val TILE_PX = 128
 private const val HALO_PX = 24
 
+private enum class Highlight { Last, Check, Occupied, Target }
+
 @Composable
-internal fun SceneScope.BoardHighlights(squares: List<String>) {
-    val glow = remember { squareGlow() }
-    val width = SQUARE * glow.width / TILE_PX
+internal fun SceneScope.BoardHighlights(game: GameScene) {
+    val position = game.state.position
+    // Use one plane per square so overlapping markers never compete for depth.
+    val squares = buildMap {
+        if (game.showLast && game.transition?.moving != true) {
+            game.state.moves.lastOrNull()?.let {
+                put(it.from, Highlight.Last)
+                put(it.to, Highlight.Last)
+            }
+        }
+        game.selected?.let { put(it, Highlight.Occupied) }
+        for (target in game.targets) {
+            put(target, if (target in position.pieces) Highlight.Occupied else Highlight.Target)
+        }
+        if (game.transition == null && position.inCheck) {
+            val king = if (position.turn == PlayerColor.WHITE) 'K' else 'k'
+            position.pieces.entries.firstOrNull { it.value == king }?.let { put(it.key, Highlight.Check) }
+        }
+    }
+    val textures = remember { Highlight.entries.associateWith { squareGlow(it) } }
     // The GLB rotates its mesh hierarchy by 180 degrees relative to the model node.
-    for (square in squares) {
+    for ((square, highlight) in squares) key(square, highlight) {
+        val glow = textures.getValue(highlight)
+        val width = SQUARE * glow.width / TILE_PX
         ImageNode(
             bitmap = glow,
             size = Size(width, width, 0f),
@@ -41,7 +66,7 @@ internal fun SceneScope.BoardHighlights(squares: List<String>) {
     }
 }
 
-private fun squareGlow(): Bitmap {
+private fun squareGlow(highlight: Highlight): Bitmap {
     val size = TILE_PX + 2 * HALO_PX
     val bitmap = createBitmap(size, size)
     val canvas = Canvas(bitmap)
@@ -54,6 +79,23 @@ private fun squareGlow(): Bitmap {
         paint.strokeWidth = stroke
         paint.maskFilter = if (blur > 0) BlurMaskFilter(blur, BlurMaskFilter.Blur.NORMAL) else null
         canvas.drawRoundRect(start, start, end, end, 8f, 8f, paint)
+    }
+    if (highlight != Highlight.Last) {
+        val check = highlight == Highlight.Check
+        val tint = if (check) 0xFFFF4830.toInt() else ChessPrimary.toArgb()
+        val alpha = when {
+            check -> 61
+            highlight == Highlight.Target -> 51
+            else -> 26
+        }
+        layer((tint and 0x00FFFFFF) or (alpha shl 24), 0f, 0f)
+        layer(tint, 6f, 0f)
+        if (highlight == Highlight.Target) {
+            paint.style = Paint.Style.FILL
+            paint.color = 0xFF512C0B.toInt()
+            canvas.drawCircle(size / 2f, size / 2f, TILE_PX * .16f, paint)
+        }
+        return bitmap
     }
     layer(0x55FFAA00, 0f, 0f)
     layer(0xFFFF9800.toInt(), 26f, 18f)
