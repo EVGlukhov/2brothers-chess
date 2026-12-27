@@ -12,6 +12,8 @@ import io.github.sceneview.math.Position
 import io.github.sceneview.node.CameraNode
 import kotlin.math.*
 
+private const val NANOS_PER_SECOND = 1_000_000_000L
+
 internal fun orbitEye(end: Position, progress: Float): Position {
     val radians = PI * progress
     return Position((end.z * sin(radians)).toFloat(), end.y, (-end.z * cos(radians)).toFloat())
@@ -57,7 +59,9 @@ internal data class GameScene(
 @Composable
 internal fun GameSceneOverlay(placement: BoardPlacement, camera: CameraNode, size: IntSize, game: GameScene) {
     val node = placement.model
-    var grid by remember(node, camera, size, game.flipped, game.angle, game.coordinates) { mutableStateOf<BoardProjection?>(null) }
+    var grid by remember(node, camera, size, game.flipped, game.angle, game.coordinates) {
+        mutableStateOf<BoardProjection?>(null)
+    }
     var extra by remember(node) { mutableStateOf(emptyMap<String, Char>()) }
     val framing = remember(game.angle) { BoardCamera(game.angle) }
     val side = remember(node, game.flipped) {
@@ -110,22 +114,25 @@ internal fun GameSceneOverlay(placement: BoardPlacement, camera: CameraNode, siz
         camera.position = framing.eye(side)
         camera.lookAt(framing.target)
         camera.focalLength = framing.lens(size, game.coordinates)
-        // SceneView parks when idle. Submit the new transforms and camera together
-        // and keep rendering until the surface has consumed the queued frames.
+        // A resumed or resized surface can report a stale camera matrix for several frames.
         repeat(2) {
             node.requestRender()
             camera.requestRender()
             withFrameNanos { }
         }
-        // Surface creation can lag behind layout, especially after a resize.
-        repeat(30) {
+        val started = withFrameNanos { it }
+        var now = started
+        while (now - started < NANOS_PER_SECOND) {
             val projection = node.projectBoard(camera.camera, size.width, size.height, game.flipped)
             if (projection != null) {
                 grid = projection
                 return@LaunchedEffect
             }
+            camera.position = framing.eye(side)
+            camera.lookAt(framing.target)
+            camera.focalLength = framing.lens(size, game.coordinates)
             camera.requestRender()
-            withFrameNanos { }
+            now = withFrameNanos { it }
         }
         game.onProjectionFailed()
     }

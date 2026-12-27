@@ -183,10 +183,23 @@ internal fun GameBoardScreen(
             }, contentAlignment = Alignment.Center) {
                 val destinations = if (legal && tab == null) targets.map { it.to }.toSet() else emptySet()
                 if (use3D && boardModel != null && !failed) {
-                    ChessBoard3D(boardModel, game = GameScene(
-                        displayed, finalFlip, boardAngle, selected.takeIf { tab == null }, destinations, highlight, coords, { tap(it) },
-                        onProjectionFailed = { use3D = false }, transition = transition,
-                    ))
+                    // Retry once per position before falling back to the playable 2D board.
+                    var retried by remember(displayed.position) { mutableStateOf(false) }
+                    key(boardModel) {
+                        ChessBoard3D(boardModel, game = GameScene(
+                            displayed, finalFlip, boardAngle, selected.takeIf { tab == null },
+                            destinations, highlight, coords, { tap(it) },
+                            onProjectionFailed = {
+                                if (retried) {
+                                    use3D = false
+                                } else {
+                                    retried = true
+                                    boardModel.retry()
+                                }
+                            },
+                            transition = transition,
+                        ))
+                    }
                 } else {
                     PlayableBoard(
                         transition, displayed, selected.takeIf { tab == null }, destinations,

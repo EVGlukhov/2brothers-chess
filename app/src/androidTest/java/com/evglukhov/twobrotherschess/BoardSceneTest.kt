@@ -1,10 +1,12 @@
 package com.evglukhov.twobrotherschess
 
+import android.graphics.Color
+import androidx.test.platform.app.InstrumentationRegistry
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableStateOf
 import com.evglukhov.twobrotherschess.game.GameState
 import androidx.compose.ui.test.assertIsSelected
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.evglukhov.twobrotherschess.ui.screens.board.GameBoardScreen
@@ -57,6 +59,39 @@ class BoardSceneTest {
             compose.mainClock.advanceTimeUntil(budget) { previous.value == null }
             compose.mainClock.autoAdvance = true
             compose.onNodeWithText("3D").assertIsSelected()
+        }
+        waitForBoardSurface()
+        repeat(2) {
+            val previousModel = (loaded.get() as ModelLoadState.Ready).instance
+            compose.onNodeWithText("2D").performClick().assertIsSelected()
+            compose.waitForIdle()
+            compose.onNodeWithText("3D").performClick().assertIsSelected()
+            compose.waitUntil(30_000) {
+                val ready = loaded.get() as? ModelLoadState.Ready
+                ready != null && ready.instance !== previousModel
+            }
+            waitForBoardSurface()
+            compose.onNodeWithText("3D").assertIsSelected()
+        }
+    }
+
+    private fun waitForBoardSurface() {
+        // The overlay can survive without the GLB. Look for sunlit maple across
+        // the centre of the board, excluding the controls and the white test background.
+        val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
+        compose.waitUntil(30_000) {
+            val image = automation.takeScreenshot() ?: return@waitUntil false
+            try {
+                var maple = 0
+                for (y in 40 until 60) for (x in 15 until 85) {
+                    val pixel = image.getPixel(image.width * x / 100, image.height * y / 100)
+                    if (Color.red(pixel) > 160 && Color.green(pixel) > 95 &&
+                        Color.red(pixel) - Color.blue(pixel) > 55) maple++
+                }
+                maple > 100
+            } finally {
+                image.recycle()
+            }
         }
     }
 

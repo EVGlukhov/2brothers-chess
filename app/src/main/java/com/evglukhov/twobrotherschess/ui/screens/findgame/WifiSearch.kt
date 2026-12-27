@@ -2,10 +2,18 @@ package com.evglukhov.twobrotherschess.ui.screens.findgame
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -22,6 +30,11 @@ import com.evglukhov.twobrotherschess.ui.screens.bluetoothlobby.roomLabel
 import com.evglukhov.twobrotherschess.ui.theme.ChessPrimary
 import kotlinx.coroutines.delay
 import java.util.UUID
+
+private const val MAX_ROOMS = 24
+private const val SEARCH_WINDOW_MS = 20_000L
+private const val ROOM_CODE_START = 19
+private const val ROOM_CODE_END = 23
 
 @Composable
 internal fun WifiSearch(state: FindGameUiState, choose: (UUID) -> Unit) {
@@ -40,9 +53,9 @@ internal fun WifiSearch(state: FindGameUiState, choose: (UUID) -> Unit) {
             rooms.clear()
             try {
                 wifi.start(null, { message = it }) { id ->
-                    if (id !in rooms && rooms.size < 24) rooms.add(id)
+                    if (id !in rooms && rooms.size < MAX_ROOMS) rooms.add(id)
                 }
-                delay(20_000)
+                delay(SEARCH_WINDOW_MS)
                 if (message == R.string.wifi_searching || message == R.string.wifi_starting) {
                     message = if (rooms.isEmpty()) R.string.wifi_empty else R.string.wifi_join
                 }
@@ -64,8 +77,8 @@ internal fun WifiSearch(state: FindGameUiState, choose: (UUID) -> Unit) {
             }
             val time = checkNotNull(BluetoothGameService.timeFor(id))
             TextButton(onClick = { choose(id) }, enabled = state.canSearchAgain) {
-                Text(stringResource(R.string.wifi_room, id.toString().substring(19, 23), roomLabel(time)),
-                    color = ChessPrimary)
+                val code = id.toString().substring(ROOM_CODE_START, ROOM_CODE_END)
+                Text(stringResource(R.string.wifi_room, code, roomLabel(time)), color = ChessPrimary)
             }
         }
     }

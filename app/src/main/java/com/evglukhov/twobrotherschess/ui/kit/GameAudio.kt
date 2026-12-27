@@ -3,7 +3,12 @@ package com.evglukhov.twobrotherschess.ui.kit
 import android.content.Context
 import android.media.AudioAttributes
 import android.media.SoundPool
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -24,6 +29,8 @@ internal enum class Cue(val resource: Int) {
 }
 
 internal val LocalAudio = staticCompositionLocalOf { GameAudio() }
+
+private const val PERCENT = 100f
 
 internal class GameAudio {
     private var pool: SoundPool? = null
@@ -69,7 +76,7 @@ internal fun ProvideGameAudio(content: @Composable () -> Unit) {
     val audio = remember { GameAudio() }
     val prefs = LocalPlayerSettings.current?.prefs
     val volume = if (prefs != null && prefs[Preference.Sound] == 1) prefs[Preference.Volume] else 0
-    SideEffect { audio.volume = volume / 100f }
+    SideEffect { audio.volume = volume / PERCENT }
     DisposableEffect(owner, audio, volume > 0) {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {

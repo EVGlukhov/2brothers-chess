@@ -20,9 +20,21 @@ internal const val SQUARE = 0.0672f
 internal const val SURFACE = 0.043f
 private const val TILE_PX = 128
 private const val HALO_PX = 24
+private const val SLOTS_OCCUPIED = 3
+private const val SLOTS_TARGET = 8
+private const val LAST_FILL = 0x38FFAA00
+private const val LAST_GLOW = 0xA6FF9800.toInt()
+private const val LAST_STROKE = 14f
+private const val LAST_BLUR = 10f
+private const val LAST_EDGE = 0xE6FFC400.toInt()
+private const val LAST_EDGE_STROKE = 5f
+private const val CHECK_FILL = 0x3DFF4830
+private const val TARGET_DOT = .16f
 
 // Keep common move markers alive between taps. Longer sliding moves can add overflow slots.
-private enum class Highlight(val slots: Int) { Last(2), Check(1), Occupied(3), Target(8) }
+private enum class Highlight(val slots: Int) {
+    Last(2), Check(1), Occupied(SLOTS_OCCUPIED), Target(SLOTS_TARGET)
+}
 
 private class Marker {
     var node: io.github.sceneview.node.ImageNode? = null
@@ -108,12 +120,12 @@ private fun squareGlow(highlight: Highlight): Bitmap {
     }
     when (highlight) {
         Highlight.Last -> {
-            layer(0x38FFAA00, 0f, 0f)
-            layer(0xA6FF9800.toInt(), 14f, 10f)
-            layer(0xE6FFC400.toInt(), 5f, 0f)
+            layer(LAST_FILL, 0f, 0f)
+            layer(LAST_GLOW, LAST_STROKE, LAST_BLUR)
+            layer(LAST_EDGE, LAST_EDGE_STROKE, 0f)
         }
         Highlight.Check -> {
-            layer(0x3DFF4830, 0f, 0f)
+            layer(CHECK_FILL, 0f, 0f)
             layer(0xFFFF4830.toInt(), 6f, 0f)
         }
         Highlight.Occupied, Highlight.Target -> {
@@ -124,7 +136,7 @@ private fun squareGlow(highlight: Highlight): Bitmap {
             if (highlight == Highlight.Target) {
                 paint.style = Paint.Style.FILL
                 paint.color = 0xFF512C0B.toInt()
-                canvas.drawCircle(size / 2f, size / 2f, TILE_PX * .16f, paint)
+                canvas.drawCircle(size / 2f, size / 2f, TILE_PX * TARGET_DOT, paint)
             }
         }
     }

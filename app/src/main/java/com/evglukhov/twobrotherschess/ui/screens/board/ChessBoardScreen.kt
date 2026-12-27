@@ -19,6 +19,7 @@ import com.evglukhov.twobrotherschess.ui.kit.ChessUi
 import com.evglukhov.twobrotherschess.ui.kit.chessSelection
 import com.evglukhov.twobrotherschess.ui.theme.ChessOutline
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -70,12 +71,16 @@ import io.github.sceneview.rememberRenderer
 import io.github.sceneview.rememberView
 
 private const val CHESS_MODEL_ASSET = "models/chess_start_position.glb"
+private const val MIN_DYNAMIC_SCALE = .8f
 
 internal class BoardModel(
     val loader: ModelLoader,
     val state: ModelLoadState,
     val retry: () -> Unit
-)
+) {
+    // A detached Filament instance may still contain transforms from the previous scene.
+    var detached = false
+}
 
 // The model and its engine must outlive the individual 3D views that display it.
 @Composable
@@ -148,6 +153,15 @@ private fun BoardModeOption(
 
 @Composable
 internal fun ChessBoard3D(boardModel: BoardModel, game: GameScene) {
+    if (boardModel.detached) {
+        LaunchedEffect(boardModel) { boardModel.retry() }
+        return
+    }
+    if (boardModel.state is ModelLoadState.Ready) {
+        DisposableEffect(boardModel) {
+            onDispose { boardModel.detached = true }
+        }
+    }
     var placement by remember(boardModel) { mutableStateOf<BoardPlacement?>(null) }
     var viewport by remember { mutableStateOf(IntSize.Zero) }
     val modelLoader = boardModel.loader
@@ -324,7 +338,7 @@ internal fun ChessBoard3D(boardModel: BoardModel, game: GameScene) {
         view.dynamicResolutionOptions = view.dynamicResolutionOptions.apply {
             enabled = true
             homogeneousScaling = true
-            minScale = .8f
+            minScale = MIN_DYNAMIC_SCALE
             maxScale = 1f
             quality = View.QualityLevel.MEDIUM
         }

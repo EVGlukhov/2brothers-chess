@@ -15,7 +15,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.runtime.withFrameNanos
 import androidx.core.graphics.createBitmap
 import androidx.core.graphics.withTranslation
 import com.google.android.filament.android.TextureHelper
@@ -27,6 +26,7 @@ import io.github.sceneview.node.ImageNode
 import io.github.sceneview.node.ModelNode
 import kotlin.math.atan2
 import kotlin.math.hypot
+import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
@@ -35,6 +35,7 @@ import kotlinx.coroutines.withContext
 // per-move CPU rasterisation cheap.
 private const val PIXELS_PER_CELL = 32
 private const val CELL_WORLD = .898f / 8f
+private const val SPARE_BITMAPS = 3
 
 // Sampled from chess_start_position.glb at 16 heights. Radii are hundredths of a cell.
 private class Profile(val height: Float, vararg val radii: Int)
@@ -79,7 +80,7 @@ internal fun SceneScope.BoardReflections(
                 motion !== turn -> ORBIT_STEPS
                 turn.moving -> -1
                 !turn.rotate -> ORBIT_STEPS
-                else -> (turn.cameraProgress * ORBIT_STEPS + .5f).toInt()
+                else -> (turn.cameraProgress * ORBIT_STEPS).roundToInt()
             }
 
             // Prepare the next view while the camera is still on the previous one.
@@ -100,8 +101,6 @@ internal fun SceneScope.BoardReflections(
             if (!turn.rotate) snapshotFlow { currentStep() }.first { it >= 0 }
         }
         plane.upload(final)
-        model.requestRender()
-        withFrameNanos { }
         model.requestRender()
     }
 }
@@ -125,7 +124,7 @@ private class ReflectionPlane {
     }
 
     fun release(bitmap: Bitmap) {
-        if (available.size < 3) available.addLast(bitmap)
+        if (available.size < SPARE_BITMAPS) available.addLast(bitmap)
     }
 
     fun upload(bitmap: Bitmap) {

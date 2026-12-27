@@ -4,7 +4,8 @@ import com.evglukhov.twobrotherschess.data.bluetooth.BluetoothGameService
 import com.evglukhov.twobrotherschess.data.bluetooth.PeerTime
 import com.evglukhov.twobrotherschess.data.bluetooth.Side
 import java.util.UUID
-import org.junit.Assert.*
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class WifiRoomsTest {

@@ -68,6 +68,12 @@ internal fun meshSymbol(name: String): Char? {
 
 // Centre of the walnut strip between the brass inlay and the outer edge of the GLB.
 private const val LABEL_RAIL = (.2754f + .2992f) / 2f
+private const val FILE_CENTER = 3.5f
+private const val RANK_CENTER = 4.5f
+
+// Translation components of a 4x4 transform matrix.
+private const val TX = 12
+private const val TZ = 14
 
 private fun ModelNode.placeLabels(flipped: Boolean, coordinates: Boolean) {
     val manager = engine.transformManager
@@ -133,41 +139,47 @@ internal class BoardPlacement(val model: ModelNode) {
     fun place(pieces: Map<String, Char>): Map<String, Char> {
         if (position == pieces && meshes.none { it.animating }) return extra
         val remaining = pieces.toMutableMap()
-        // Reserve stationary meshes first, even if the engine reordered identical pieces.
+        reserveStationary(pieces, remaining)
+        for (mesh in meshes) move(mesh, pieces, remaining)
+        position = pieces
+        extra = remaining
+        return extra
+    }
+
+    // Reserve stationary meshes first, even if the engine reordered identical pieces.
+    private fun reserveStationary(pieces: Map<String, Char>, remaining: MutableMap<String, Char>) {
         for (mesh in meshes) {
             val square = mesh.square ?: continue
             if (pieces[square] == mesh.symbol) remaining.remove(square)
         }
-        for (mesh in meshes) {
-            val old = mesh.square
-            val square = if (old != null && pieces[old] == mesh.symbol) old
-                else remaining.entries.firstOrNull { it.value == mesh.symbol }?.key
-            if (square != null) remaining.remove(square)
-            if (position != null && old == square && !mesh.animating) continue
-            mesh.animating = false
-            mesh.square = square
-            if (position == null || old == null || square == null) mesh.visible(square != null)
-            if (square == null) continue
-            mesh.local[12] = (square[0] - 'a' - 3.5f) * SQUARE
-            mesh.local[14] = (4.5f - (square[1] - '0')) * SQUARE
-            manager.setTransform(mesh.instance, mesh.local)
-        }
-        position = pieces
-        extra = remaining
-        return extra
+    }
+
+    private fun move(mesh: Mesh, pieces: Map<String, Char>, remaining: MutableMap<String, Char>) {
+        val old = mesh.square
+        val square = if (old != null && pieces[old] == mesh.symbol) old
+            else remaining.entries.firstOrNull { it.value == mesh.symbol }?.key
+        if (square != null) remaining.remove(square)
+        if (position != null && old == square && !mesh.animating) return
+        mesh.animating = false
+        mesh.square = square
+        if (position == null || old == null || square == null) mesh.visible(square != null)
+        if (square == null) return
+        mesh.local[TX] = (square[0] - 'a' - FILE_CENTER) * SQUARE
+        mesh.local[TZ] = (RANK_CENTER - (square[1] - '0')) * SQUARE
+        manager.setTransform(mesh.instance, mesh.local)
     }
 
     fun movers(destinations: Map<String, String>): List<(Float) -> Unit> = meshes.mapNotNull { mesh ->
         val from = mesh.square ?: return@mapNotNull null
         val to = destinations[from] ?: return@mapNotNull null
         mesh.animating = true
-        val x = mesh.local[12]
-        val z = mesh.local[14]
+        val x = mesh.local[TX]
+        val z = mesh.local[TZ]
         val dx = (to[0] - from[0]) * SQUARE
         val dz = (from[1] - to[1]) * SQUARE
         val move: (Float) -> Unit = { progress ->
-            mesh.local[12] = x + dx * progress
-            mesh.local[14] = z + dz * progress
+            mesh.local[TX] = x + dx * progress
+            mesh.local[TZ] = z + dz * progress
             manager.setTransform(mesh.instance, mesh.local)
         }
         move
