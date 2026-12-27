@@ -59,43 +59,51 @@ internal fun GameSceneOverlay(placement: BoardPlacement, camera: CameraNode, siz
     val node = placement.model
     var grid by remember(node, camera, size, game.flipped, game.angle, game.coordinates) { mutableStateOf<BoardProjection?>(null) }
     var extra by remember(node) { mutableStateOf(emptyMap<String, Char>()) }
-    LaunchedEffect(node, camera, size, game.flipped, game.angle, game.coordinates, game.state.position, game.transition) {
-        if (size.width == 0 || size.height == 0) return@LaunchedEffect
-        val framing = BoardCamera(game.angle)
-        val side = if ((node.squareCenter("A1")[2] < node.squareCenter("H8")[2]) == game.flipped) 1f else -1f
-        val transition = game.transition
-        if (transition != null) {
+    val framing = remember(game.angle) { BoardCamera(game.angle) }
+    val side = remember(node, game.flipped) {
+        if ((node.squareCenter("A1")[2] < node.squareCenter("H8")[2]) == game.flipped) 1f else -1f
+    }
+    val transition = game.transition
+    if (transition != null && size.width > 0 && size.height > 0) {
+        DisposableEffect(placement, camera, size, framing, game.flipped, game.coordinates, transition) {
+            val end = framing.eye(side)
+            val lens = framing.lens(size, game.coordinates)
             placement.labels(game.flipped xor transition.rotate, game.coordinates)
             extra = placement.place(transition.before.position.pieces)
             val movers = placement.movers(transition.destinations)
-            while (transition.moving) {
-                movers.forEach { it(transition.move) }
-                node.requestRender()
-                withFrameNanos { }
-            }
-        }
-        extra = placement.place(game.state.position.pieces)
-        if (transition?.rotate == true) {
-            val end = framing.eye(side)
-            val lens = framing.lens(size, game.coordinates)
-            var switched = false
-            while (true) {
+            var landed = false
+            fun updateScene() {
+                if (transition.moving) {
+                    val progress = transition.move
+                    movers.forEach { it(progress) }
+                    node.requestRender()
+                    return
+                }
+                if (!landed) {
+                    extra = placement.place(game.state.position.pieces)
+                    landed = true
+                    if (!transition.rotate) node.requestRender()
+                }
+                if (!transition.rotate) return
                 val progress = transition.cameraProgress
-                if (progress >= 1f) break
-                camera.position = orbitEye(end, progress)
+                camera.position = if (progress == 1f) end else orbitEye(end, progress)
                 camera.lookAt(framing.target)
                 camera.focalLength = lens * (1.0 - .29 * sin(PI * progress))
-                if (!switched && progress >= .5f) {
-                    placement.labels(game.flipped, game.coordinates)
-                    switched = true
-                }
+                if (progress >= .5f) placement.labels(game.flipped, game.coordinates)
                 camera.requestRender()
-                withFrameNanos { }
             }
+            // Catch up if the surface became ready partway through a turn.
+            updateScene()
+            transition.onSceneFrame = ::updateScene
+            onDispose { transition.onSceneFrame = null }
         }
+    }
+    LaunchedEffect(placement, camera, size, game.flipped, framing, game.coordinates, game.state.position, transition) {
+        if (transition != null || size.width == 0 || size.height == 0) return@LaunchedEffect
         placement.labels(game.flipped, game.coordinates)
+        extra = placement.place(game.state.position.pieces)
         // Piece moves alone leave the confirmed touch projection unchanged.
-        if (grid != null && transition?.rotate != true) {
+        if (grid != null) {
             node.requestRender()
             return@LaunchedEffect
         }

@@ -46,7 +46,12 @@ internal class TurnTransition(val before: GameState, after: GameState, val rotat
         return (1f - .24f * dim) * (1f - fade)
     }
 
+    // Updated on the Compose UI thread, immediately after each animation sample.
+    var onSceneFrame: (() -> Unit)? = null
+
     suspend fun play() {
-        elapsed.animateTo(duration.toFloat(), tween(duration, easing = LinearEasing))
+        elapsed.animateTo(duration.toFloat(), tween(duration, easing = LinearEasing)) {
+            onSceneFrame?.invoke()
+        }
     }
 }

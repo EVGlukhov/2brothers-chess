@@ -164,8 +164,6 @@ internal fun ChessBoard3D(boardModel: BoardModel, game: GameScene) {
     val framing = remember(game.angle) { BoardCamera(game.angle) }
     val eye = framing.eye(1f)
     val motion = game.transition
-    val pieces = if (motion != null && motion.moving) motion.before.position.pieces
-        else game.state.position.pieces
     val target = framing.target
     val cameraNode = rememberCameraNode(engine) {
         setExposure(16f, 1f / 125f, 270f)
@@ -231,7 +229,7 @@ internal fun ChessBoard3D(boardModel: BoardModel, game: GameScene) {
                     scaleToUnits = 1f,
                     apply = {
                         placement = BoardPlacement(this).also {
-                            it.place(pieces)
+                            it.place(motion?.before?.position?.pieces ?: game.state.position.pieces)
                             it.labels(game.flipped, game.coordinates)
                         }
                         materialInstances.flatten().distinct().forEach { material ->

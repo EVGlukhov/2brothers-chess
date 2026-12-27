@@ -1,7 +1,5 @@
 package com.evglukhov.twobrotherschess.ui.screens.board
 
-import androidx.core.graphics.withTranslation
-import androidx.core.graphics.createBitmap
 import android.graphics.Bitmap
 import android.graphics.BlurMaskFilter
 import android.graphics.Canvas
@@ -9,23 +7,29 @@ import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.Shader
+import android.os.Handler
+import android.os.Looper
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.withFrameNanos
-import io.github.sceneview.node.ModelNode
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import io.github.sceneview.node.ImageNode
-import androidx.compose.runtime.produceState
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
+import androidx.core.graphics.createBitmap
+import androidx.core.graphics.withTranslation
+import com.google.android.filament.android.TextureHelper
 import io.github.sceneview.SceneScope
 import io.github.sceneview.math.Position
 import io.github.sceneview.math.Rotation
 import io.github.sceneview.math.Size
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import io.github.sceneview.node.ImageNode
+import io.github.sceneview.node.ModelNode
 import kotlin.math.atan2
 import kotlin.math.hypot
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
 
 // Reflected light is heavily blurred, so a coarse map is enough and keeps the
 // per-move CPU rasterisation cheap.
@@ -54,39 +58,9 @@ internal fun SceneScope.BoardReflections(
     transition: TurnTransition?,
 ) {
     val motion by rememberUpdatedState(transition)
-    // Keep the final map when the transition clears. Only the position and viewpoint
-    // invalidate it, so ending a turn never starts another rasterization.
-    val texture by produceState<Bitmap?>(null, pieces, eye) {
-        val final = withContext(Dispatchers.Default) { reflectionMap(pieces, eye) }
-        val turn = motion
-        if (turn != null) {
-            while (motion === turn && turn.moving) withFrameNanos { }
-            if (turn.rotate) {
-                var shown = -1
-                while (motion === turn) {
-                    val step = (turn.cameraProgress * ORBIT_STEPS + .5f).toInt()
-                    if (step >= ORBIT_STEPS) break
-                    if (step != shown) {
-                        val angle = step.toFloat() / ORBIT_STEPS
-                        val map = withContext(Dispatchers.Default) {
-                            reflectionMap(pieces, orbitEye(eye, angle))
-                        }
-                        if (motion !== turn || turn.cameraProgress * ORBIT_STEPS > step + .5f) continue
-                        value = map
-                        shown = step
-                    }
-                    withFrameNanos { }
-                }
-            }
-        }
-        value = final
-    }
-    val bitmap = texture ?: return
-    // SceneView uploads bitmap changes into the existing, fixed-size texture.
-    val initial = remember(model) { bitmap }
     val plane = remember(model) { ReflectionPlane() }
     ImageNode(
-        bitmap = initial,
+        bitmap = plane.initial,
         size = Size(8 * SQUARE, 8 * SQUARE, 0f),
         rotation = Rotation(-90f, 0f, 0f),
         position = Position(0f, SURFACE + .00035f, 0f),
@@ -96,38 +70,91 @@ internal fun SceneScope.BoardReflections(
             plane.node = this
         }
     )
-    LaunchedEffect(plane, bitmap) {
-        val node = plane.node ?: return@LaunchedEffect
-        if (node.bitmap !== bitmap) node.bitmap = bitmap
+    // Clearing the transition must not trigger another upload of the final view.
+    LaunchedEffect(plane, pieces, eye) {
+        val final = plane.draw(pieces, eye)
+        val turn = motion
+        if (turn != null) {
+            fun currentStep(): Int = when {
+                motion !== turn -> ORBIT_STEPS
+                turn.moving -> -1
+                !turn.rotate -> ORBIT_STEPS
+                else -> (turn.cameraProgress * ORBIT_STEPS + .5f).toInt()
+            }
+
+            // Prepare the next view while the camera is still on the previous one.
+            var step = if (turn.rotate) maxOf(0, currentStep()) else ORBIT_STEPS
+            while (step < ORBIT_STEPS) {
+                val angle = step.toFloat() / ORBIT_STEPS
+                val map = plane.draw(pieces, orbitEye(eye, angle))
+                val reached = snapshotFlow { currentStep() }.first { it >= step }
+                if (reached == step) {
+                    plane.upload(map)
+                    model.requestRender()
+                    step++
+                } else {
+                    plane.release(map)
+                    step = reached
+                }
+            }
+            if (!turn.rotate) snapshotFlow { currentStep() }.first { it >= 0 }
+        }
+        plane.upload(final)
         model.requestRender()
         withFrameNanos { }
         model.requestRender()
     }
 }
 
+private const val MAP_SIZE = PIXELS_PER_CELL * 8
+
 private class ReflectionPlane {
+    // SceneView owns this first bitmap. Never reuse it for drawing.
+    val initial = createBitmap(MAP_SIZE, MAP_SIZE)
     var node: ImageNode? = null
+    private val main = Handler(Looper.getMainLooper())
+    private val available = ArrayDeque<Bitmap>()
+
+    suspend fun draw(pieces: Map<String, Char>, eye: Position): Bitmap {
+        val spare = available.removeFirstOrNull()
+        return withContext(Dispatchers.Default) {
+            val bitmap = spare ?: createBitmap(MAP_SIZE, MAP_SIZE)
+            if (spare != null) bitmap.eraseColor(0)
+            reflectionMap(pieces, eye, bitmap)
+        }
+    }
+
+    fun release(bitmap: Bitmap) {
+        if (available.size < 3) available.addLast(bitmap)
+    }
+
+    fun upload(bitmap: Bitmap) {
+        val image = node ?: return
+        val texture = image.texture
+        // Filament may still read the pixels after setBitmap returns.
+        TextureHelper.setBitmap(image.engine, texture, 0, bitmap, main) { release(bitmap) }
+        if (texture.levels > 1) texture.generateMipmaps(image.engine)
+    }
 }
 
-private fun reflectionMap(pieces: Map<String, Char>, eye: Position): Bitmap {
-    val size = PIXELS_PER_CELL * 8
-    val bitmap = createBitmap(size, size)
+// Reflected light on the foot, stem and crown, fading into the grain.
+private val stops = floatArrayOf(0f, .22f, .36f, .48f, .68f, .82f, .94f, 1f)
+private val ivory = intArrayOf(
+    0xE6251106.toInt(), 0xCA4E240C.toInt(), 0xA7D28F50.toInt(), 0xAB784423.toInt(),
+    0x99502810.toInt(), 0x916E3816.toInt(), 0x63D39659, 0x00D39659
+)
+private val ebony = intArrayOf(
+    0xE6100703.toInt(), 0xC9140904.toInt(), 0xA75B3822.toInt(), 0xAC21120A.toInt(),
+    0x99190C06.toInt(), 0x860E0703.toInt(), 0x59462B1B, 0x00462B1B
+)
+
+private fun reflectionMap(pieces: Map<String, Char>, eye: Position, bitmap: Bitmap): Bitmap {
     val canvas = Canvas(bitmap)
     val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         alpha = (255 * .85f).toInt()
         maskFilter = BlurMaskFilter(PIXELS_PER_CELL * .053f, BlurMaskFilter.Blur.NORMAL)
     }
     val path = Path()
-    // Reflected light on the foot, stem and crown, fading into the grain.
-    val stops = floatArrayOf(0f, .22f, .36f, .48f, .68f, .82f, .94f, 1f)
-    val ivory = intArrayOf(
-        0xE6251106.toInt(), 0xCA4E240C.toInt(), 0xA7D28F50.toInt(), 0xAB784423.toInt(),
-        0x99502810.toInt(), 0x916E3816.toInt(), 0x63D39659, 0x00D39659
-    )
-    val ebony = intArrayOf(
-        0xE6100703.toInt(), 0xC9140904.toInt(), 0xA75B3822.toInt(), 0xAC21120A.toInt(),
-        0x99190C06.toInt(), 0x860E0703.toInt(), 0x59462B1B, 0x00462B1B
-    )
     val cameraHeight = eye.y / CELL_WORLD - SURFACE / SQUARE
     if (cameraHeight <= 0f) return bitmap
 
