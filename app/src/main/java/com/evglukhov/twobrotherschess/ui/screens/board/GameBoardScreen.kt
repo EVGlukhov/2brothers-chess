@@ -190,7 +190,7 @@ internal fun GameBoardScreen(
                 } else {
                     PlayableBoard(
                         transition, displayed, selected.takeIf { tab == null }, destinations,
-                        flipped = if (transition?.rotate == true && transition.milliseconds < 550) !finalFlip else finalFlip,
+                        flipped = if (transition?.beforeFlip == true) !finalFlip else finalFlip,
                         showCoordinates = coords, showLast = highlight, onSquare = { tap(it) },
                         modifier = Modifier.padding(horizontal = 12.dp).aspectRatio(1f),
                     )

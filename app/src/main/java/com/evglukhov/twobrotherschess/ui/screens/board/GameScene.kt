@@ -10,7 +10,6 @@ import androidx.compose.ui.unit.IntSize
 import com.evglukhov.twobrotherschess.game.GameState
 import io.github.sceneview.math.Position
 import io.github.sceneview.node.CameraNode
-import io.github.sceneview.node.ModelNode
 import kotlin.math.*
 
 // The playable area spans 0.898 of the normalized walnut frame.
@@ -51,7 +50,8 @@ internal data class GameScene(
 )
 
 @Composable
-internal fun GameSceneOverlay(node: ModelNode, camera: CameraNode, size: IntSize, game: GameScene) {
+internal fun GameSceneOverlay(placement: BoardPlacement, camera: CameraNode, size: IntSize, game: GameScene) {
+    val node = placement.model
     var grid by remember(node, size, game.flipped, game.angle) { mutableStateOf<BoardProjection?>(null) }
     var extra by remember(node) { mutableStateOf(emptyMap<String, Char>()) }
     LaunchedEffect(node, camera, size, game.flipped, game.angle, game.coordinates, game.state.position, game.transition) {
@@ -60,25 +60,15 @@ internal fun GameSceneOverlay(node: ModelNode, camera: CameraNode, size: IntSize
         val side = if ((node.squareCenter("A1")[2] < node.squareCenter("H8")[2]) == game.flipped) 1f else -1f
         val transition = game.transition
         if (transition != null) {
-            val movers = mutableListOf<(Float) -> Unit>()
-            val startFlipped = game.flipped xor transition.rotate
-            val manager = node.engine.transformManager
-            extra = node.placePieces(transition.before.position.pieces, startFlipped, game.coordinates) { square, instance, local ->
-                val to = transition.destinations[square] ?: return@placePieces
-                val x = local[12]
-                val z = local[14]
-                movers.add { progress ->
-                    local[12] = x + (to[0] - square[0]) * SQUARE * progress
-                    local[14] = z - (to[1] - square[1]) * SQUARE * progress
-                    manager.setTransform(instance, local)
-                }
-            }
+            placement.labels(game.flipped xor transition.rotate, game.coordinates)
+            extra = placement.place(transition.before.position.pieces)
+            val movers = placement.movers(transition.destinations)
             while (transition.moving) {
                 movers.forEach { it(transition.move) }
                 node.requestRender()
                 withFrameNanos { }
             }
-            extra = node.placePieces(game.state.position.pieces, startFlipped, game.coordinates)
+            extra = placement.place(game.state.position.pieces)
             if (transition.rotate) {
                 val end = framing.eye(side)
                 val lens = framing.lens(size, game.coordinates)
@@ -92,7 +82,7 @@ internal fun GameSceneOverlay(node: ModelNode, camera: CameraNode, size: IntSize
                     camera.lookAt(framing.target)
                     camera.focalLength = lens * (1.0 - .29 * sin(radians))
                     if (!switched && progress >= .5f) {
-                        node.placePieces(game.state.position.pieces, game.flipped, game.coordinates)
+                        placement.labels(game.flipped, game.coordinates)
                         switched = true
                     }
                     camera.requestRender()
@@ -100,7 +90,8 @@ internal fun GameSceneOverlay(node: ModelNode, camera: CameraNode, size: IntSize
                 }
             }
         }
-        extra = node.placePieces(game.state.position.pieces, game.flipped, game.coordinates)
+        placement.labels(game.flipped, game.coordinates)
+        extra = placement.place(game.state.position.pieces)
         camera.position = framing.eye(side)
         camera.lookAt(framing.target)
         camera.focalLength = framing.lens(size, game.coordinates)

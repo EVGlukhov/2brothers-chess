@@ -6,6 +6,7 @@ import android.graphics.BlurMaskFilter
 import android.graphics.Canvas
 import android.graphics.Paint
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.toArgb
@@ -22,7 +23,13 @@ internal const val SURFACE = 0.043f
 private const val TILE_PX = 128
 private const val HALO_PX = 24
 
-private enum class Highlight { Last, Check, Occupied, Target }
+// Keep common move markers alive between taps. Longer sliding moves can add overflow slots.
+private enum class Highlight(val slots: Int) { Last(2), Check(1), Occupied(3), Target(8) }
+
+private class Marker {
+    var node: io.github.sceneview.node.ImageNode? = null
+    var field: String? = null
+}
 
 @Composable
 internal fun SceneScope.BoardHighlights(game: GameScene) {
@@ -45,24 +52,45 @@ internal fun SceneScope.BoardHighlights(game: GameScene) {
         }
     }
     val textures = remember { Highlight.entries.associateWith { squareGlow(it) } }
-    // The GLB rotates its mesh hierarchy by 180 degrees relative to the model node.
-    for ((square, highlight) in squares) key(square, highlight) {
-        val glow = textures.getValue(highlight)
-        val width = SQUARE * glow.width / TILE_PX
-        ImageNode(
-            bitmap = glow,
-            size = Size(width, width, 0f),
-            rotation = Rotation(-90f, 0f, 0f),
-            position = Position(
-                x = (3.5f - (square[0] - 'a')) * SQUARE,
-                y = SURFACE + 0.0005f,
-                z = ((square[1] - '0') - 4.5f) * SQUARE
-            ),
-            apply = {
-                isShadowCaster = false
-                isShadowReceiver = false
+    for (highlight in Highlight.entries) {
+        val fields = squares.filterValues { it == highlight }.keys.toList()
+        repeat(maxOf(highlight.slots, fields.size)) { index ->
+            key(highlight, index) {
+                MarkerPlane(textures.getValue(highlight), fields.getOrNull(index))
             }
-        )
+        }
+    }
+}
+
+@Composable
+private fun SceneScope.MarkerPlane(glow: Bitmap, square: String?) {
+    val marker = remember { Marker() }
+    val width = SQUARE * glow.width / TILE_PX
+    // The GLB rotates its mesh hierarchy by 180 degrees relative to the model node.
+    val position = if (square == null) Position() else Position(
+        x = (3.5f - (square[0] - 'a')) * SQUARE,
+        y = SURFACE + 0.0005f,
+        z = ((square[1] - '0') - 4.5f) * SQUARE
+    )
+    ImageNode(
+        bitmap = glow,
+        size = Size(width, width, 0f),
+        rotation = Rotation(-90f, 0f, 0f),
+        position = position,
+        apply = {
+            isShadowCaster = false
+            isShadowReceiver = false
+            isVisible = square != null
+            marker.node = this
+            marker.field = square
+        }
+    )
+    SideEffect {
+        if (marker.field != square) marker.node?.let { node ->
+            marker.field = square
+            node.isVisible = square != null
+            node.requestRender()
+        }
     }
 }
 

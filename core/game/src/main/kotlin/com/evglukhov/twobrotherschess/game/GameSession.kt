@@ -2,6 +2,9 @@ package com.evglukhov.twobrotherschess.game
 
 import com.evglukhov.twobrotherschess.chess.*
 
+/** Fixed-camera move animation and clock grace period, shared by both peers. */
+const val MOVE_WINDOW_MS = 180
+
 data class GameConfig(
     val white: String,
     val black: String,

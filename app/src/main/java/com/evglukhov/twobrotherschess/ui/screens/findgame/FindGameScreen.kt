@@ -71,12 +71,20 @@ internal fun FindGameScreen(
             }
         }
 
+    var target by remember { mutableStateOf<java.util.UUID?>(null) }
     var address by rememberSaveable { mutableStateOf<String?>(null) }
     var expired by remember(invitation) { mutableStateOf(false) }
     LaunchedEffect(invitation) {
         invitation?.invitationDeadline?.let { deadline ->
             delay(deadline - SystemClock.elapsedRealtime())
             expired = true
+        }
+    }
+    LaunchedEffect(target, uiState.devices) {
+        val id = target ?: return@LaunchedEffect
+        uiState.devices.firstOrNull { it.gameId == id }?.let {
+            address = it.address
+            target = null
         }
     }
     val selected = invitation ?: uiState.devices.firstOrNull { it.address == address }
@@ -134,7 +142,7 @@ internal fun FindGameScreen(
                                     else R.string.scan_again
                                 ),
                                 LobbyIcon.Search,
-                                onClick = onSearchAgain,
+                                onClick = { target = null; onSearchAgain() },
                             )
                         }
                         Spacer(Modifier.height(20.dp))
@@ -180,9 +188,18 @@ internal fun FindGameScreen(
                                 stringResource(R.string.scan_again),
                                 LobbyIcon.Refresh,
                                 primary = false,
-                                onClick = onSearchAgain,
+                                onClick = { target = null; onSearchAgain() },
                             )
                         } else ScanProgress()
+                    }
+                }
+                if (selected == null && uiState.canConnect) {
+                    if (target != null && uiState.scan == ScanState.Finished) {
+                        Text(stringResource(R.string.wifi_missing), textAlign = TextAlign.Center)
+                    }
+                    WifiSearch(uiState) { id ->
+                        target = id
+                        onSearchAgain()
                     }
                 }
             }

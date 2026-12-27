@@ -35,6 +35,7 @@ internal fun BluetoothLobbyScreen(
     onSendInvitationDecision: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
     boardModel: BoardModel? = null,
+    onPublishWifi: () -> Unit = {},
     onTimeSelected: (PeerTime) -> Unit = {},
 ) {
     val accepted = uiState.status as? BluetoothLobbyStatus.InvitationAccepted
@@ -168,7 +169,16 @@ internal fun BluetoothLobbyScreen(
                     Spacer(Modifier.height(if (compact) 12.dp else 20.dp))
                 }
 
-                BluetoothLobbyStatus.Hosting -> HostingCard(uiState.hostSide)
+                BluetoothLobbyStatus.Hosting -> {
+                    HostingCard(uiState.hostSide)
+                    uiState.wifiStatus?.let { message ->
+                        Text(stringResource(message), color = ChessOnBackground, textAlign = TextAlign.Center)
+                        if (message != R.string.wifi_published && message != R.string.wifi_starting &&
+                            message != R.string.wifi_unsupported) {
+                            TextButton(onClick = onPublishWifi) { Text(stringResource(R.string.wifi_publish)) }
+                        }
+                    }
+                }
 
                 is BluetoothLobbyStatus.IncomingInvitation ->
                     IncomingInvitationCard(uiState.hostSide, status, onSendInvitationDecision)

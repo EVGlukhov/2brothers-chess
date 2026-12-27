@@ -134,10 +134,12 @@ internal class PeerGame(
             val localName = name.trim().take(40).filterNot { it.isISOControl() }.ifBlank { "Player" }
             // A signed positive increment advertises VOICE support. Older TBC4 peers
             // parse the same numeric value and never receive extra frames.
-            send("TBC4 ${control.minutes} +${control.increment} $avatar $localName")
+            // A leading plus on minutes negotiates the shorter clock pause the same way.
+            send("TBC4 +${control.minutes} +${control.increment} $avatar $localName")
             val hello = receive()
             val fields = hello.text.split(' ', limit = 5)
             verify(!hello.local && fields.size == 5 && fields[0] == "TBC4")
+            val moveWindow = if (fields[1].startsWith("+")) MOVE_WINDOW_MS.toLong() else 900L
             val supportsVoice = fields[2].startsWith("+")
             val peer = fields[4]
             verify(peer.isNotBlank() && peer.length <= 40 && peer.none { it.isISOControl() })
@@ -205,7 +207,7 @@ internal class PeerGame(
                     }
                     true
                 } ?: throw IOException("Missing board acknowledgement")
-                val start = now() + if (previous == null) 0L else 900L
+                val start = now() + if (previous == null) 0L else moveWindow
                 clockHistory = timer?.save(now())
                 if (!state.isFinished && !paused) timer?.resume(state.position.turn, start)
                 current.value = PeerBoard(game.config, state, previous, icon, remaining, start, offer = offer, round = round,
@@ -263,7 +265,7 @@ internal class PeerGame(
                 }
                 send("ACK $round $ply")
                 current.value = PeerBoard(game.config, game.state, previous, icon, remaining,
-                    now() + if (previous == null) 0L else 900L, offer = from, round = round,
+                    now() + if (previous == null) 0L else moveWindow, offer = from, round = round,
                     request = action, paused = paused, increment = time.increment)
             }
 

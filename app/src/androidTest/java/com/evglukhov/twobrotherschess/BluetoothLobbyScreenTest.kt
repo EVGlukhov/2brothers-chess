@@ -22,6 +22,22 @@ class BluetoothLobbyScreenTest {
     @get:Rule val compose = createComposeRule()
 
     @Test
+    fun wifiPublishingStatus() {
+        val message = mutableStateOf(R.string.wifi_permission)
+        compose.setContent {
+            TwoBrothersChessTheme {
+                BluetoothLobbyScreen(
+                    uiState = BluetoothLobbyUiState(status = BluetoothLobbyStatus.Hosting, wifiStatus = message.value),
+                    onBackClick = {}, onFindGameClick = {}, onCreateGameClick = {},
+                    onSendInvitationDecision = {}, onPublishWifi = { message.value = R.string.wifi_published },
+                )
+            }
+        }
+        compose.onNodeWithText("Enable Wi-Fi Direct discovery").performScrollTo().performClick()
+        compose.onNodeWithText("Also visible via Wi-Fi Direct").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
     fun hostingShowsOneCardWithCurrentSide() {
         val side = mutableStateOf(Side.White)
         compose.setContent {

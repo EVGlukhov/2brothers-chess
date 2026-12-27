@@ -69,13 +69,7 @@ internal fun meshSymbol(name: String): Char? {
 // Centre of the walnut strip between the brass inlay and the outer edge of the GLB.
 private const val LABEL_RAIL = (.2754f + .2992f) / 2f
 
-internal fun ModelNode.placePieces(
-    pieces: Map<String, Char>,
-    flipped: Boolean,
-    coordinates: Boolean,
-    onPlaced: ((String, Int, FloatArray) -> Unit)? = null,
-): Map<String, Char> {
-    val remaining = pieces.toMutableMap()
+private fun ModelNode.placeLabels(flipped: Boolean, coordinates: Boolean) {
     val manager = engine.transformManager
     for (node in renderableNodes) {
         val name = node.name ?: continue
@@ -102,20 +96,80 @@ internal fun ModelNode.placePieces(
                 local[14] = (4.5f - (glyph - '0')) * SQUARE - center[2] * local[10]
             }
             manager.setTransform(instance, local)
-            continue
         }
-        val symbol = meshSymbol(name) ?: continue
-        val square = remaining.entries.firstOrNull { it.value == symbol }?.key
-        node.isVisible = square != null
-        if (square == null) continue
-        remaining.remove(square)
-        val instance = manager.getInstance(node.entity)
-        val local = manager.getTransform(instance, FloatArray(16))
-        local[12] = (square[0] - 'a' - 3.5f) * SQUARE
-        local[14] = (4.5f - (square[1] - '0')) * SQUARE
-        manager.setTransform(instance, local)
-        onPlaced?.invoke(square, instance, local)
     }
-    // A promoted piece may exceed the original model's stock of meshes.
-    return remaining
+}
+
+/** Mesh ownership lives exactly as long as the SceneView model. */
+internal class BoardPlacement(val model: ModelNode) {
+    private val manager = model.engine.transformManager
+    private val meshes = model.renderableNodes.mapNotNull { node ->
+        val symbol = meshSymbol(node.name ?: return@mapNotNull null) ?: return@mapNotNull null
+        val instance = manager.getInstance(node.entity)
+        Mesh(symbol, instance, manager.getTransform(instance, FloatArray(16))) { node.isVisible = it }
+    }
+    private var labels: Boolean? = null
+    private var flipped = false
+    private var position: Map<String, Char>? = null
+    private var extra = emptyMap<String, Char>()
+
+    private class Mesh(
+        val symbol: Char,
+        val instance: Int,
+        val local: FloatArray,
+        val visible: (Boolean) -> Unit,
+    ) {
+        var square: String? = null
+        var animating = false
+    }
+
+    fun labels(reverse: Boolean, coordinates: Boolean) {
+        if (labels == coordinates && flipped == reverse) return
+        model.placeLabels(reverse, coordinates)
+        labels = coordinates
+        flipped = reverse
+    }
+
+    fun place(pieces: Map<String, Char>): Map<String, Char> {
+        if (position == pieces && meshes.none { it.animating }) return extra
+        val remaining = pieces.toMutableMap()
+        // Reserve stationary meshes first, even if the engine reordered identical pieces.
+        for (mesh in meshes) {
+            val square = mesh.square ?: continue
+            if (pieces[square] == mesh.symbol) remaining.remove(square)
+        }
+        for (mesh in meshes) {
+            val old = mesh.square
+            val square = if (old != null && pieces[old] == mesh.symbol) old
+                else remaining.entries.firstOrNull { it.value == mesh.symbol }?.key
+            if (square != null) remaining.remove(square)
+            if (position != null && old == square && !mesh.animating) continue
+            mesh.animating = false
+            mesh.square = square
+            if (position == null || old == null || square == null) mesh.visible(square != null)
+            if (square == null) continue
+            mesh.local[12] = (square[0] - 'a' - 3.5f) * SQUARE
+            mesh.local[14] = (4.5f - (square[1] - '0')) * SQUARE
+            manager.setTransform(mesh.instance, mesh.local)
+        }
+        position = pieces
+        extra = remaining
+        return extra
+    }
+
+    fun movers(destinations: Map<String, String>): List<(Float) -> Unit> = meshes.mapNotNull { mesh ->
+        val from = mesh.square ?: return@mapNotNull null
+        val to = destinations[from] ?: return@mapNotNull null
+        mesh.animating = true
+        val x = mesh.local[12]
+        val z = mesh.local[14]
+        val dx = (to[0] - from[0]) * SQUARE
+        val dz = (from[1] - to[1]) * SQUARE
+        val move: (Float) -> Unit = { progress ->
+            mesh.local[12] = x + dx * progress
+            mesh.local[14] = z + dz * progress
+            manager.setTransform(mesh.instance, mesh.local)
+        }
+        move
+    }
 }

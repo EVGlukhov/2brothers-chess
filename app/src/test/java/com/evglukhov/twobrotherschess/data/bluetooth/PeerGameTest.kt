@@ -158,8 +158,10 @@ class PeerGameTest {
                 assertEquals(59000L, board.remaining!!.whiteMs)
                 peer.animated()
             }
-            time.set(4900)
+            time.set(4180)
             for (peer in peers) assertEquals(60000L, peer.reading()!!.blackMs)
+            time.set(4900)
+            for (peer in peers) assertEquals(59280L, peer.reading()!!.blackMs)
             time.set(65000)
             black.move("e7e5")
             for (peer in peers) {
@@ -220,7 +222,7 @@ class PeerGameTest {
             time.set(2000)
             guest.move("e2e4")
             peers.forEach { it.awaitBoard { board -> board.state.ply == 1 } }
-            time.set(4900)
+            time.set(4180)
             a.close()
             peers.forEach { it.board.filterNotNull().first { board -> board.disconnected } }
         }
@@ -264,7 +266,7 @@ class PeerGameTest {
             play(host, a)
             val input = DataInputStream(b.getInputStream())
             val output = DataOutputStream(b.getOutputStream())
-            assertEquals("TBC4 0 +0 -1 Host", input.readUTF())
+            assertEquals("TBC4 +0 +0 -1 Host", input.readUTF())
             output.writeUTF("TBC4 0 0 -1 Guest")
             assertTrue(input.readUTF().startsWith("SESSION "))
             assertTrue(input.readUTF().startsWith("BOARD 0 0 "))

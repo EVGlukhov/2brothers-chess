@@ -7,6 +7,8 @@ import com.evglukhov.twobrotherschess.data.bluetooth.GamePhase
 import com.evglukhov.twobrotherschess.data.bluetooth.GameTick
 import com.evglukhov.twobrotherschess.data.bluetooth.Side
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import com.evglukhov.twobrotherschess.ui.screens.findgame.ScanError
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -25,6 +27,20 @@ import org.junit.Test
 
 class FindGameScreenTest {
     @get:Rule val compose = createComposeRule()
+
+    @Test
+    fun wifiSearchWithBluetoothOff() {
+        compose.setContent {
+            TwoBrothersChessTheme {
+                FindGameScreen(
+                    uiState = FindGameUiState(scan = ScanState.Failed(ScanError.BluetoothDisabled)),
+                    onBackClick = {}, onSearchAgain = { error("Unexpected Bluetooth scan") },
+                    onDeviceClick = { _, _ -> error("Unexpected connection") },
+                )
+            }
+        }
+        compose.onNodeWithText("Search via Wi-Fi Direct").performScrollTo().assertIsDisplayed().assertIsEnabled()
+    }
 
     @Test
     fun searchAndJoinRequireConfirmationAndHostAcceptance() {

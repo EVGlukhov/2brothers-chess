@@ -20,7 +20,6 @@ import com.evglukhov.twobrotherschess.ui.kit.chessSelection
 import com.evglukhov.twobrotherschess.ui.theme.ChessOutline
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.IntSize
-import io.github.sceneview.node.ModelNode as SceneModel
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -149,7 +148,7 @@ private fun BoardModeOption(
 
 @Composable
 internal fun ChessBoard3D(boardModel: BoardModel, game: GameScene) {
-    var activeModel by remember(boardModel) { mutableStateOf<SceneModel?>(null) }
+    var placement by remember(boardModel) { mutableStateOf<BoardPlacement?>(null) }
     var viewport by remember { mutableStateOf(IntSize.Zero) }
     val modelLoader = boardModel.loader
     val loadState = boardModel.state
@@ -230,8 +229,10 @@ internal fun ChessBoard3D(boardModel: BoardModel, game: GameScene) {
                     modelInstance = loadState.instance,
                     scaleToUnits = 1f,
                     apply = {
-                        activeModel = this
-                        placePieces(pieces, game.flipped, game.coordinates)
+                        placement = BoardPlacement(this).also {
+                            it.place(pieces)
+                            it.labels(game.flipped, game.coordinates)
+                        }
                         materialInstances.flatten().distinct().forEach { material ->
                             when (material.name) {
                                 "Coordinates | ivory" -> {
@@ -263,19 +264,17 @@ internal fun ChessBoard3D(boardModel: BoardModel, game: GameScene) {
                         }
                     }
                 ) {
-                    val reflectionEye = if (motion?.rotate == true) {
-                            val end = framing.eye(if (game.flipped) 1f else -1f)
-                            val angle = kotlin.math.PI * (motion.swap * 12).toInt() / 12
-                            Position((end.z * kotlin.math.sin(angle)).toFloat(), end.y,
-                                (-end.z * kotlin.math.cos(angle)).toFloat())
-                        } else framing.eye(if (game.flipped) 1f else -1f)
-                    activeModel?.let { BoardReflections(it, pieces, reflectionEye) }
+                    // Keep the existing texture through the turn; upload only the final view.
+                    val rotating = motion?.rotate == true
+                    val reflectionEye = framing.eye(if (game.flipped xor rotating) 1f else -1f)
+                    val reflected = if (motion?.rotate == true) motion.before.position.pieces else pieces
+                    placement?.let { BoardReflections(it.model, reflected, reflectionEye) }
                     BoardHighlights(game)
                 }
             }
         }
 
-        activeModel?.let { model ->
+        placement?.let { model ->
             Box(Modifier.fillMaxSize()) { GameSceneOverlay(model, cameraNode, viewport, game) }
         }
 

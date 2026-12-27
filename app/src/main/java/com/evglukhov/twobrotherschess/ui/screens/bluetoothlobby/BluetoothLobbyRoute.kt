@@ -52,6 +52,10 @@ internal fun BluetoothLobbyRoute(
         }
     }
 
+    val wifiPermission = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { viewModel.publishWifi() }
+
     val accepting = (uiState.status as? BluetoothLobbyStatus.IncomingInvitation)?.sendingAcceptance == true
     BackHandler(enabled = accepting, onBack = viewModel::cancelHosting)
     BluetoothLobbyScreen(
@@ -62,6 +66,7 @@ internal fun BluetoothLobbyRoute(
             else onBackClick()
         },
         onFindGameClick = onFindGameClick,
+        onPublishWifi = { wifiPermission.launch(com.evglukhov.twobrotherschess.data.wifi.wifiPermissions) },
         boardModel = boardModel,
         onTimeSelected = viewModel::chooseTime,
         onCreateGameClick = {

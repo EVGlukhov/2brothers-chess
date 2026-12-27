@@ -26,6 +26,22 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 class BluetoothLobbyViewModel(application: Application) : AndroidViewModel(application) {
+    private val wifi = com.evglukhov.twobrotherschess.data.wifi.WifiRooms(application)
+    private var advertisedRoom: java.util.UUID? = null
+
+    internal fun publishWifi() {
+        val room = advertisedRoom ?: return
+        wifi.start(room, { message ->
+            _uiState.update { if (it.status == BluetoothLobbyStatus.Hosting) it.copy(wifiStatus = message) else it }
+        })
+    }
+
+    private fun stopAdvertising() {
+        advertisedRoom = null
+        wifi.stop()
+        gameBeacon.stop()
+    }
+
     private val gameServer = BluetoothGameServer(application)
     private val gameBeacon = BluetoothGameBeacon(application)
 
@@ -170,7 +186,7 @@ class BluetoothLobbyViewModel(application: Application) : AndroidViewModel(appli
             onConnected = { guestPreference ->
                 val hostSide = preference.resolveHost(guestPreference)
                 stopHostingTimeout()
-                gameBeacon.stop()
+                stopAdvertising()
                 _uiState.update {
                     it.copy(
                         hostSide = hostSide,
@@ -213,6 +229,8 @@ class BluetoothLobbyViewModel(application: Application) : AndroidViewModel(appli
             )
         }
 
+        advertisedRoom = gameId
+        publishWifi()
         hostingTimeoutJob = viewModelScope.launch {
             var remainingSeconds = durationSeconds
             while (remainingSeconds > 0) {
@@ -227,7 +245,7 @@ class BluetoothLobbyViewModel(application: Application) : AndroidViewModel(appli
                 }
             }
             hostingTimeoutJob = null
-            gameBeacon.stop()
+            stopAdvertising()
             gameServer.stop()
             _uiState.update { current ->
                 if (current.status == BluetoothLobbyStatus.Hosting) {
@@ -251,7 +269,7 @@ class BluetoothLobbyViewModel(application: Application) : AndroidViewModel(appli
         startJob?.cancel()
         startJob = null
         stopHostingTimeout()
-        gameBeacon.stop()
+        stopAdvertising()
         gameServer.stop()
     }
 
