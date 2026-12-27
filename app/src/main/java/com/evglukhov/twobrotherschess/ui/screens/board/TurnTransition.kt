@@ -32,10 +32,17 @@ internal class TurnTransition(val before: GameState, after: GameState, val rotat
     private fun phase(start: Int, duration: Int) =
         FastOutSlowInEasing.transform(((milliseconds - start) / duration).coerceIn(0f, 1f))
 
+    // Symmetric easing limits peak camera speed during the half turn.
+    val cameraProgress: Float
+        get() {
+            val t = ((milliseconds - 150f) / 350f).coerceIn(0f, 1f)
+            return t * t * (3f - 2f * t)
+        }
+
     fun brightness(threeD: Boolean): Float {
-        if (!rotate) return 1f
+        if (!rotate || threeD) return 1f
         val dim = phase(100, 50) - phase(450, 50)
-        val fade = if (!threeD) phase(150, 150) - phase(300, 150) else 0f
+        val fade = phase(150, 150) - phase(300, 150)
         return (1f - .24f * dim) * (1f - fade)
     }
 

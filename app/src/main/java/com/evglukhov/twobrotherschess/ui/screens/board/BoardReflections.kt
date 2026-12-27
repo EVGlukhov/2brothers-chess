@@ -25,7 +25,9 @@ import kotlinx.coroutines.withContext
 import kotlin.math.atan2
 import kotlin.math.hypot
 
-private const val PIXELS_PER_CELL = 48
+// Reflected light is heavily blurred, so a coarse map is enough and keeps the
+// per-move CPU rasterisation cheap.
+private const val PIXELS_PER_CELL = 32
 private const val CELL_WORLD = .898f / 8f
 
 // Sampled from chess_start_position.glb at 16 heights. Radii are hundredths of a cell.

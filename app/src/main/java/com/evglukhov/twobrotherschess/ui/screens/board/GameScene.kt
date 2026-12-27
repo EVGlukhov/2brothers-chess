@@ -52,7 +52,7 @@ internal data class GameScene(
 @Composable
 internal fun GameSceneOverlay(placement: BoardPlacement, camera: CameraNode, size: IntSize, game: GameScene) {
     val node = placement.model
-    var grid by remember(node, size, game.flipped, game.angle) { mutableStateOf<BoardProjection?>(null) }
+    var grid by remember(node, camera, size, game.flipped, game.angle, game.coordinates) { mutableStateOf<BoardProjection?>(null) }
     var extra by remember(node) { mutableStateOf(emptyMap<String, Char>()) }
     LaunchedEffect(node, camera, size, game.flipped, game.angle, game.coordinates, game.state.position, game.transition) {
         if (size.width == 0 || size.height == 0) return@LaunchedEffect
@@ -68,43 +68,47 @@ internal fun GameSceneOverlay(placement: BoardPlacement, camera: CameraNode, siz
                 node.requestRender()
                 withFrameNanos { }
             }
-            extra = placement.place(game.state.position.pieces)
-            if (transition.rotate) {
-                val end = framing.eye(side)
-                val lens = framing.lens(size, game.coordinates)
-                var switched = false
-                while (transition.swap < 1f) {
-                    val progress = transition.swap
-                    val radians = PI * progress
-                    camera.position = Position(
-                        (end.z * sin(radians)).toFloat(), end.y, (-end.z * cos(radians)).toFloat()
-                    )
-                    camera.lookAt(framing.target)
-                    camera.focalLength = lens * (1.0 - .29 * sin(radians))
-                    if (!switched && progress >= .5f) {
-                        placement.labels(game.flipped, game.coordinates)
-                        switched = true
-                    }
-                    camera.requestRender()
-                    withFrameNanos { }
+        }
+        extra = placement.place(game.state.position.pieces)
+        if (transition?.rotate == true) {
+            val end = framing.eye(side)
+            val lens = framing.lens(size, game.coordinates)
+            var switched = false
+            while (true) {
+                val progress = transition.cameraProgress
+                if (progress >= 1f) break
+                val radians = PI * progress
+                camera.position = Position(
+                    (end.z * sin(radians)).toFloat(), end.y, (-end.z * cos(radians)).toFloat()
+                )
+                camera.lookAt(framing.target)
+                camera.focalLength = lens * (1.0 - .29 * sin(radians))
+                if (!switched && progress >= .5f) {
+                    placement.labels(game.flipped, game.coordinates)
+                    switched = true
                 }
+                camera.requestRender()
+                withFrameNanos { }
             }
         }
         placement.labels(game.flipped, game.coordinates)
-        extra = placement.place(game.state.position.pieces)
+        // Piece moves alone leave the confirmed touch projection unchanged.
+        if (grid != null && transition?.rotate != true) {
+            node.requestRender()
+            return@LaunchedEffect
+        }
         camera.position = framing.eye(side)
         camera.lookAt(framing.target)
         camera.focalLength = framing.lens(size, game.coordinates)
-        grid = node.projectBoard(camera.camera, size.width, size.height, game.flipped)
         // SceneView parks when idle. Submit the new transforms and camera together
         // and keep rendering until the surface has consumed the queued frames.
-        repeat(4) {
+        repeat(2) {
             node.requestRender()
             camera.requestRender()
             withFrameNanos { }
         }
         // Surface creation can lag behind layout, especially after a resize.
-        repeat(60) {
+        repeat(30) {
             val projection = node.projectBoard(camera.camera, size.width, size.height, game.flipped)
             if (projection != null) {
                 grid = projection

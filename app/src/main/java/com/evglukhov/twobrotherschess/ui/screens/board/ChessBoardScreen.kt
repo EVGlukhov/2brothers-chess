@@ -179,8 +179,9 @@ internal fun ChessBoard3D(boardModel: BoardModel, game: GameScene) {
         lightDirection = Direction(x = -0.47f, y = -1f, z = 0.26f)
         isShadowCaster = true
         updateShadowOptions {
-            mapSize = 1024
-            vsm = LightManager.ShadowOptions.Vsm(false, 5f)
+            // VSM variance maps with blur are the most expensive shadow mode on
+            // mobile GPUs. PCF at half resolution looks nearly identical here.
+            mapSize = 512
         }
     }
     Box(
@@ -240,6 +241,7 @@ internal fun ChessBoard3D(boardModel: BoardModel, game: GameScene) {
                                     material.setMetallicFactor(.18f)
                                     material.setRoughnessFactor(.46f)
                                 }
+                                "MAT_Polished_Gold" -> material.setRoughnessFactor(.34f)
                                 "MAT_Frame_Walnut" ->
                                     material.setBaseColorFactor(colorOf(.36f, .29f, .25f))
                                 "MAT_Maple_Light_glb" -> {
@@ -312,11 +314,20 @@ internal fun ChessBoard3D(boardModel: BoardModel, game: GameScene) {
 
     LaunchedEffect(view, renderer) {
         view.blendMode = View.BlendMode.TRANSLUCENT
-        view.shadowType = View.ShadowType.VSM
+        // VSM is the most expensive shadow mode; PCF keeps soft edges for far less.
+        view.shadowType = View.ShadowType.PCF
+        // SSAO is a full-resolution depth pass: the biggest single cost here.
         view.ambientOcclusionOptions = view.ambientOcclusionOptions.apply {
+            enabled = false
+        }
+        view.antiAliasing = View.AntiAliasing.FXAA
+        // Keep thin gold trim legible when Filament scales down under load.
+        view.dynamicResolutionOptions = view.dynamicResolutionOptions.apply {
             enabled = true
-            radius = 0.075f
-            intensity = 2.6f
+            homogeneousScaling = true
+            minScale = .8f
+            maxScale = 1f
+            quality = View.QualityLevel.MEDIUM
         }
         view.bloomOptions = view.bloomOptions.apply { enabled = false }
         renderer.clearOptions = Renderer.ClearOptions().apply {
@@ -329,6 +340,7 @@ internal fun ChessBoard3D(boardModel: BoardModel, game: GameScene) {
 @Composable
 private fun SceneScope.BoardFillLights() {
     // Side and front lights outline the pieces. Only the main light casts shadows.
+    // Each point light adds a shading loop iteration, so keep the count minimal.
     LightNode(
         type = LightManager.Type.POINT,
         position = Position(x = 0.78f, y = 0.23f, z = -0.09f),
@@ -348,13 +360,6 @@ private fun SceneScope.BoardFillLights() {
         position = Position(x = -0.16f, y = 0.55f, z = 1.00f),
         intensity = 131_000f,
         color = colorOf(1f, 0.82f, 0.68f),
-        apply = { falloff(2.5f) }
-    )
-    LightNode(
-        type = LightManager.Type.POINT,
-        position = Position(x = 0.23f, y = 0.58f, z = -0.98f),
-        intensity = 142_000f,
-        color = colorOf(1f, 0.80f, 0.58f),
         apply = { falloff(2.5f) }
     )
 }

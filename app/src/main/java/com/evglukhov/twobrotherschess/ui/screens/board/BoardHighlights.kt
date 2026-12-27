@@ -9,9 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
-import androidx.compose.ui.graphics.toArgb
 import com.evglukhov.twobrotherschess.chess.PlayerColor
-import com.evglukhov.twobrotherschess.ui.theme.ChessPrimary
 import io.github.sceneview.SceneScope
 import io.github.sceneview.math.Position
 import io.github.sceneview.math.Rotation
@@ -108,26 +106,27 @@ private fun squareGlow(highlight: Highlight): Bitmap {
         paint.maskFilter = if (blur > 0) BlurMaskFilter(blur, BlurMaskFilter.Blur.NORMAL) else null
         canvas.drawRoundRect(start, start, end, end, 8f, 8f, paint)
     }
-    if (highlight != Highlight.Last) {
-        val check = highlight == Highlight.Check
-        val tint = if (check) 0xFFFF4830.toInt() else ChessPrimary.toArgb()
-        val alpha = when {
-            check -> 61
-            highlight == Highlight.Target -> 51
-            else -> 26
+    when (highlight) {
+        Highlight.Last -> {
+            layer(0x38FFAA00, 0f, 0f)
+            layer(0xA6FF9800.toInt(), 14f, 10f)
+            layer(0xE6FFC400.toInt(), 5f, 0f)
         }
-        layer((tint and 0x00FFFFFF) or (alpha shl 24), 0f, 0f)
-        layer(tint, 6f, 0f)
-        if (highlight == Highlight.Target) {
-            paint.style = Paint.Style.FILL
-            paint.color = 0xFF512C0B.toInt()
-            canvas.drawCircle(size / 2f, size / 2f, TILE_PX * .16f, paint)
+        Highlight.Check -> {
+            layer(0x3DFF4830, 0f, 0f)
+            layer(0xFFFF4830.toInt(), 6f, 0f)
         }
-        return bitmap
+        Highlight.Occupied, Highlight.Target -> {
+            layer(0x55FFAA00, 0f, 0f)
+            layer(0xFFFF9800.toInt(), 26f, 18f)
+            layer(0xFFFFC400.toInt(), 10f, 6f)
+            layer(0xFFFFFFC2.toInt(), 3f, 0f)
+            if (highlight == Highlight.Target) {
+                paint.style = Paint.Style.FILL
+                paint.color = 0xFF512C0B.toInt()
+                canvas.drawCircle(size / 2f, size / 2f, TILE_PX * .16f, paint)
+            }
+        }
     }
-    layer(0x55FFAA00, 0f, 0f)
-    layer(0xFFFF9800.toInt(), 26f, 18f)
-    layer(0xFFFFC400.toInt(), 10f, 6f)
-    layer(0xFFFFFFC2.toInt(), 3f, 0f)
     return bitmap
 }

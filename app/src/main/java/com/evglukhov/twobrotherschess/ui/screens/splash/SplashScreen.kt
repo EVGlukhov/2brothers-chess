@@ -60,6 +60,7 @@ fun SplashScreen(
             modifier = Modifier.fillMaxWidth(0.65f).height(6.dp),
             color = ChessUi.gold,
             trackColor = MaterialTheme.colorScheme.surfaceVariant,
+            drawStopIndicator = {},
         )
         Text(
             text = "${(progress.value * 100).roundToInt()}%",

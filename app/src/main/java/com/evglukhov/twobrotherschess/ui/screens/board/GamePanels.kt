@@ -67,7 +67,9 @@ internal fun GamePlayerCard(
 
 @Composable
 private fun PlayerClock(side: PlayerColor, active: Boolean, clock: () -> ClockReading?) {
-    val seconds = clock()?.get(side)?.let { (it + 999) / 1000 }
+    val seconds = remember(clock, side) {
+        derivedStateOf { clock()?.get(side)?.let { (it + 999) / 1000 } }
+    }.value
     val label = if (seconds == null) "∞" else
         (seconds / 60).toString().padStart(2, '0') + ":" + (seconds % 60).toString().padStart(2, '0')
     Box(Modifier.background(if (active) ChessPrimary else ChessSurfaceVariant, ChessUi.selectionShape)
