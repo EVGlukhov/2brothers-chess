@@ -14,7 +14,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.withFrameNanos
 import io.github.sceneview.node.ModelNode
-import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import io.github.sceneview.node.ImageNode
 import androidx.compose.runtime.produceState
 import io.github.sceneview.SceneScope
 import io.github.sceneview.math.Position
@@ -42,31 +44,69 @@ private val profiles = mapOf(
     'k' to Profile(1.97f, 33, 32, 29, 22, 17, 15, 13, 12, 12, 18, 18, 14, 16, 17, 13, 13),
 )
 
+private const val ORBIT_STEPS = 6
+
 @Composable
-internal fun SceneScope.BoardReflections(model: ModelNode, pieces: Map<String, Char>, eye: Position) {
+internal fun SceneScope.BoardReflections(
+    model: ModelNode,
+    pieces: Map<String, Char>,
+    eye: Position,
+    transition: TurnTransition?,
+) {
+    val motion by rememberUpdatedState(transition)
+    // Keep the final map when the transition clears. Only the position and viewpoint
+    // invalidate it, so ending a turn never starts another rasterization.
     val texture by produceState<Bitmap?>(null, pieces, eye) {
-        value = withContext(Dispatchers.Default) { reflectionMap(pieces, eye) }
+        val final = withContext(Dispatchers.Default) { reflectionMap(pieces, eye) }
+        val turn = motion
+        if (turn != null) {
+            while (motion === turn && turn.moving) withFrameNanos { }
+            if (turn.rotate) {
+                var shown = -1
+                while (motion === turn) {
+                    val step = (turn.cameraProgress * ORBIT_STEPS + .5f).toInt()
+                    if (step >= ORBIT_STEPS) break
+                    if (step != shown) {
+                        val angle = step.toFloat() / ORBIT_STEPS
+                        val map = withContext(Dispatchers.Default) {
+                            reflectionMap(pieces, orbitEye(eye, angle))
+                        }
+                        if (motion !== turn || turn.cameraProgress * ORBIT_STEPS > step + .5f) continue
+                        value = map
+                        shown = step
+                    }
+                    withFrameNanos { }
+                }
+            }
+        }
+        value = final
     }
     val bitmap = texture ?: return
-    // The texture may finish after the idle renderer has stopped submitting frames.
-    LaunchedEffect(model, bitmap) {
-        repeat(2) {
-            withFrameNanos { }
-            model.requestRender()
+    // SceneView uploads bitmap changes into the existing, fixed-size texture.
+    val initial = remember(model) { bitmap }
+    val plane = remember(model) { ReflectionPlane() }
+    ImageNode(
+        bitmap = initial,
+        size = Size(8 * SQUARE, 8 * SQUARE, 0f),
+        rotation = Rotation(-90f, 0f, 0f),
+        position = Position(0f, SURFACE + .00035f, 0f),
+        apply = {
+            isShadowCaster = false
+            isShadowReceiver = false
+            plane.node = this
         }
+    )
+    LaunchedEffect(plane, bitmap) {
+        val node = plane.node ?: return@LaunchedEffect
+        if (node.bitmap !== bitmap) node.bitmap = bitmap
+        model.requestRender()
+        withFrameNanos { }
+        model.requestRender()
     }
-    key(bitmap) {
-        ImageNode(
-            bitmap = bitmap,
-            size = Size(8 * SQUARE, 8 * SQUARE, 0f),
-            rotation = Rotation(-90f, 0f, 0f),
-            position = Position(0f, SURFACE + .00035f, 0f),
-            apply = {
-                isShadowCaster = false
-                isShadowReceiver = false
-            }
-        )
-    }
+}
+
+private class ReflectionPlane {
+    var node: ImageNode? = null
 }
 
 private fun reflectionMap(pieces: Map<String, Char>, eye: Position): Bitmap {

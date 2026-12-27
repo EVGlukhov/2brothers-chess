@@ -266,11 +266,12 @@ internal fun ChessBoard3D(boardModel: BoardModel, game: GameScene) {
                         }
                     }
                 ) {
-                    // Keep the existing texture through the turn; upload only the final view.
-                    val rotating = motion?.rotate == true
-                    val reflectionEye = framing.eye(if (game.flipped xor rotating) 1f else -1f)
-                    val reflected = if (motion?.rotate == true) motion.before.position.pieces else pieces
-                    placement?.let { BoardReflections(it.model, reflected, reflectionEye) }
+                    placement?.let {
+                        BoardReflections(
+                            it.model, game.state.position.pieces,
+                            framing.eye(if (game.flipped) 1f else -1f), motion
+                        )
+                    }
                     BoardHighlights(game)
                 }
             }

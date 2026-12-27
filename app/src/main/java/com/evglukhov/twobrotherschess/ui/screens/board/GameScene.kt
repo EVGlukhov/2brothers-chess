@@ -12,6 +12,11 @@ import io.github.sceneview.math.Position
 import io.github.sceneview.node.CameraNode
 import kotlin.math.*
 
+internal fun orbitEye(end: Position, progress: Float): Position {
+    val radians = PI * progress
+    return Position((end.z * sin(radians)).toFloat(), end.y, (-end.z * cos(radians)).toFloat())
+}
+
 // The playable area spans 0.898 of the normalized walnut frame.
 // Keep the near rank just inside the viewport as the elevation changes.
 internal class BoardCamera(angle: Int) {
@@ -77,12 +82,9 @@ internal fun GameSceneOverlay(placement: BoardPlacement, camera: CameraNode, siz
             while (true) {
                 val progress = transition.cameraProgress
                 if (progress >= 1f) break
-                val radians = PI * progress
-                camera.position = Position(
-                    (end.z * sin(radians)).toFloat(), end.y, (-end.z * cos(radians)).toFloat()
-                )
+                camera.position = orbitEye(end, progress)
                 camera.lookAt(framing.target)
-                camera.focalLength = lens * (1.0 - .29 * sin(radians))
+                camera.focalLength = lens * (1.0 - .29 * sin(PI * progress))
                 if (!switched && progress >= .5f) {
                     placement.labels(game.flipped, game.coordinates)
                     switched = true
