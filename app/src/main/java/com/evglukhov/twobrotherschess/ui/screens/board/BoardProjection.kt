@@ -112,7 +112,7 @@ internal class BoardPlacement(val model: ModelNode) {
     private val meshes = model.renderableNodes.mapNotNull { node ->
         val symbol = meshSymbol(node.name ?: return@mapNotNull null) ?: return@mapNotNull null
         val instance = manager.getInstance(node.entity)
-        Mesh(symbol, instance, manager.getTransform(instance, FloatArray(16))) { node.isVisible = it }
+        Mesh(symbol, node.entity, manager.getTransform(instance, FloatArray(16))) { node.isVisible = it }
     }
     private var labels: Boolean? = null
     private var flipped = false
@@ -121,7 +121,7 @@ internal class BoardPlacement(val model: ModelNode) {
 
     private class Mesh(
         val symbol: Char,
-        val instance: Int,
+        val entity: Int,
         val local: FloatArray,
         val visible: (Boolean) -> Unit,
     ) {
@@ -166,7 +166,13 @@ internal class BoardPlacement(val model: ModelNode) {
         if (square == null) return
         mesh.local[TX] = (square[0] - 'a' - FILE_CENTER) * SQUARE
         mesh.local[TZ] = (RANK_CENTER - (square[1] - '0')) * SQUARE
-        manager.setTransform(mesh.instance, mesh.local)
+        applyTransform(mesh)
+    }
+
+    private fun applyTransform(mesh: Mesh) {
+        // Filament can compact transform slots between frames. Only the entity is stable.
+        val instance = manager.getInstance(mesh.entity)
+        if (instance != 0) manager.setTransform(instance, mesh.local)
     }
 
     fun movers(destinations: Map<String, String>): List<(Float) -> Unit> = meshes.mapNotNull { mesh ->
@@ -180,7 +186,7 @@ internal class BoardPlacement(val model: ModelNode) {
         val move: (Float) -> Unit = { progress ->
             mesh.local[TX] = x + dx * progress
             mesh.local[TZ] = z + dz * progress
-            manager.setTransform(mesh.instance, mesh.local)
+            applyTransform(mesh)
         }
         move
     }
