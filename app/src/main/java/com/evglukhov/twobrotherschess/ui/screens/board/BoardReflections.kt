@@ -9,6 +9,7 @@ import android.graphics.Path
 import android.graphics.Shader
 import android.os.Handler
 import android.os.Looper
+import android.util.LruCache
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -25,6 +26,8 @@ import io.github.sceneview.math.Size
 import io.github.sceneview.node.ImageNode
 import io.github.sceneview.node.ModelNode
 import kotlin.math.atan2
+import kotlin.math.ceil
+import kotlin.math.floor
 import kotlin.math.hypot
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
@@ -112,14 +115,15 @@ private class ReflectionPlane {
     val initial = createBitmap(MAP_SIZE, MAP_SIZE)
     var node: ImageNode? = null
     private val main = Handler(Looper.getMainLooper())
+    private val renderer = ReflectionRenderer()
     private val available = ArrayDeque<Bitmap>()
 
     suspend fun draw(pieces: Map<String, Char>, eye: Position): Bitmap {
         val spare = available.removeFirstOrNull()
         return withContext(Dispatchers.Default) {
             val bitmap = spare ?: createBitmap(MAP_SIZE, MAP_SIZE)
-            if (spare != null) bitmap.eraseColor(0)
-            reflectionMap(pieces, eye, bitmap)
+            renderer.draw(pieces, eye, bitmap)
+            bitmap
         }
     }
 
@@ -147,27 +151,47 @@ private val ebony = intArrayOf(
     0x99190C06.toInt(), 0x860E0703.toInt(), 0x59462B1B, 0x00462B1B
 )
 
-private fun reflectionMap(pieces: Map<String, Char>, eye: Position, bitmap: Bitmap): Bitmap {
-    val canvas = Canvas(bitmap)
-    val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        alpha = (255 * .85f).toInt()
-        maskFilter = BlurMaskFilter(PIXELS_PER_CELL * .053f, BlurMaskFilter.Blur.NORMAL)
-    }
-    val path = Path()
-    val cameraHeight = eye.y / CELL_WORLD - SURFACE / SQUARE
-    if (cameraHeight <= 0f) return bitmap
+private const val CACHE_BYTES = 6 * 1024 * 1024
+private const val BLUR_MARGIN = 8
 
-    for ((square, symbol) in pieces) {
-        val profile = profiles[symbol.lowercaseChar()] ?: continue
+private data class ReflectionKey(val square: String, val symbol: Char, val x: Float, val y: Float, val z: Float)
+private class Reflection(val bitmap: Bitmap, val left: Float, val top: Float)
+
+internal class ReflectionRenderer {
+    // Owned by one scene. Cache only immutable pixels, never Filament upload buffers.
+    private val cache = object : LruCache<ReflectionKey, Reflection>(CACHE_BYTES) {
+        override fun sizeOf(key: ReflectionKey, value: Reflection) = value.bitmap.allocationByteCount
+    }
+
+    fun draw(pieces: Map<String, Char>, eye: Position, bitmap: Bitmap) {
+        bitmap.eraseColor(0)
+        val cameraHeight = eye.y / CELL_WORLD - SURFACE / SQUARE
+        if (cameraHeight <= 0f) return
+        val canvas = Canvas(bitmap)
+        for ((square, symbol) in pieces) {
+            val key = ReflectionKey(square, symbol, eye.x, eye.y, eye.z)
+            val image = cache.get(key) ?: profiles[symbol.lowercaseChar()]?.let {
+                render(key, it, cameraHeight)?.also { result -> cache.put(key, result) }
+            } ?: continue
+            canvas.drawBitmap(image.bitmap, image.left, image.top, null)
+        }
+    }
+
+    private fun render(key: ReflectionKey, profile: Profile, cameraHeight: Float): Reflection? {
+        val (square, symbol) = key
+        val path = Path()
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            alpha = (255 * .85f).toInt()
+            maskFilter = BlurMaskFilter(PIXELS_PER_CELL * .053f, BlurMaskFilter.Blur.NORMAL)
+        }
         val x = 3.5f - (square[0] - 'a')
         val z = (square[1] - '0') - 4.5f
-        val dx = eye.x / CELL_WORLD - x
-        val dz = eye.z / CELL_WORLD - z
+        val dx = key.x / CELL_WORLD - x
+        val dz = key.z / CELL_WORLD - z
         val distance = hypot(dx, dz) * PIXELS_PER_CELL
-        if (distance < 1f) continue
+        if (distance < 1f) return null
 
         // Intersect rays from the eye to the mirrored profile with the wooden surface.
-        path.rewind()
         val radii = profile.radii
         var length = 0f
         for (index in radii.indices) {
@@ -183,10 +207,20 @@ private fun reflectionMap(pieces: Map<String, Char>, eye: Position, bitmap: Bitm
         paint.shader = LinearGradient(
             0f, 0f, 0f, length, colors, stops, Shader.TileMode.CLAMP
         )
-        canvas.withTranslation((4f + x) * PIXELS_PER_CELL, (4f + z) * PIXELS_PER_CELL) {
+        // Keep the entire projected silhouette and blur, aligned to whole map pixels.
+        val scale = profile.height / (cameraHeight + profile.height) * PIXELS_PER_CELL
+        val margin = ceil(radii.max() * .01f * PIXELS_PER_CELL) + BLUR_MARGIN
+        val cx = (4f + x) * PIXELS_PER_CELL
+        val cy = (4f + z) * PIXELS_PER_CELL
+        val left = maxOf(0f, cx + floor(minOf(0f, dx * scale)) - margin)
+        val top = maxOf(0f, cy + floor(minOf(0f, dz * scale)) - margin)
+        val right = minOf(MAP_SIZE.toFloat(), cx + ceil(maxOf(0f, dx * scale)) + margin)
+        val bottom = minOf(MAP_SIZE.toFloat(), cy + ceil(maxOf(0f, dz * scale)) + margin)
+        val image = createBitmap((right - left).toInt(), (bottom - top).toInt())
+        Canvas(image).withTranslation(cx - left, cy - top) {
             rotate(-Math.toDegrees(atan2(dx, dz).toDouble()).toFloat())
             drawPath(path, paint)
         }
+        return Reflection(image, left, top)
     }
-    return bitmap
 }
