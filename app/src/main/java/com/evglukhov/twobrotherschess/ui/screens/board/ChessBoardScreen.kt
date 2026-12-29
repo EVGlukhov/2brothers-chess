@@ -35,6 +35,7 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -45,20 +46,16 @@ import com.evglukhov.twobrotherschess.ui.theme.ChessMutedText
 import com.evglukhov.twobrotherschess.ui.theme.ChessOnBackground
 import com.evglukhov.twobrotherschess.ui.theme.ChessOnPrimary
 import com.evglukhov.twobrotherschess.ui.theme.ChessPrimary
-import com.google.android.filament.LightManager
 import com.google.android.filament.Renderer
 import com.google.android.filament.View
 import io.github.sceneview.ModelLoadState
-import io.github.sceneview.SceneScope
 import io.github.sceneview.SceneView
 import io.github.sceneview.SurfaceType
-import io.github.sceneview.createEnvironment
 import io.github.sceneview.loaders.ModelLoader
 import io.github.sceneview.material.setBaseColorFactor
 import io.github.sceneview.material.setMetallicFactor
 import io.github.sceneview.material.setRoughnessFactor
 import io.github.sceneview.math.Direction
-import io.github.sceneview.math.Position
 import io.github.sceneview.math.colorOf
 import io.github.sceneview.rememberCameraNode
 import io.github.sceneview.rememberEngine
@@ -171,7 +168,8 @@ internal fun ChessBoard3D(boardModel: BoardModel, game: GameScene) {
     val view = rememberView(engine)
     val environmentLoader = rememberEnvironmentLoader(engine)
     val environment = rememberEnvironment(environmentLoader, isOpaque = false) {
-        createEnvironment(environmentLoader, isOpaque = false).apply {
+        // The three warm fill lights are baked into the diffuse SH and specular mip chain.
+        environmentLoader.createKTX1Environment("environments/board_ibl.ktx", null).apply {
             indirectLight?.intensity = 4_200f
         }
     }
@@ -211,6 +209,14 @@ internal fun ChessBoard3D(boardModel: BoardModel, game: GameScene) {
                     radius = minOf(.59f * span, glowY)
                 )
                 onDrawBehind { drawRect(glow) }
+            }
+            // Keep the full backlight but limit the transparent texture and its input overlay together.
+            .layout { measurable, constraints ->
+                val width = constraints.maxWidth
+                val height = constraints.maxHeight
+                val sceneHeight = boardViewportHeight(IntSize(width, height))
+                val scene = measurable.measure(constraints.copy(minHeight = sceneHeight, maxHeight = sceneHeight))
+                layout(width, height) { scene.place(0, (height - sceneHeight) / 2) }
             },
         contentAlignment = Alignment.Center
     ) {
@@ -236,12 +242,15 @@ internal fun ChessBoard3D(boardModel: BoardModel, game: GameScene) {
             surfaceType = SurfaceType.TextureSurface,
             isOpaque = false
         ) {
-            BoardFillLights()
             if (loadState is ModelLoadState.Ready) {
                 ModelNode(
                     modelInstance = loadState.instance,
                     scaleToUnits = 1f,
                     apply = {
+                        // Only the raised pieces cast shadows. Keep the board as a receiver.
+                        renderableNodes.forEach { node ->
+                            if (meshSymbol(node.name.orEmpty()) == null) node.isShadowCaster = false
+                        }
                         placement = BoardPlacement(this).also {
                             it.place(motion?.before?.position?.pieces ?: game.state.position.pieces)
                             it.labels(game.flipped, game.coordinates)
@@ -348,31 +357,4 @@ internal fun ChessBoard3D(boardModel: BoardModel, game: GameScene) {
             clearColor = doubleArrayOf(0.0, 0.0, 0.0, 0.0)
         }
     }
-}
-
-@Composable
-private fun SceneScope.BoardFillLights() {
-    // Side and front lights outline the pieces. Only the main light casts shadows.
-    // Each point light adds a shading loop iteration, so keep the count minimal.
-    LightNode(
-        type = LightManager.Type.POINT,
-        position = Position(x = 0.78f, y = 0.23f, z = -0.09f),
-        intensity = 87_000f,
-        color = colorOf(1f, 0.82f, 0.65f),
-        apply = { falloff(2.5f) }
-    )
-    LightNode(
-        type = LightManager.Type.POINT,
-        position = Position(x = -0.79f, y = 0.26f, z = 0.14f),
-        intensity = 85_000f,
-        color = colorOf(1f, 0.87f, 0.69f),
-        apply = { falloff(2.5f) }
-    )
-    LightNode(
-        type = LightManager.Type.POINT,
-        position = Position(x = -0.16f, y = 0.55f, z = 1.00f),
-        intensity = 131_000f,
-        color = colorOf(1f, 0.82f, 0.68f),
-        apply = { falloff(2.5f) }
-    )
 }

@@ -21,6 +21,15 @@ internal fun orbitEye(end: Position, progress: Float): Position {
 
 // The playable area spans 0.898 of the normalized walnut frame.
 // Keep the near rank just inside the viewport as the elevation changes.
+internal const val BOARD_HEIGHT_FRACTION = .90
+
+// Keep the lens width-limited and the centre on the same pixel after cropping.
+internal fun boardViewportHeight(size: IntSize): Int {
+    val required = kotlin.math.ceil(size.width / BOARD_HEIGHT_FRACTION).toInt()
+    val inset = (size.height - required).coerceAtLeast(0) / 2
+    return size.height - 2 * inset
+}
+
 internal class BoardCamera(angle: Int) {
     private val elevation = Math.toRadians(when (angle) {
         0 -> 66.0
@@ -37,7 +46,7 @@ internal class BoardCamera(angle: Int) {
     fun lens(size: IntSize, coordinates: Boolean): Double {
         val nearDepth = distance - .449 * cos(elevation)
         // Filament uses a 24 mm vertical sensor. Leave room for the coordinate labels.
-        val span = min(size.width.toDouble(), size.height * .90)
+        val span = min(size.width.toDouble(), size.height * BOARD_HEIGHT_FRACTION)
         val fraction = if (coordinates) .93 else .99
         return 24.0 * fraction * nearDepth / .898 * span / size.height
     }

@@ -1,12 +1,29 @@
 package com.evglukhov.twobrotherschess.ui.screens.board
 
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.unit.IntSize
 import com.evglukhov.twobrotherschess.ui.screens.settings.AppPreferences
 import com.evglukhov.twobrotherschess.ui.screens.settings.Preference
 import org.junit.Assert.*
 import org.junit.Test
 
 class BoardProjectionTest {
+    @Test fun trimmingTransparentRowsPreservesBoardScaleAndCenter() {
+        for (size in listOf(IntSize(720, 1011), IntSize(721, 1200), IntSize(720, 800), IntSize(900, 600))) {
+            val height = boardViewportHeight(size)
+            assertTrue(height in 1..size.height)
+            assertEquals(0, (size.height - height) % 2)
+            for (angle in 0..2) for (labels in listOf(false, true)) {
+                val camera = BoardCamera(angle)
+                val before = camera.lens(size, labels) * size.height
+                val after = camera.lens(IntSize(size.width, height), labels) * height
+                assertEquals(before, after, 1e-8)
+            }
+        }
+        assertEquals(801, boardViewportHeight(IntSize(720, 1011)))
+        assertEquals(600, boardViewportHeight(IntSize(900, 600)))
+    }
+
     @Test fun projectedCellCentersFollowBothOrientations() {
         for (perspective in listOf(1f, 4f, 8f)) {
             val edges = (0..8).map { RankEdge(90 - it * perspective, 350 + it * perspective,
