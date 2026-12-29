@@ -1,8 +1,6 @@
-package com.evglukhov.twobrotherschess.data.bluetooth
+package com.evglukhov.twobrotherschess.data.voice
 
-import java.io.DataInputStream
 import java.io.IOException
-import java.util.UUID
 import kotlin.math.abs
 
 // One flag byte followed by 20 ms of mono G.711 μ-law samples at 16 kHz.
@@ -10,7 +8,6 @@ internal object VoiceFrame {
     const val RATE = 16000
     const val SAMPLES = RATE / 50
     const val SIZE = SAMPLES + 1
-    fun service(game: UUID) = UUID.nameUUIDFromBytes("tbc-voice-v1/$game".toByteArray())
 
     fun encode(pcm: ShortArray, packet: ByteArray, muted: Boolean, deafened: Boolean) {
         packet[0] = ((if (muted) 1 else 0) or (if (deafened) 2 else 0)).toByte()
@@ -24,8 +21,8 @@ internal object VoiceFrame {
         }
     }
 
-    fun read(input: DataInputStream, packet: ByteArray, pcm: ShortArray): Int {
-        input.readFully(packet)
+    fun decode(packet: ByteArray, pcm: ShortArray): Int {
+        if (packet.size != SIZE) throw IOException("Invalid voice frame size")
         val flags = packet[0].toInt()
         if (flags !in 0..3) throw IOException("Invalid voice frame")
         for (i in 0 until SAMPLES) {

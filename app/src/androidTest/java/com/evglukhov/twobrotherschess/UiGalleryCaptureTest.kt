@@ -36,7 +36,8 @@ import com.evglukhov.twobrotherschess.data.bluetooth.NearbyBluetoothDevice
 import com.evglukhov.twobrotherschess.data.bluetooth.PeerGame
 import com.evglukhov.twobrotherschess.data.bluetooth.PeerTime
 import com.evglukhov.twobrotherschess.data.bluetooth.Side
-import com.evglukhov.twobrotherschess.data.bluetooth.VoiceChat
+import com.evglukhov.twobrotherschess.data.voice.VoiceChat
+import com.evglukhov.twobrotherschess.data.bluetooth.BluetoothVoiceTransport
 import com.evglukhov.twobrotherschess.game.ClockReading
 import com.evglukhov.twobrotherschess.game.Decision
 import com.evglukhov.twobrotherschess.game.GameConfig
@@ -171,7 +172,10 @@ private class Gallery(private val c: ComposeContentTestRule) {
         }
         var paused by remember { mutableStateOf(kind == "pause") }
         val voice = remember {
-            if (kind == "local") VoiceChat(ctx, PeerGame(true, PlayerColor.WHITE, "Alex")) else null
+            if (kind == "local") {
+                val match = PeerGame(true, PlayerColor.WHITE, "Alex")
+                VoiceChat(ctx, BluetoothVoiceTransport(ctx, match))
+            } else null
         }
         GameBoardScreen(
             state = match.state, config = match.config,

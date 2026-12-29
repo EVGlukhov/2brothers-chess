@@ -37,7 +37,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.*
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.evglukhov.twobrotherschess.R
-import com.evglukhov.twobrotherschess.data.bluetooth.*
+import com.evglukhov.twobrotherschess.data.voice.VoiceChat
+import com.evglukhov.twobrotherschess.data.voice.VoiceStatus
+import com.evglukhov.twobrotherschess.data.voice.VoiceTransport
 import com.evglukhov.twobrotherschess.ui.kit.ChessPrimaryButton
 import com.evglukhov.twobrotherschess.ui.screens.settings.*
 import com.evglukhov.twobrotherschess.ui.theme.*
@@ -47,11 +49,11 @@ private val liveColor = Color(0xFF81CC65)
 private const val mic = Manifest.permission.RECORD_AUDIO
 
 @Composable
-internal fun rememberVoice(match: PeerGame, available: Boolean): VoiceChat? {
+internal fun rememberVoice(transport: VoiceTransport, available: Boolean): VoiceChat? {
     val context = LocalContext.current
     val owner = LocalLifecycleOwner.current
     if (!available) return null
-    val chat = remember(match) { VoiceChat(context, match) }
+    val chat = remember(transport) { VoiceChat(context, transport) }
     val prefs = LocalPlayerSettings.current?.prefs ?: return null
     LaunchedEffect(chat, prefs) {
         chat.configure(prefs.voiceOptions())
@@ -71,18 +73,18 @@ internal fun rememberVoice(match: PeerGame, available: Boolean): VoiceChat? {
             chat.stop()
         }
     }
-    LaunchedEffect(chat, match) {
+    LaunchedEffect(chat, transport) {
         try {
-            chat.enabled.collect { match.localVoice.value = it }
+            chat.enabled.collect { transport.announce(it) }
         } finally {
-            match.localVoice.value = false
+            transport.announce(false)
         }
     }
     val audio = LocalAudio.current
-    LaunchedEffect(match, owner) {
+    LaunchedEffect(transport, owner) {
         var announced = false
         owner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-            match.peerVoice.collect { enabled ->
+            transport.peerEnabled.collect { enabled ->
                 if (enabled && !announced) {
                     audio.play(Cue.VoiceJoin)
                 } else if (!enabled && announced) {

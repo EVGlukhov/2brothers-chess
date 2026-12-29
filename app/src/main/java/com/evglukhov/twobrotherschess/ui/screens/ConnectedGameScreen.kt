@@ -1,6 +1,8 @@
 package com.evglukhov.twobrotherschess.ui.screens
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.ui.platform.LocalContext
+import com.evglukhov.twobrotherschess.data.bluetooth.BluetoothVoiceTransport
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 import androidx.compose.foundation.Canvas
@@ -95,8 +97,10 @@ internal fun ConnectedGameScreen(
             }
         }
         BackHandler(onBack = leave)
+        val context = LocalContext.current
+        val transport = remember(match) { BluetoothVoiceTransport(context, match) }
         val voice = com.evglukhov.twobrotherschess.ui.screens.board.rememberVoice(
-            match, !board.disconnected && !board.closed && !exit.exiting && !board.state.isFinished
+            transport, !board.disconnected && !board.closed && !exit.exiting && !board.state.isFinished
         )
         val blocked = board.disconnected || board.closed || board.offer != null || board.paused || board.pending
         key(board.round) {

@@ -65,7 +65,7 @@ internal fun GameBoardScreen(
     exiting: Boolean = false,
     requestPause: () -> Unit = {},
     increment: Int = 0,
-    voice: com.evglukhov.twobrotherschess.data.bluetooth.VoiceChat? = null,
+    voice: com.evglukhov.twobrotherschess.data.voice.VoiceChat? = null,
     peerDecision: (Decision) -> Unit = {},
 ) {
     val audio = LocalAudio.current

@@ -39,7 +39,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.evglukhov.twobrotherschess.R
-import com.evglukhov.twobrotherschess.data.bluetooth.VoiceChat
+import com.evglukhov.twobrotherschess.data.voice.VoiceChat
 import com.evglukhov.twobrotherschess.ui.screens.settings.AppPreferences
 import com.evglukhov.twobrotherschess.ui.screens.settings.Preference
 import com.evglukhov.twobrotherschess.ui.theme.ChessOnBackground

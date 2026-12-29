@@ -3,6 +3,7 @@ package com.evglukhov.twobrotherschess.data.bluetooth
 import org.junit.Assert.*
 import org.junit.Test
 import java.io.*
+import com.evglukhov.twobrotherschess.data.voice.VoiceFrame
 import java.util.UUID
 import kotlin.math.abs
 
@@ -15,7 +16,8 @@ class VoiceFrameTest {
         VoiceFrame.encode(samples, packet, false, true)
         val input = DataInputStream((packet + packet).inputStream())
         repeat(2) {
-            assertEquals(2, VoiceFrame.read(input, packet, result))
+            input.readFully(packet)
+            assertEquals(2, VoiceFrame.decode(packet, result))
             for (i in samples.indices) assertTrue(abs(samples[i] - result[i]) <= 650)
         }
         assertEquals(0, input.available())
@@ -25,22 +27,34 @@ class VoiceFrameTest {
         VoiceFrame.encode(samples, packet, true, true)
         assertTrue(packet.drop(1).all { it == (-1).toByte() })
         packet[2] = 0
-        assertEquals(3, VoiceFrame.read(DataInputStream(packet.inputStream()), packet, result))
+        assertEquals(3, VoiceFrame.decode(packet, result))
         assertArrayEquals(ShortArray(VoiceFrame.SAMPLES), result)
     }
 
+    @Test fun legacyPacketLayoutIsPreserved() {
+        val pcm = ShortArray(VoiceFrame.SAMPLES)
+        pcm[0] = Short.MIN_VALUE
+        pcm[1] = Short.MAX_VALUE
+        VoiceFrame.encode(pcm, packet, muted = false, deafened = true)
+        val expected = ByteArray(321) { -1 }
+        expected[0] = 2
+        expected[1] = 0
+        expected[2] = Byte.MIN_VALUE
+        assertArrayEquals(expected, packet)
+    }
+
     @Test fun malformedFramesAreRejected() {
-        for (frame in listOf(packet.copyOf(15), packet.clone().apply { this[0] = 4 })) {
+        for (frame in listOf(packet.copyOf(15), packet.copyOf(packet.size + 1), packet.clone().apply { this[0] = 4 })) {
             assertThrows(IOException::class.java) {
-                VoiceFrame.read(DataInputStream(frame.inputStream()), packet, result)
+                VoiceFrame.decode(frame, result)
             }
         }
     }
 
     @Test fun voiceServiceIsUniquePerGameAndSeparateFromRecovery() {
         val game = UUID.randomUUID()
-        assertNotEquals(game, VoiceFrame.service(game))
-        assertEquals(VoiceFrame.service(game), VoiceFrame.service(game))
-        assertNotEquals(VoiceFrame.service(UUID.randomUUID()), VoiceFrame.service(game))
+        assertNotEquals(game, voiceService(game))
+        assertEquals(voiceService(game), voiceService(game))
+        assertNotEquals(voiceService(UUID.randomUUID()), voiceService(game))
     }
 }

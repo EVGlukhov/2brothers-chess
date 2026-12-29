@@ -25,8 +25,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.*
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.evglukhov.twobrotherschess.R
-import com.evglukhov.twobrotherschess.data.bluetooth.SpeechGate
-import com.evglukhov.twobrotherschess.data.bluetooth.VoiceOptions as AudioOptions
+import com.evglukhov.twobrotherschess.data.voice.SpeechGate
+import com.evglukhov.twobrotherschess.data.voice.VoiceOptions as AudioOptions
 import com.evglukhov.twobrotherschess.ui.theme.*
 import kotlinx.coroutines.*
 import kotlin.math.abs

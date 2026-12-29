@@ -1,6 +1,6 @@
 package com.evglukhov.twobrotherschess.ui.screens.settings
 
-import com.evglukhov.twobrotherschess.data.bluetooth.SpeechGate
+import com.evglukhov.twobrotherschess.data.voice.SpeechGate
 import org.junit.Assert.*
 import org.junit.Test
 

@@ -1,5 +1,7 @@
 # Android Bluetooth Chess — Project Plan
 
+[Local and online multiplayer roadmap](MULTIPLAYER_ROADMAP.md) · План развития мультиплеера
+
 ## Status
 
 The application is implemented and feature-complete for the MVP, including a

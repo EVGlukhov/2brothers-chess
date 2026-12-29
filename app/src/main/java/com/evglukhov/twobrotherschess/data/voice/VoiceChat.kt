@@ -1,4 +1,4 @@
-package com.evglukhov.twobrotherschess.data.bluetooth
+package com.evglukhov.twobrotherschess.data.voice
 
 import androidx.core.content.edit
 import android.Manifest
@@ -8,9 +8,7 @@ import android.media.*
 import android.media.audiofx.AcousticEchoCanceler
 import android.media.audiofx.NoiseSuppressor
 import android.os.Build
-import java.io.DataInputStream
 import java.io.IOException
-import java.io.OutputStream
 import kotlin.math.abs
 import kotlin.math.sqrt
 import kotlinx.coroutines.*
@@ -31,13 +29,13 @@ internal data class VoiceState(
 )
 
 @Suppress("DEPRECATION")
-internal class VoiceChat(context: Context, private val match: PeerGame) {
+internal class VoiceChat(context: Context, private val transport: VoiceTransport) {
     private val app = context.applicationContext
     private val audio = checkNotNull(app.getSystemService(AudioManager::class.java))
     private val data = MutableStateFlow(VoiceState())
     val state = data.asStateFlow()
     val enabled = MutableStateFlow(false)
-    val peerEnabled = match.peerVoice
+    val peerEnabled = transport.peerEnabled
 
     private val storage = app.getSharedPreferences("voice_route", Context.MODE_PRIVATE)
     @Volatile private var options = VoiceOptions()
@@ -91,7 +89,7 @@ internal class VoiceChat(context: Context, private val match: PeerGame) {
             while (isActive && enabled.value) {
                 data.update { it.copy(status = VoiceStatus.Waiting, local = 0f, remote = 0f) }
                 try {
-                    match.voiceLink(app, ::duplex)
+                    transport.connect(::duplex)
                 } catch (_: IOException) {
                     ensureActive()
                     data.update { it.copy(status = VoiceStatus.Waiting, local = 0f, remote = 0f,
@@ -111,7 +109,7 @@ internal class VoiceChat(context: Context, private val match: PeerGame) {
     private val attributes = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_VOICE_COMMUNICATION)
         .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build()
 
-    private suspend fun duplex(input: DataInputStream, output: OutputStream) = coroutineScope {
+    private suspend fun duplex(channel: VoiceChannel) = coroutineScope {
         if (app.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED)
             throw SecurityException()
         val focus = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
@@ -150,21 +148,15 @@ internal class VoiceChat(context: Context, private val match: PeerGame) {
             val outputId = if (preferred == -1) -1 else devices().find { it.type == preferred }?.id
             if (outputId != null) route(outputId) else if (data.value.route != 0) route(data.value.route)
             coroutineScope {
-                // Closing either stream unblocks its sibling on the same socket.
-                launch {
+                fun pump(block: suspend () -> Unit) = launch {
                     try {
-                        transmit(capture, output, echo, noise)
+                        block()
                     } finally {
-                        tryAudioOperation("close output") { output.close() }
+                        tryAudioOperation("close voice channel") { channel.close() }
                     }
                 }
-                launch {
-                    try {
-                        listen(player, input)
-                    } finally {
-                        tryAudioOperation("close input") { input.close() }
-                    }
-                }
+                pump { transmit(capture, channel, echo, noise) }
+                pump { listen(player, channel) }
             }
         } finally {
             tryAudioOperation("stop recording") { record?.stop() }
@@ -204,7 +196,7 @@ internal class VoiceChat(context: Context, private val match: PeerGame) {
 
     private fun level(pcm: ShortArray) = sqrt(pcm.maxOf { abs(it.toInt()) } / 16000f).coerceAtMost(1f)
 
-    private suspend fun transmit(record: AudioRecord, output: OutputStream,
+    private suspend fun transmit(record: AudioRecord, channel: VoiceChannel,
         echo: AcousticEchoCanceler?, noise: NoiseSuppressor?) {
         val gate = SpeechGate()
         var applied: VoiceOptions? = null
@@ -238,17 +230,18 @@ internal class VoiceChat(context: Context, private val match: PeerGame) {
             val s = data.value
             gate.process(samples, next)
             VoiceFrame.encode(samples, packet, s.muted, s.silent)
-            output.write(packet)
+            channel.send(packet)
             if (++count % 4 == 0) data.update { it.copy(local = if (it.muted) 0f else level(samples)) }
         }
     }
 
-    private suspend fun listen(player: AudioTrack, input: DataInputStream) {
+    private suspend fun listen(player: AudioTrack, channel: VoiceChannel) {
         val samples = ShortArray(VoiceFrame.SAMPLES)
         val packet = ByteArray(VoiceFrame.SIZE)
         var count = 0
         while (currentCoroutineContext().isActive) {
-            val flags = VoiceFrame.read(input, packet, samples)
+            channel.receive(packet)
+            val flags = VoiceFrame.decode(packet, samples)
             val s = data.value
             player.setVolume(if (s.silent) 0f else s.volume)
             check(player.write(samples, 0, samples.size) == samples.size)

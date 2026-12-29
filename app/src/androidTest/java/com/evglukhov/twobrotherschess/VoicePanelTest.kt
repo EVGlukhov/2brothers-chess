@@ -12,6 +12,7 @@ import com.evglukhov.twobrotherschess.data.bluetooth.*
 import com.evglukhov.twobrotherschess.ui.screens.board.*
 import com.evglukhov.twobrotherschess.ui.screens.settings.*
 import com.evglukhov.twobrotherschess.ui.theme.TwoBrothersChessTheme
+import com.evglukhov.twobrotherschess.data.voice.VoiceChat
 import org.junit.Rule
 import org.junit.Test
 
@@ -46,7 +47,7 @@ class VoicePanelTest {
 
     @Test fun voiceTabAndMainSettingsShareMode() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
-        val chat = VoiceChat(context, PeerGame(true, PlayerColor.WHITE, "Alex"))
+        val chat = VoiceChat(context, BluetoothVoiceTransport(context, PeerGame(true, PlayerColor.WHITE, "Alex")))
         val prefs = mutableStateOf(AppPreferences())
         val inGame = mutableStateOf(true)
         compose.setContent {
@@ -78,7 +79,7 @@ class VoicePanelTest {
         val multiplayer = mutableStateOf(false)
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val label = context.getString(R.string.voice_tab)
-        val chat = VoiceChat(context, PeerGame(true, PlayerColor.WHITE, "Alex"))
+        val chat = VoiceChat(context, BluetoothVoiceTransport(context, PeerGame(true, PlayerColor.WHITE, "Alex")))
         compose.setContent {
             var tab by remember { mutableStateOf<GameTab?>(null) }
             TwoBrothersChessTheme {

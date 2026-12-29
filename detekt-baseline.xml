@@ -637,8 +637,8 @@
     <ID>MagicNumber:VoiceFrame.kt:VoiceFrame$128</ID>
     <ID>MagicNumber:VoiceFrame.kt:VoiceFrame$3</ID>
     <ID>MagicNumber:VoiceFrame.kt:VoiceFrame$4</ID>
-    <ID>MagicNumber:VoiceLink.kt:5000</ID>
-    <ID>MagicNumber:VoiceLink.kt:6000</ID>
+    <ID>MagicNumber:BluetoothVoiceTransport.kt:5000</ID>
+    <ID>MagicNumber:BluetoothVoiceTransport.kt:6000</ID>
     <ID>MagicNumber:VoiceOptions.kt:SpeechGate$12</ID>
     <ID>MagicNumber:VoiceOptions.kt:SpeechGate$5</ID>
     <ID>MagicNumber:VoicePanel.kt:0xFFFF765C</ID>
@@ -1003,14 +1003,13 @@
     <ID>WildcardImport:VoiceChat.kt:import kotlinx.coroutines.flow.*</ID>
     <ID>WildcardImport:VoiceFrameTest.kt:import java.io.*</ID>
     <ID>WildcardImport:VoiceFrameTest.kt:import org.junit.Assert.*</ID>
-    <ID>WildcardImport:VoiceLink.kt:import kotlinx.coroutines.*</ID>
+    <ID>WildcardImport:BluetoothVoiceTransport.kt:import kotlinx.coroutines.*</ID>
     <ID>WildcardImport:VoicePanel.kt:import androidx.compose.foundation.*</ID>
     <ID>WildcardImport:VoicePanel.kt:import androidx.compose.foundation.layout.*</ID>
     <ID>WildcardImport:VoicePanel.kt:import androidx.compose.material3.*</ID>
     <ID>WildcardImport:VoicePanel.kt:import androidx.compose.runtime.*</ID>
     <ID>WildcardImport:VoicePanel.kt:import androidx.compose.ui.semantics.*</ID>
     <ID>WildcardImport:VoicePanel.kt:import androidx.lifecycle.*</ID>
-    <ID>WildcardImport:VoicePanel.kt:import com.evglukhov.twobrotherschess.data.bluetooth.*</ID>
     <ID>WildcardImport:VoicePanel.kt:import com.evglukhov.twobrotherschess.ui.screens.settings.*</ID>
     <ID>WildcardImport:VoicePanel.kt:import com.evglukhov.twobrotherschess.ui.theme.*</ID>
     <ID>WildcardImport:VoicePanelTest.kt:import androidx.compose.foundation.layout.*</ID>

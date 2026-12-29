@@ -1,4 +1,4 @@
-package com.evglukhov.twobrotherschess.data.bluetooth
+package com.evglukhov.twobrotherschess.data.voice
 
 import kotlin.math.abs
 import kotlin.math.roundToInt
