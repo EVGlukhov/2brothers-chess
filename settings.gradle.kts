@@ -26,4 +26,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "TwoBrothersChess"
-include(":app", ":core:chess", ":core:game")
+include(":app", ":core:chess", ":core:game", ":server")
