@@ -51,6 +51,7 @@ import com.google.android.filament.View
 import io.github.sceneview.ModelLoadState
 import io.github.sceneview.SceneView
 import io.github.sceneview.SurfaceType
+import io.github.sceneview.loaders.ModelLoadProgress
 import io.github.sceneview.loaders.ModelLoader
 import io.github.sceneview.material.setBaseColorFactor
 import io.github.sceneview.material.setMetallicFactor
@@ -67,12 +68,12 @@ import io.github.sceneview.rememberModelLoader
 import io.github.sceneview.rememberRenderer
 import io.github.sceneview.rememberView
 
-private const val CHESS_MODEL_ASSET = "models/chess_start_position.glb"
 private const val MIN_DYNAMIC_SCALE = .8f
 
 internal class BoardModel(
     val loader: ModelLoader,
     val state: ModelLoadState,
+    val materials: BoardMaterials?,
     val retry: () -> Unit
 ) {
     // A detached Filament instance may still contain transforms from the previous scene.
@@ -83,14 +84,22 @@ internal class BoardModel(
 @Composable
 internal fun rememberBoardModel(): BoardModel {
     val engine = rememberEngine()
-    val modelLoader = rememberModelLoader(engine)
     var retry by remember { mutableIntStateOf(0) }
+    val materials = rememberBoardMaterials(engine, retry)
+    val modelLoader = rememberModelLoader(engine)
     val loadState = key(retry) {
         rememberModelLoadState(modelLoader, CHESS_MODEL_ASSET)
     }
 
-    return remember(modelLoader, loadState) {
-        BoardModel(modelLoader, loadState) { retry++ }
+    return remember(modelLoader, loadState, materials) {
+        val failure = materials?.exceptionOrNull()
+        val state = when {
+            failure != null -> ModelLoadState.Failed(failure)
+            materials == null && loadState is ModelLoadState.Ready ->
+                ModelLoadState.Loading(ModelLoadProgress(ModelLoadProgress.Stage.Textures, 0f))
+            else -> loadState
+        }
+        BoardModel(modelLoader, state, materials?.getOrNull()) { retry++ }
     }
 }
 
@@ -187,12 +196,7 @@ internal fun ChessBoard3D(boardModel: BoardModel, game: GameScene) {
         intensity = 57_000f
         color = colorOf(1f, 0.88f, 0.75f)
         lightDirection = Direction(x = -0.47f, y = -1f, z = 0.26f)
-        isShadowCaster = true
-        updateShadowOptions {
-            // VSM variance maps with blur are the most expensive shadow mode on
-            // mobile GPUs. PCF at half resolution looks nearly identical here.
-            mapSize = 512
-        }
+        isShadowCaster = false
     }
     Box(
         modifier = Modifier
@@ -247,44 +251,18 @@ internal fun ChessBoard3D(boardModel: BoardModel, game: GameScene) {
                     modelInstance = loadState.instance,
                     scaleToUnits = 1f,
                     apply = {
-                        // Only the raised pieces cast shadows. Keep the board as a receiver.
-                        renderableNodes.forEach { node ->
-                            if (meshSymbol(node.name.orEmpty()) == null) node.isShadowCaster = false
-                        }
                         placement = BoardPlacement(this).also {
                             it.place(motion?.before?.position?.pieces ?: game.state.position.pieces)
                             it.labels(game.flipped, game.coordinates)
                         }
                         materialInstances.flatten().distinct().forEach { material ->
-                            when (material.name) {
-                                "Coordinates | ivory" -> {
-                                    material.setBaseColorFactor(colorOf(.76f, .51f, .25f))
-                                    material.setMetallicFactor(.18f)
-                                    material.setRoughnessFactor(.46f)
-                                }
-                                "MAT_Polished_Gold" -> material.setRoughnessFactor(.34f)
-                                "MAT_Frame_Walnut" ->
-                                    material.setBaseColorFactor(colorOf(.36f, .29f, .25f))
-                                "MAT_Maple_Light_glb" -> {
-                                    material.setBaseColorFactor(colorOf(.65f, .54f, .51f))
-                                    material.setRoughnessFactor(.36f)
-                                }
-                                "MAT_Dark_Walnut_glb" -> {
-                                    material.setBaseColorFactor(colorOf(.57f, .57f, .59f))
-                                    material.setRoughnessFactor(.34f)
-                                }
-                                "white_glb" -> {
-                                    material.setBaseColorFactor(colorOf(0.81f, 0.53f, 0.315f))
-                                    material.setMetallicFactor(0.2f)
-                                    material.setRoughnessFactor(0.19f)
-                                }
-                                "black_glb" -> {
-                                    material.setBaseColorFactor(colorOf(.045f, .039f, .036f))
-                                    material.setMetallicFactor(.10f)
-                                    material.setRoughnessFactor(.255f)
-                                }
+                            if (material.name == "Coordinates | ivory") {
+                                material.setBaseColorFactor(colorOf(.76f, .51f, .25f))
+                                material.setMetallicFactor(.18f)
+                                material.setRoughnessFactor(.46f)
                             }
                         }
+                        checkNotNull(boardModel.materials).bind(this)
                     }
                 ) {
                     placement?.let {
@@ -336,8 +314,7 @@ internal fun ChessBoard3D(boardModel: BoardModel, game: GameScene) {
 
     LaunchedEffect(view, renderer) {
         view.blendMode = View.BlendMode.TRANSLUCENT
-        // VSM is the most expensive shadow mode; PCF keeps soft edges for far less.
-        view.shadowType = View.ShadowType.PCF
+        view.isShadowingEnabled = false
         // SSAO is a full-resolution depth pass: the biggest single cost here.
         view.ambientOcclusionOptions = view.ambientOcclusionOptions.apply {
             enabled = false

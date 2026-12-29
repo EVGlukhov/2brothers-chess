@@ -16,6 +16,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.core.graphics.createBitmap
 import androidx.core.graphics.withTranslation
 import com.google.android.filament.android.TextureHelper
@@ -76,8 +77,9 @@ internal fun SceneScope.BoardReflections(
     )
     // Clearing the transition must not trigger another upload of the final view.
     LaunchedEffect(plane, pieces, eye) {
-        val final = plane.draw(pieces, eye)
         val turn = motion
+        if (turn != null) plane.animateMove(turn, eye, model) { motion === turn }
+        val final = plane.draw(pieces, eye)
         if (turn != null) {
             fun currentStep(): Int = when {
                 motion !== turn -> ORBIT_STEPS
@@ -118,12 +120,27 @@ private class ReflectionPlane {
     private val renderer = ReflectionRenderer()
     private val available = ArrayDeque<Bitmap>()
 
-    suspend fun draw(pieces: Map<String, Char>, eye: Position): Bitmap {
+    suspend fun draw(pieces: Map<String, Char>, eye: Position, motion: SurfaceMotion? = null): Bitmap {
         val spare = available.removeFirstOrNull()
         return withContext(Dispatchers.Default) {
             val bitmap = spare ?: createBitmap(MAP_SIZE, MAP_SIZE)
-            renderer.draw(pieces, eye, bitmap)
+            renderer.draw(pieces, eye, bitmap, motion)
             bitmap
+        }
+    }
+
+    suspend fun animateMove(turn: TurnTransition, eye: Position, model: ModelNode, active: () -> Boolean) {
+        val startEye = if (turn.rotate) orbitEye(eye, 0f) else eye
+        while (active() && turn.moving) {
+            val frame = SurfaceMotion(turn.destinations, turn.move)
+            val image = draw(turn.before.position.pieces, startEye, frame)
+            if (!active() || !turn.moving) {
+                release(image)
+                break
+            }
+            upload(image)
+            model.requestRender()
+            withFrameNanos { }
         }
     }
 
@@ -157,23 +174,97 @@ private const val BLUR_MARGIN = 8
 private data class ReflectionKey(val square: String, val symbol: Char, val x: Float, val y: Float, val z: Float)
 private class Reflection(val bitmap: Bitmap, val left: Float, val top: Float)
 
+internal data class SurfaceMotion(val destinations: Map<String, String>, val progress: Float)
+
+private const val SHADOW_COLOR = 0x880E0603.toInt()
+private const val SHADOW_BLUR = 1.6f
+private const val SHADOW_X = .47f
+private const val SHADOW_Z = -.26f
+private const val SHADOW_SPAN = 4
+private const val FIRST_FILE_CENTER = 7.5f
+private const val RADIUS_SCALE = .01f
+
+// The light is fixed in world space. Only the moving pieces change during a move,
+// and the entire shadow layer is reusable through the subsequent camera orbit.
+internal class BoardShadows {
+    private val shapes = mutableMapOf<Char, Bitmap>()
+    private var position: Map<String, Char>? = null
+    private var layer: Bitmap? = null
+
+    fun draw(canvas: Canvas, pieces: Map<String, Char>, motion: SurfaceMotion?) {
+        val fixed = if (motion == null) pieces else pieces.filterKeys { it !in motion.destinations }
+        if (position != fixed) {
+            val bitmap = layer ?: createBitmap(MAP_SIZE, MAP_SIZE).also { layer = it }
+            bitmap.eraseColor(0)
+            val target = Canvas(bitmap)
+            for ((square, symbol) in fixed) drawPiece(target, square, symbol)
+            position = fixed.toMap()
+        }
+        layer?.let { canvas.drawBitmap(it, 0f, 0f, null) }
+        motion?.destinations?.forEach { (from, _) ->
+            pieces[from]?.let { symbol ->
+                canvas.atMove(from, motion) { drawPiece(this, from, symbol) }
+            }
+        }
+    }
+
+    private fun drawPiece(canvas: Canvas, square: String, symbol: Char) {
+        val type = symbol.lowercaseChar()
+        val profile = profiles[type] ?: return
+        val image = shapes.getOrPut(type) { silhouette(profile) }
+        val x = FIRST_FILE_CENTER - (square[0] - 'a')
+        val z = (square[1] - '1') + .5f
+        canvas.drawBitmap(image, x * PIXELS_PER_CELL - image.width / 2f, z * PIXELS_PER_CELL - image.height / 2f, null)
+    }
+
+    private fun silhouette(profile: Profile): Bitmap {
+        val size = SHADOW_SPAN * PIXELS_PER_CELL
+        val image = createBitmap(size, size)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = SHADOW_COLOR
+            maskFilter = BlurMaskFilter(SHADOW_BLUR, BlurMaskFilter.Blur.NORMAL)
+        }
+        val path = Path()
+        for (i in profile.radii.indices) {
+            val height = profile.height * i / profile.radii.lastIndex * PIXELS_PER_CELL
+            val radius = profile.radii[i] * RADIUS_SCALE * PIXELS_PER_CELL
+            path.addCircle(size / 2f + SHADOW_X * height, size / 2f + SHADOW_Z * height, radius, Path.Direction.CW)
+        }
+        Canvas(image).drawPath(path, paint)
+        return image
+    }
+}
+
+private inline fun Canvas.atMove(square: String, motion: SurfaceMotion?, draw: Canvas.() -> Unit) {
+    val to = motion?.destinations?.get(square)
+    if (to == null) {
+        draw()
+    } else {
+        val scale = PIXELS_PER_CELL * motion.progress
+        withTranslation((square[0] - to[0]) * scale, (to[1] - square[1]) * scale, draw)
+    }
+}
+
 internal class ReflectionRenderer {
+    private val shadows = BoardShadows()
     // Owned by one scene. Cache only immutable pixels, never Filament upload buffers.
     private val cache = object : LruCache<ReflectionKey, Reflection>(CACHE_BYTES) {
         override fun sizeOf(key: ReflectionKey, value: Reflection) = value.bitmap.allocationByteCount
     }
 
-    fun draw(pieces: Map<String, Char>, eye: Position, bitmap: Bitmap) {
+    @Synchronized
+    fun draw(pieces: Map<String, Char>, eye: Position, bitmap: Bitmap, motion: SurfaceMotion? = null) {
         bitmap.eraseColor(0)
         val cameraHeight = eye.y / CELL_WORLD - SURFACE / SQUARE
         if (cameraHeight <= 0f) return
         val canvas = Canvas(bitmap)
+        shadows.draw(canvas, pieces, motion)
         for ((square, symbol) in pieces) {
             val key = ReflectionKey(square, symbol, eye.x, eye.y, eye.z)
             val image = cache.get(key) ?: profiles[symbol.lowercaseChar()]?.let {
                 render(key, it, cameraHeight)?.also { result -> cache.put(key, result) }
             } ?: continue
-            canvas.drawBitmap(image.bitmap, image.left, image.top, null)
+            canvas.atMove(square, motion) { drawBitmap(image.bitmap, image.left, image.top, null) }
         }
     }
 
@@ -212,10 +303,10 @@ internal class ReflectionRenderer {
         val margin = ceil(radii.max() * .01f * PIXELS_PER_CELL) + BLUR_MARGIN
         val cx = (4f + x) * PIXELS_PER_CELL
         val cy = (4f + z) * PIXELS_PER_CELL
-        val left = maxOf(0f, cx + floor(minOf(0f, dx * scale)) - margin)
-        val top = maxOf(0f, cy + floor(minOf(0f, dz * scale)) - margin)
-        val right = minOf(MAP_SIZE.toFloat(), cx + ceil(maxOf(0f, dx * scale)) + margin)
-        val bottom = minOf(MAP_SIZE.toFloat(), cy + ceil(maxOf(0f, dz * scale)) + margin)
+        val left = cx + floor(minOf(0f, dx * scale)) - margin
+        val top = cy + floor(minOf(0f, dz * scale)) - margin
+        val right = cx + ceil(maxOf(0f, dx * scale)) + margin
+        val bottom = cy + ceil(maxOf(0f, dz * scale)) + margin
         val image = createBitmap((right - left).toInt(), (bottom - top).toInt())
         Canvas(image).withTranslation(cx - left, cy - top) {
             rotate(-Math.toDegrees(atan2(dx, dz).toDouble()).toFloat())
