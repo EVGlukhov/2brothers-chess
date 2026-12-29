@@ -34,7 +34,7 @@ internal class BoardCamera(angle: Int) {
     private val elevation = Math.toRadians(when (angle) {
         0 -> 66.0
         2 -> 32.0
-        else -> 47.5
+        else -> 55.0
     })
     val target = Position(0f, .085f, 0f)
     val distance = 2.62f
