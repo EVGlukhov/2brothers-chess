@@ -17,26 +17,20 @@ import com.evglukhov.twobrotherschess.R
 import com.evglukhov.twobrotherschess.ui.kit.*
 import com.evglukhov.twobrotherschess.ui.theme.*
 
-private enum class PassDialog { Time, Options }
-internal enum class TimeControl(val label: Int, val minutes: Int) {
-    Blitz(R.string.pass_blitz, 5), Rapid(R.string.pass_rapid, 10), Unlimited(R.string.pass_unlimited, 0)
-}
-
 @Composable
 internal fun PassAndPlayScreen(
     onBack: () -> Unit,
-    onStart: (minutes: Int, rotate: Boolean) -> Unit,
+    onStart: (minutes: Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var dialog by rememberSaveable { mutableStateOf<PassDialog?>(null) }
+    var showTimeControl by rememberSaveable { mutableStateOf(false) }
     var time by rememberSaveable { mutableStateOf(TimeControl.Blitz) }
-    var rotate by rememberSaveable { mutableStateOf(true) }
     val context = LocalContext.current
     var replacing by rememberSaveable { mutableStateOf(false) }
     if (replacing) {
         GameDialog(
             stringResource(R.string.restart_title), stringResource(R.string.game_replace_save), "↻",
-            R.string.new_match, { replacing = false; onStart(time.minutes, rotate) },
+            R.string.new_match, { replacing = false; onStart(time.minutes) },
             { replacing = false }, R.string.game_back,
         )
     }
@@ -57,21 +51,13 @@ internal fun PassAndPlayScreen(
         ChessMenuActionButton(
             title = stringResource(R.string.pass_time),
             subtitle = stringResource(time.label),
-            onClick = { dialog = PassDialog.Time },
+            onClick = { showTimeControl = true },
             leadingIcon = { ClockIcon() },
-            primary = false,
-        )
-        Spacer(Modifier.height(10.dp))
-        ChessMenuActionButton(
-            title = stringResource(R.string.pass_options),
-            subtitle = stringResource(if (rotate) R.string.pass_rotate else R.string.pass_rotate_off),
-            onClick = { dialog = PassDialog.Options },
-            leadingIcon = { SlidersIcon() },
             primary = false,
         )
         Spacer(Modifier.height(gap))
         ChessPrimaryButton({
-            if (PassSave(context).available) replacing = true else onStart(time.minutes, rotate)
+            if (PassSave(context).available) replacing = true else onStart(time.minutes)
         }, Modifier.fillMaxWidth()) {
             PlayTriangle()
             Spacer(Modifier.width(12.dp))
@@ -80,13 +66,10 @@ internal fun PassAndPlayScreen(
         Spacer(Modifier.weight(1f))
     }
 
-    dialog?.let { active ->
-        val dismiss = { dialog = null }
+    if (showTimeControl) {
+        val dismiss = { showTimeControl = false }
         PassSettingsDialog(onDismiss = dismiss) {
-            when (active) {
-                PassDialog.Time -> TimeControlPanel(time, { time = it }, dismiss)
-                PassDialog.Options -> GameOptionsPanel(rotate, { rotate = it }, dismiss)
-            }
+            TimeControlPanel(time, { time = it }, dismiss)
         }
     }
 }

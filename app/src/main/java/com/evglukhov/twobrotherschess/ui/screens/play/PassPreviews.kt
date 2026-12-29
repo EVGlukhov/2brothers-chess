@@ -14,7 +14,7 @@ import com.evglukhov.twobrotherschess.ui.theme.TwoBrothersChessTheme
 @Preview(widthDp = 393, heightDp = 852)
 @Composable
 private fun PassSetupPreview() {
-    PassPreviewBackground { PassAndPlayScreen({}, { _, _ -> }) }
+    PassPreviewBackground { PassAndPlayScreen({}, {}) }
 }
 
 @Preview(widthDp = 393, heightDp = 852)
@@ -27,12 +27,6 @@ private fun PassDevicePreview() {
 @Composable
 private fun TimeControlPreview() {
     TwoBrothersChessTheme { TimeControlPanel(TimeControl.Blitz, {}, {}) }
-}
-
-@Preview(widthDp = 360, showBackground = true, backgroundColor = 0xFF120600)
-@Composable
-private fun GameOptionsPreview() {
-    TwoBrothersChessTheme { GameOptionsPanel(true, {}, {}) }
 }
 
 @Composable

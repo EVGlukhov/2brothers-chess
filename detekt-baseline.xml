@@ -49,10 +49,8 @@
     <ID>FunctionNaming:BoardReflections.kt:@Composable internal fun SceneScope.BoardReflections</ID>
     <ID>FunctionNaming:BoardViewOptions.kt:@Composable internal fun BoardViewOptions</ID>
     <ID>FunctionNaming:BoardViewOptions.kt:@Composable private fun Miniature</ID>
-    <ID>FunctionNaming:ChessBoardScreen.kt:@Composable internal fun BoardModeSelector</ID>
     <ID>FunctionNaming:ChessBoardScreen.kt:@Composable internal fun ChessBoard3D</ID>
     <ID>FunctionNaming:ChessBoardScreen.kt:@Composable internal fun ChessBoardScreen</ID>
-    <ID>FunctionNaming:ChessBoardScreen.kt:@Composable private fun BoardModeOption</ID>
     <ID>FunctionNaming:ChessBoardScreen.kt:@Composable private fun ChessBoard2D</ID>
     <ID>FunctionNaming:ChessBoardScreen.kt:@Composable private fun SceneScope.BoardFillLights</ID>
     <ID>FunctionNaming:ChessBoardScreen.kt:@Preview(showBackground = true, widthDp = 393, heightDp = 852) @Composable private fun ChessBoardScreenPreview</ID>
@@ -97,7 +95,6 @@
     <ID>FunctionNaming:GameNavigation.kt:@Composable internal fun MenuItem</ID>
     <ID>FunctionNaming:GameNavigation.kt:@Composable internal fun ReviewMoves</ID>
     <ID>FunctionNaming:GameNavigation.kt:@Composable internal fun TabIcon</ID>
-    <ID>FunctionNaming:GameOptionsDialog.kt:@Composable internal fun GameOptionsPanel</ID>
     <ID>FunctionNaming:GamePanels.kt:@Composable internal fun GamePlayerCard</ID>
     <ID>FunctionNaming:GamePanels.kt:@Composable internal fun PauseDialogs</ID>
     <ID>FunctionNaming:GamePanels.kt:@Composable private fun PlayerClock</ID>
@@ -136,10 +133,8 @@
     <ID>FunctionNaming:PassArtwork.kt:@Composable internal fun ClockIcon</ID>
     <ID>FunctionNaming:PassArtwork.kt:@Composable internal fun PassArtwork</ID>
     <ID>FunctionNaming:PassArtwork.kt:@Composable internal fun PlayTriangle</ID>
-    <ID>FunctionNaming:PassArtwork.kt:@Composable internal fun SlidersIcon</ID>
     <ID>FunctionNaming:PassGameRoute.kt:@Composable internal fun PassGameRoute</ID>
     <ID>FunctionNaming:PassPreviews.kt:@Composable private fun PassPreviewBackground</ID>
-    <ID>FunctionNaming:PassPreviews.kt:@Preview(widthDp = 360, showBackground = true, backgroundColor = 0xFF120600) @Composable private fun GameOptionsPreview</ID>
     <ID>FunctionNaming:PassPreviews.kt:@Preview(widthDp = 360, showBackground = true, backgroundColor = 0xFF120600) @Composable private fun TimeControlPreview</ID>
     <ID>FunctionNaming:PassPreviews.kt:@Preview(widthDp = 393, heightDp = 852) @Composable private fun PassDevicePreview</ID>
     <ID>FunctionNaming:PassPreviews.kt:@Preview(widthDp = 393, heightDp = 852) @Composable private fun PassSetupPreview</ID>
@@ -502,8 +497,6 @@
     <ID>MagicNumber:Multiplayer.kt:8</ID>
     <ID>MagicNumber:Multiplayer.kt:9</ID>
     <ID>MagicNumber:PassAndPlayScreen.kt:1.45f</ID>
-    <ID>MagicNumber:PassAndPlayScreen.kt:TimeControl.Blitz$5</ID>
-    <ID>MagicNumber:PassAndPlayScreen.kt:TimeControl.Rapid$10</ID>
     <ID>MagicNumber:PassArtwork.kt:1.6f</ID>
     <ID>MagicNumber:PassArtwork.kt:10f</ID>
     <ID>MagicNumber:PassArtwork.kt:119f</ID>
@@ -901,8 +894,6 @@
     <ID>WildcardImport:GameNavigation.kt:import com.evglukhov.twobrotherschess.game.*</ID>
     <ID>WildcardImport:GameNavigation.kt:import com.evglukhov.twobrotherschess.ui.theme.*</ID>
     <ID>WildcardImport:GameNavigation.kt:import kotlinx.coroutines.*</ID>
-    <ID>WildcardImport:GameOptionsDialog.kt:import androidx.compose.foundation.layout.*</ID>
-    <ID>WildcardImport:GameOptionsDialog.kt:import com.evglukhov.twobrotherschess.ui.theme.*</ID>
     <ID>WildcardImport:GamePanels.kt:import androidx.compose.foundation.*</ID>
     <ID>WildcardImport:GamePanels.kt:import androidx.compose.foundation.layout.*</ID>
     <ID>WildcardImport:GamePanels.kt:import androidx.compose.material3.*</ID>

@@ -11,10 +11,6 @@
     <string name="pass_blitz">Blitz · 5 min</string>
     <string name="pass_rapid">Rapid · 10 min</string>
     <string name="pass_unlimited">No time limit</string>
-    <string name="pass_options">Game Options</string>
-    <string name="pass_rotate">Auto-rotate board</string>
-    <string name="pass_options_prompt">Gameplay settings for this game.</string>
-    <string name="pass_rotate_off">Auto-rotate off</string>
     <string name="pass_start">Start Game</string>
     <string name="pass_device">Pass the device</string>
     <string name="pass_white">White’s turn</string>

@@ -11,14 +11,14 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableStateOf
 import com.evglukhov.twobrotherschess.game.GameState
-import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performClick
 import com.evglukhov.twobrotherschess.ui.screens.board.GameBoardScreen
 import com.evglukhov.twobrotherschess.game.GameConfig
 import com.evglukhov.twobrotherschess.game.GameSession
 import com.evglukhov.twobrotherschess.ui.screens.settings.AppPreferences
+import com.evglukhov.twobrotherschess.ui.screens.settings.Preference
 import com.evglukhov.twobrotherschess.ui.screens.board.rememberBoardModel
 import com.evglukhov.twobrotherschess.ui.theme.TwoBrothersChessTheme
 import io.github.sceneview.ModelLoadState
@@ -35,18 +35,20 @@ class BoardSceneTest {
         val current = mutableStateOf(GameSession(config).state)
         val previous = mutableStateOf<GameState?>(null)
         val rotate = mutableStateOf(false)
+        val mode = mutableStateOf(1)
         val loaded = AtomicReference<ModelLoadState>()
         compose.setContent {
             TwoBrothersChessTheme {
                 val model = rememberBoardModel()
                 SideEffect { loaded.set(model.state) }
                 GameBoardScreen(
-                    config = config, state = current.value, profile = AppPreferences(),
+                    config = config, state = current.value,
+                    profile = AppPreferences().updated(Preference.Dimensions, mode.value),
                     previous = previous.value, onTransitionEnd = { previous.value = null },
                     clock = { null }, paused = false, onPause = {}, rotate = rotate.value,
                     showMoves = true, showCoordinates = true, showLast = true,
                     confirmMoves = false, onMove = {}, onUndo = {}, onBack = {},
-                    boardModel = model, startIn3D = true
+                    boardModel = model
                 )
             }
         }
@@ -64,20 +66,21 @@ class BoardSceneTest {
             val budget = if (rotate.value) 580L else 260L
             compose.mainClock.advanceTimeUntil(budget) { previous.value == null }
             compose.mainClock.autoAdvance = true
-            compose.onNodeWithText("3D").assertIsSelected()
+            compose.onNodeWithContentDescription("a3").assertDoesNotExist()
         }
         waitForBoardSurface()
         repeat(2) {
             val previousModel = (loaded.get() as ModelLoadState.Ready).instance
-            compose.onNodeWithText("2D").performClick().assertIsSelected()
+            compose.runOnIdle { mode.value = 0 }
+            compose.onNodeWithContentDescription("e3").assertExists()
             compose.waitForIdle()
-            compose.onNodeWithText("3D").performClick().assertIsSelected()
+            compose.runOnIdle { mode.value = 1 }
             compose.waitUntil(30_000) {
                 val ready = loaded.get() as? ModelLoadState.Ready
                 ready != null && ready.instance !== previousModel
             }
             waitForBoardSurface()
-            compose.onNodeWithText("3D").assertIsSelected()
+            compose.onNodeWithContentDescription("a3").assertDoesNotExist()
         }
     }
 
@@ -92,12 +95,13 @@ class BoardSceneTest {
                 val model = rememberBoardModel()
                 SideEffect { loaded.set(model.state) }
                 GameBoardScreen(
-                    config = config, state = current.value, profile = AppPreferences(),
+                    config = config, state = current.value,
+                    profile = AppPreferences().updated(Preference.Dimensions, 1),
                     previous = previous.value, onTransitionEnd = { previous.value = null },
                     clock = { null }, paused = false, onPause = {}, rotate = false,
                     showMoves = true, showCoordinates = true, showLast = true,
                     confirmMoves = false, onMove = {}, onUndo = {}, onBack = {},
-                    boardModel = model, startIn3D = true, localSide = PlayerColor.WHITE
+                    boardModel = model, localSide = PlayerColor.WHITE
                 )
             }
         }
@@ -178,7 +182,8 @@ class BoardSceneTest {
         }
     }
 
-    @Test fun loadBoardAndSwitchModes() {
+    @Test fun passAndPlayFollowsBoardPreferenceWithoutSelector() {
+        val mode = mutableStateOf(0)
         val state = AtomicReference<ModelLoadState>()
         val game = GameSession(GameConfig("Alex", "Guest"))
         compose.setContent {
@@ -186,7 +191,8 @@ class BoardSceneTest {
                 val model = rememberBoardModel()
                 SideEffect { state.set(model.state) }
                 GameBoardScreen(
-                    config = game.config, state = game.state, profile = AppPreferences(),
+                    config = game.config, state = game.state,
+                    profile = AppPreferences().updated(Preference.Dimensions, mode.value),
                     clock = { null }, paused = false, onPause = {}, rotate = true,
                     showMoves = true, showCoordinates = true, showLast = true,
                     confirmMoves = false, onMove = {}, onUndo = {}, onBack = {},
@@ -194,13 +200,14 @@ class BoardSceneTest {
                 )
             }
         }
-        compose.onNodeWithText("2D").assertIsSelected()
-        compose.onNodeWithText("3D").performClick()
-        compose.waitUntil(30_000) {
-            state.get() is ModelLoadState.Ready || state.get() is ModelLoadState.Failed
-        }
-        assertTrue(state.get() is ModelLoadState.Ready)
-        compose.onNodeWithText("3D").assertIsSelected()
-        compose.onNodeWithText("2D").performClick().assertIsSelected()
+        compose.onNodeWithText("2D").assertDoesNotExist()
+        compose.onNodeWithText("3D").assertDoesNotExist()
+        compose.onNodeWithContentDescription("a3").assertExists()
+        compose.runOnIdle { mode.value = 1 }
+        compose.waitUntil(30_000) { state.get() is ModelLoadState.Ready }
+        compose.onNodeWithContentDescription("a3").assertDoesNotExist()
+        waitForBoardSurface()
+        compose.runOnIdle { mode.value = 0 }
+        compose.onNodeWithContentDescription("a3").assertExists()
     }
 }

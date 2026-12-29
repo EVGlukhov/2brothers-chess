@@ -1,6 +1,8 @@
 package com.evglukhov.twobrotherschess.ui.screens
 
 import androidx.activity.compose.BackHandler
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -36,6 +38,7 @@ import com.evglukhov.twobrotherschess.data.bluetooth.Side
 import com.evglukhov.twobrotherschess.ui.kit.*
 import com.evglukhov.twobrotherschess.ui.screens.board.BoardModel
 import com.evglukhov.twobrotherschess.ui.screens.board.GameBoardScreen
+import com.evglukhov.twobrotherschess.ui.screens.board.rememberGameExit
 import com.evglukhov.twobrotherschess.ui.screens.board.GameDialog
 import com.evglukhov.twobrotherschess.ui.screens.settings.LocalPlayerSettings
 import com.evglukhov.twobrotherschess.ui.screens.settings.Preference
@@ -79,20 +82,26 @@ internal fun ConnectedGameScreen(
         val black = match.side == PlayerColor.BLACK
         var menu by remember(match, board.state.isFinished, board.disconnected, board.offer) { mutableStateOf(false) }
         var confirm by remember(match, board.state.isFinished, board.disconnected, board.offer) { mutableStateOf<PeerAction?>(null) }
-        var exiting by remember(match) { mutableStateOf(false) }
+        val exit = rememberGameExit(match)
         val leave = {
-            if (board.disconnected || board.closed || board.pending) onExit()
-            else {
-                exiting = true
-                match.act(PeerAction.LEAVE)
+            exit.request {
+                if (!offline && !board.pending) {
+                    match.act(PeerAction.LEAVE)
+                    withTimeoutOrNull(1500L) {
+                        match.board.first { it == null || it.closed || it.disconnected }
+                    }
+                }
+                onExit()
             }
         }
+        BackHandler(onBack = leave)
         val voice = com.evglukhov.twobrotherschess.ui.screens.board.rememberVoice(
-            match, !board.disconnected && !board.closed && !exiting && !board.state.isFinished
+            match, !board.disconnected && !board.closed && !exit.exiting && !board.state.isFinished
         )
         val blocked = board.disconnected || board.closed || board.offer != null || board.paused || board.pending
         key(board.round) {
             GameBoardScreen(
+                exiting = exit.exiting,
                 state = board.state, config = board.config, profile = prefs, clock = { clock.value },
                 opponentAvatar = board.opponentAvatar, voice = voice,
                 paused = false, onPause = { confirm = PeerAction.LEAVE; menu = true }, rotate = false,
@@ -104,9 +113,9 @@ internal fun ConnectedGameScreen(
                 increment = board.increment,
                 onNewGame = { match.act(PeerAction.RESTART) },
                 onMove = match::move, onUndo = { match.act(PeerAction.UNDO) }, boardModel = boardModel, onBack = leave, onRematch = { match.act(PeerAction.REMATCH) },
-                modifier = modifier, startIn3D = prefs[Preference.Dimensions] == 1,
+                modifier = modifier,
                 boardAngle = prefs[Preference.BoardAngle], blackAtBottom = black, swapped = black,
-                previous = board.previous, onTransitionEnd = match::animated,
+                preview = board.preview, previous = board.previous, onTransitionEnd = match::animated,
                 peerDecision = {
                     if (it == com.evglukhov.twobrotherschess.game.Decision.AGREED_DRAW) match.act(PeerAction.DRAW)
                     else { confirm = PeerAction.RESIGN; menu = true }
@@ -114,17 +123,14 @@ internal fun ConnectedGameScreen(
                 localSide = match.side, awaitingPeer = blocked,
             )
         }
+        if (exit.exiting) return
         when {
-            exiting -> LaunchedEffect(board.closed, board.disconnected) {
-                if (!board.closed && !board.disconnected) kotlinx.coroutines.delay(1500)
-                onExit()
-            }
             board.closed -> GameDialog(stringResource(R.string.peer_left), stringResource(R.string.peer_ended), "i",
-                R.string.game_close, onExit, onExit)
+                R.string.game_close, leave, leave)
             board.disconnected -> GameDialog(
                 stringResource(R.string.peer_lost),
                 stringResource(if (board.reconnecting) R.string.peer_retry else R.string.peer_ended), "!",
-                R.string.game_close, onExit, onExit,
+                R.string.game_close, leave, leave,
             )
             board.offer != null -> {
                 val mine = board.offer == match.side

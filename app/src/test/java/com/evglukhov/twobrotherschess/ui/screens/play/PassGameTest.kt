@@ -96,10 +96,9 @@ class PassGameTest {
     }
 
     @Test fun localMovesRestoreFromSavedHistory() {
-        val handle = SavedStateHandle(mapOf("minutes" to "5", "rotate" to "true"))
+        val handle = SavedStateHandle(mapOf("minutes" to "5"))
         val game = PassGameViewModel(handle)
         game.start("Alex", "Guest")
-        assertTrue(game.rotate)
         game.move("e2e4")
         game.move("e2e3")
         assertEquals(PlayerColor.BLACK, game.state!!.position.turn)

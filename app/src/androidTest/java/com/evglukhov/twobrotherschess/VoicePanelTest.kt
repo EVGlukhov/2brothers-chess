@@ -18,6 +18,32 @@ import org.junit.Test
 class VoicePanelTest {
     @get:Rule val compose = createComposeRule()
 
+    @Test fun invitationTimesOutButVoiceStaysHighlighted() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val invite = VoiceInvitation()
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            TwoBrothersChessTheme {
+                Column {
+                    VoiceInvitationBanner(invite, "Alex", true, Modifier) { error("Unexpected join") }
+                    GameBar(null, false, false, true, invite.unread) { invite.read() }
+                }
+            }
+        }
+        compose.mainClock.advanceTimeBy(500)
+        val message = compose.onNodeWithText(context.getString(R.string.voice_invite_message, "Alex"))
+        message.assertIsDisplayed()
+        compose.mainClock.advanceTimeBy(5500)
+        message.assertDoesNotExist()
+        val badge = SemanticsMatcher.expectValue(
+            androidx.compose.ui.semantics.SemanticsProperties.StateDescription,
+            context.getString(R.string.voice_peer_joined),
+        )
+        compose.onNode(badge).performClick()
+        compose.mainClock.advanceTimeByFrame()
+        compose.onNode(badge).assertDoesNotExist()
+    }
+
     @Test fun voiceTabAndMainSettingsShareMode() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val chat = VoiceChat(context, PeerGame(true, PlayerColor.WHITE, "Alex"))

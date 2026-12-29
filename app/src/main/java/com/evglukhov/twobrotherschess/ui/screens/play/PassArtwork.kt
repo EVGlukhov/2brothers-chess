@@ -96,19 +96,6 @@ internal fun ClockIcon() {
 }
 
 @Composable
-internal fun SlidersIcon() {
-    Canvas(Modifier.size(32.dp)) {
-        val u = size.width / 32
-        listOf(19, 9, 23).forEachIndexed { index, x ->
-            val y = (6 + index * 10) * u
-            drawLine(ChessPrimary, Offset(u, y), Offset(31 * u, y), 2.5f * u, StrokeCap.Round)
-            drawCircle(ChessPrimary, 4 * u, Offset(x * u, y))
-            drawCircle(ChessBackground, 1.6f * u, Offset(x * u, y))
-        }
-    }
-}
-
-@Composable
 internal fun PlayTriangle() {
     Canvas(Modifier.size(20.dp)) {
         drawPath(Path().apply {

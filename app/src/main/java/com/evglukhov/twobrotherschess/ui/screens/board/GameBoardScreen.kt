@@ -9,6 +9,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupProperties
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
@@ -45,10 +49,10 @@ internal fun GameBoardScreen(
     boardModel: BoardModel?,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
-    startIn3D: Boolean = false,
     boardAngle: Int = 1,
     blackAtBottom: Boolean = false,
     previous: GameState? = null,
+    preview: GameState? = null,
     onTransitionEnd: () -> Unit = {},
     onNewGame: () -> Unit = onBack,
     onRematch: () -> Unit = onNewGame,
@@ -58,6 +62,7 @@ internal fun GameBoardScreen(
     localSide: PlayerColor? = null,
     opponentAvatar: Int = -1,
     awaitingPeer: Boolean = false,
+    exiting: Boolean = false,
     requestPause: () -> Unit = {},
     increment: Int = 0,
     voice: com.evglukhov.twobrotherschess.data.bluetooth.VoiceChat? = null,
@@ -66,8 +71,10 @@ internal fun GameBoardScreen(
     val audio = LocalAudio.current
     BoardAudio(state, localSide, clock, paused || awaitingPeer)
     val multiplayer = localSide != null
+    var drawerOpen by remember(multiplayer, awaitingPeer, state.isFinished) { mutableStateOf(false) }
     val placement = profile[Preference.VoicePlacement]
     var tab by rememberSaveable(state.ply, state.isFinished, paused, awaitingPeer) { mutableStateOf<GameTab?>(null) }
+    val invitation = voice?.let { rememberVoiceInvitation(it, tab == GameTab.Voice, profile) }
     var cursor by rememberSaveable(tab, state.ply) { mutableIntStateOf(state.ply) }
     var options by rememberSaveable(tab) { mutableStateOf(false) }
     var initial by remember { mutableStateOf<Decision?>(null) }
@@ -79,14 +86,15 @@ internal fun GameBoardScreen(
             GameSession.restore(config, state.moves.take(cursor).map { it.uci }).state
         } else null
     }
-    val displayed = if (tab == GameTab.Moves && cursor < state.ply) review ?: state else state
+    val displayed = preview ?: if (tab == GameTab.Moves && cursor < state.ply) review ?: state else state
     val position = state.position
-    var selected by rememberSaveable(state.ply) { mutableStateOf<String?>(null) }
-    var pending by rememberSaveable(state.ply) { mutableStateOf<String?>(null) }
-    var use3D by rememberSaveable { mutableStateOf(startIn3D) }
+    var selected by rememberSaveable(state.ply, preview != null) { mutableStateOf<String?>(null) }
+    var pending by rememberSaveable(state.ply, preview != null) { mutableStateOf<String?>(null) }
+    val prefer3D = profile[Preference.Dimensions] == 1
+    var projectionFailed by remember(prefer3D, boardModel) { mutableStateOf(false) }
     val flipped = if (rotate) position.turn == PlayerColor.BLACK else blackAtBottom
     val transition = remember(previous) {
-        previous?.let { TurnTransition(it, state, rotate && !state.isFinished) }
+        previous?.let { TurnTransition(it, preview ?: state, rotate && !state.isFinished) }
     }
     val finish by rememberUpdatedState(onTransitionEnd)
     LaunchedEffect(transition) {
@@ -96,7 +104,8 @@ internal fun GameBoardScreen(
         }
     }
     val locked = transition != null
-    val failed = use3D && boardModel?.state is ModelLoadState.Failed
+    val failed = prefer3D && (projectionFailed || boardModel?.state is ModelLoadState.Failed)
+    val use3D = prefer3D && boardModel != null && !failed
     val finalFlip = if (rotate && state.isFinished) position.turn == PlayerColor.WHITE else flipped
     val topPlayer = if (finalFlip) PlayerColor.WHITE else PlayerColor.BLACK
     val bottomPlayer = if (finalFlip) PlayerColor.BLACK else PlayerColor.WHITE
@@ -123,7 +132,7 @@ internal fun GameBoardScreen(
 
     var info by rememberSaveable(state.isFinished) { mutableStateOf(false) }
     var restart by rememberSaveable(state.isFinished) { mutableStateOf(false) }
-    if (info) {
+    if (info && !exiting) {
         val close = { info = false }
         val time = config.minutesPerPlayer?.let {
             if (increment > 0) stringResource(R.string.settings_custom_time, it, increment)
@@ -143,13 +152,18 @@ internal fun GameBoardScreen(
             }
         }
     }
-    if (restart && !state.isFinished) {
+    if (restart && !state.isFinished && !exiting) {
         GameDialog(
             stringResource(R.string.restart_title), stringResource(R.string.restart_hint), "↻",
             R.string.new_match, { restart = false; onNewGame() }, { restart = false }, R.string.game_back,
         )
     }
-    Column(modifier.fillMaxSize().padding(top = ChessUi.topInset, bottom = 8.dp),
+    val input = if (exiting) Modifier.clearAndSetSemantics { }.pointerInput(Unit) {
+        awaitPointerEventScope {
+            while (true) awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() }
+        }
+    } else Modifier
+    Column(modifier.then(input).fillMaxSize().padding(top = ChessUi.topInset, bottom = 8.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Box(Modifier.fillMaxWidth().weight(1f)) {
             Column(Modifier.fillMaxSize(),
@@ -159,14 +173,11 @@ internal fun GameBoardScreen(
                 ChessBackButton({ if (!locked) { if (state.isFinished) onBack() else { initial = null; onPause() } } })
                 if (voice != null && placement == 2) VoiceIndicator(voice) { tab = GameTab.Voice }
                 Spacer(Modifier.weight(1f))
-                if (multiplayer) {
-                    Text(stringResource(if (awaitingPeer) R.string.peer_wait else R.string.peer_connected),
+                if (multiplayer && !awaitingPeer) {
+                    ChessMenuButton { drawerOpen = true }
+                } else if (multiplayer) {
+                    Text(stringResource(R.string.peer_wait),
                         color = ChessPrimary, modifier = Modifier.padding(end = 12.dp))
-                }
-                if (!multiplayer && boardModel != null) BoardModeSelector(use3D && !failed) {
-                    if (locked) return@BoardModeSelector
-                    if (it && failed) boardModel.retry()
-                    use3D = it
                 }
             }
             TurnContent(transition, state) { shown ->
@@ -179,10 +190,10 @@ internal fun GameBoardScreen(
                 GamePlayerCard(side, shown, config, profile, clock, swapped, opponentAvatar)
             }
             Box(Modifier.fillMaxWidth().weight(1f).graphicsLayer {
-                alpha = transition?.brightness(use3D && !failed) ?: 1f
+                alpha = transition?.brightness(use3D) ?: 1f
             }, contentAlignment = Alignment.Center) {
                 val destinations = if (legal && tab == null) targets.map { it.to }.toSet() else emptySet()
-                if (use3D && boardModel != null && !failed) {
+                if (use3D) {
                     // Retry once per position before falling back to the playable 2D board.
                     var retried by remember(displayed.position) { mutableStateOf(false) }
                     key(boardModel) {
@@ -191,7 +202,7 @@ internal fun GameBoardScreen(
                             destinations, highlight, coords, { tap(it) },
                             onProjectionFailed = {
                                 if (retried) {
-                                    use3D = false
+                                    projectionFailed = true
                                 } else {
                                     retried = true
                                     boardModel.retry()
@@ -207,6 +218,15 @@ internal fun GameBoardScreen(
                         showCoordinates = coords, showLast = highlight, onSquare = { tap(it) },
                         modifier = Modifier.padding(horizontal = 12.dp).aspectRatio(1f),
                     )
+                }
+                if (invitation != null && !exiting) {
+                    VoiceInvitationBanner(
+                        invitation, config.player(topPlayer), tab == null && !awaitingPeer && !drawerOpen,
+                        Modifier.align(Alignment.TopCenter),
+                    ) {
+                        invitation.joinRequested = true
+                        tab = GameTab.Voice
+                    }
                 }
             }
             TurnContent(transition, state) { shown ->
@@ -224,7 +244,7 @@ internal fun GameBoardScreen(
                     GamePanel(active, { tab = null }) {
                         when (active) {
                             GameTab.Voice -> if (voice != null && localSide != null) {
-                                VoicePanel(voice, profile, config.player(topPlayer), opponentAvatar)
+                                VoicePanel(voice, profile, config.player(topPlayer), opponentAvatar, invitation)
                             }
                             GameTab.Moves -> ReviewMoves(state, cursor) { cursor = it }
                             GameTab.Stats -> GameStats(state, clock())
@@ -273,12 +293,19 @@ internal fun GameBoardScreen(
         if (voice != null && tab == null && placement == 0) {
             CompactVoice(voice) { tab = GameTab.Voice }
         }
-        GameBar(tab, locked || awaitingPeer, state.ply > 0 && !state.isFinished, voice != null) {
+        GameBar(
+            tab, locked || awaitingPeer, state.ply > 0 && !state.isFinished, voice != null,
+            notifyVoice = invitation?.unread == true,
+        ) {
             if (it == GameTab.Undo) {
                 tab = null
                 onUndo()
             } else tab = if (tab == it) null else it
         }
+    }
+    if (exiting) {
+        BackHandler { }
+        return
     }
     if (!multiplayer) PauseDialogs(state, paused, onPause, onBack, config, decide, saveExit, initial)
 
@@ -330,6 +357,12 @@ internal fun GameBoardScreen(
                     }
                 }
             }
+        }
+    }
+    if (drawerOpen) {
+        val dismiss = { drawerOpen = false }
+        Popup(onDismissRequest = dismiss, properties = PopupProperties(focusable = true)) {
+            ChessSideDrawer(onDismiss = dismiss)
         }
     }
 }

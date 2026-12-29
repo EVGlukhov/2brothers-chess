@@ -174,12 +174,13 @@ private class Gallery(private val c: ComposeContentTestRule) {
             if (kind == "local") VoiceChat(ctx, PeerGame(true, PlayerColor.WHITE, "Alex")) else null
         }
         GameBoardScreen(
-            state = match.state, config = match.config, profile = prefs,
+            state = match.state, config = match.config,
+            profile = prefs.updated(Preference.Dimensions, if (kind == "3d") 1 else 0),
             clock = { ClockReading(267000L, 281000L) },
             paused = paused, onPause = { paused = !paused }, rotate = true,
             showMoves = true, showCoordinates = true, showLast = true, confirmMoves = false,
             onMove = {}, onUndo = {}, boardModel = rememberBoardModel(), onBack = {}, saveExit = {},
-            startIn3D = kind == "3d", localSide = if (voice != null) PlayerColor.WHITE else null,
+            localSide = if (voice != null) PlayerColor.WHITE else null,
             voice = voice,
         )
     }
@@ -224,18 +225,15 @@ private fun Gallery.captureSettingDialogs() {
 }
 
 private fun Gallery.capturePassAndPlay() {
-    show { PassAndPlayScreen({}, { _, _ -> }) }
+    show { PassAndPlayScreen({}, {}) }
     snap("04-Setup")
-    for ((id, title) in listOf(R.string.pass_time to "Time", R.string.pass_options to "Options")) {
-        show { PassAndPlayScreen({}, { _, _ -> }) }
-        if (tap(id)) snap("04-$title")
-    }
+    if (tap(R.string.pass_time)) snap("04-Time")
     for (side in listOf(true, false)) {
         show { PassDeviceScreen(side, {}, {}) }
         snap(if (side) "04-White" else "04-Black")
     }
     show {
-        PassAndPlayScreen({}, { _, _ -> })
+        PassAndPlayScreen({}, {})
         GameDialog(
             stringResource(R.string.restart_title), stringResource(R.string.game_replace_save), "↻",
             R.string.new_match, {}, {}, R.string.game_back

@@ -1,5 +1,6 @@
 package com.evglukhov.twobrotherschess.data.bluetooth
 
+import com.evglukhov.twobrotherschess.chess.ChesslibEngine
 import com.evglukhov.twobrotherschess.chess.PlayerColor
 import java.io.DataInputStream
 import java.io.DataOutputStream
@@ -241,6 +242,39 @@ class PeerGameTest {
         }
     }
 
+    @Test fun guestAnimatesBeforeHostReply() {
+        for (accept in listOf(true, false)) connected { a, b ->
+            val guest = PeerGame(false, PlayerColor.WHITE, "Guest")
+            play(guest, a)
+            val input = DataInputStream(b.getInputStream())
+            val output = DataOutputStream(b.getOutputStream())
+            val engine = ChesslibEngine()
+            input.readUTF()
+            output.writeUTF("TBC4 0 0 -1 Host")
+            output.writeUTF("SESSION ${java.util.UUID.randomUUID()}")
+            output.writeUTF("BOARD 0 0 0 0 -:-:false - - ${engine.position.fen}")
+            assertEquals("ACK 0 0", input.readUTF())
+            val initial = guest.awaitBoard { true }
+            guest.move("e2e4")
+            assertEquals("TRY 0 0 e2e4", input.readUTF())
+            val pending = guest.board.value!!
+            assertEquals(initial.state, pending.previous)
+            assertEquals(initial.state, pending.state)
+            assertEquals('P', pending.preview!!.position.pieces["e4"])
+            guest.animated()
+            if (accept) {
+                assertTrue(engine.play("e2e4"))
+                output.writeUTF("BOARD 0 1 0 0 -:-:false - e2e4 ${engine.position.fen}")
+            } else {
+                output.writeUTF("BOARD 0 0 0 0 -:-:false FLAG - ${engine.position.fen}")
+            }
+            val result = guest.awaitBoard { true }
+            assertNull(result.preview)
+            assertNull(result.previous)
+            assertEquals(engine.position.fen, result.state.position.fen)
+        }
+    }
+
     @Test fun lossBeforeAckKeepsHostCheckpoint() = connected { a, b ->
         val host = PeerGame(true, PlayerColor.WHITE, "Host")
         play(host, a)
@@ -254,10 +288,16 @@ class PeerGameTest {
         host.awaitBoard { true }
         host.move("e2e4")
         assertTrue(input.readUTF().startsWith("BOARD 0 1 "))
+        val pending = host.board.value!!
+        assertEquals(0, pending.state.ply)
+        assertEquals("e2e4", pending.preview!!.moves.single().uci)
+        assertEquals(pending.state, pending.previous)
         b.close()
         val last = host.board.filterNotNull().first { it.disconnected }
         assertEquals(0, last.state.ply)
         assertFalse(last.pending)
+        assertNull(last.preview)
+        assertNull(last.previous)
     }
 
     @Test fun invalidRequestAndDisconnectLeaveLastConfirmedBoard() {

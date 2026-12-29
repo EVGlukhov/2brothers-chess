@@ -1,5 +1,6 @@
 package com.evglukhov.twobrotherschess.data.bluetooth
 
+import com.evglukhov.twobrotherschess.chess.ChesslibEngine
 import com.evglukhov.twobrotherschess.chess.PlayerColor
 import com.evglukhov.twobrotherschess.game.*
 import java.io.*
@@ -7,6 +8,7 @@ import kotlinx.coroutines.*
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 
 internal data class PeerTime(val minutes: Int = 0, val increment: Int = 0) {
     init {
@@ -30,7 +32,18 @@ internal data class PeerBoard(
     val round: Int = 0,
     val closed: Boolean = false,
     val reconnecting: Boolean = false,
+    val preview: GameState? = null,
 )
+
+// Keep the running animation, or leave it finished if the ACK was slow.
+private fun MutableStateFlow<PeerBoard?>.commit(next: PeerBoard) {
+    update { old ->
+        val preview = old?.preview ?: return@update next
+        if (old.round != next.round || old.state != next.previous) return@update next
+        val matches = preview.moves == next.state.moves && preview.position.fen == next.state.position.fen
+        if (matches) next.copy(previous = old.previous) else next
+    }
+}
 
 /** One ordered RFCOMM stream. Only the host publishes committed moves. */
 internal enum class PeerAction { RESIGN, DRAW, REMATCH, UNDO, PAUSE, RESUME, RESTART, ACCEPT, DECLINE, CANCEL, LEAVE }
@@ -105,8 +118,28 @@ internal class PeerGame(
     }
 
     fun animated() {
-        val b = current.value ?: return
-        current.compareAndSet(b, b.copy(previous = null))
+        current.update { it?.copy(previous = null) }
+    }
+
+    // Only the board sees this position. The clock and recovery checkpoint stay confirmed.
+    private fun preview(before: GameState, after: GameState) {
+        current.update { b ->
+            if (b != null && b.pending && b.state == before) b.copy(previous = before, preview = after) else b
+        }
+    }
+
+    private fun previewGuestMove(game: GameSession, text: String) {
+        val before = game.state
+        val uci = text.substringAfterLast(' ')
+        if (before.position.legalMoves.none { it.uci == uci }) return
+        val engine = ChesslibEngine(before.position.fen, game.config.drawPolicy)
+        val copy = GameSession(game.config, engine)
+        if (copy.submit(MoveRequest(side, 0, uci)) == null) {
+            preview(before, copy.state.copy(
+                moves = before.moves + copy.state.moves,
+                capturesByPly = before.capturesByPly + copy.state.capturesByPly,
+            ))
+        }
     }
 
     suspend fun run(input: InputStream, output: OutputStream, close: () -> Unit) = coroutineScope {
@@ -210,8 +243,9 @@ internal class PeerGame(
                 val start = now() + if (previous == null) 0L else moveWindow
                 clockHistory = timer?.save(now())
                 if (!state.isFinished && !paused) timer?.resume(state.position.turn, start)
-                current.value = PeerBoard(game.config, state, previous, icon, remaining, start, offer = offer, round = round,
-                    request = request, paused = paused, increment = time.increment)
+                current.commit(PeerBoard(game.config, state, previous, icon, remaining, start,
+                        offer = offer, round = round,
+                    request = request, paused = paused, increment = time.increment))
             }
 
             fun applyFrame(text: String, initial: Boolean) {
@@ -264,9 +298,9 @@ internal class PeerGame(
                     ClockReading(ms(3), ms(4))
                 }
                 send("ACK $round $ply")
-                current.value = PeerBoard(game.config, game.state, previous, icon, remaining,
+                current.commit(PeerBoard(game.config, game.state, previous, icon, remaining,
                     now() + if (previous == null) 0L else moveWindow, offer = from, round = round,
-                    request = action, paused = paused, increment = time.increment)
+                    request = action, paused = paused, increment = time.increment))
             }
 
             if (host) publish("SYNC", null) else applyFrame(receive().text, true)
@@ -295,11 +329,16 @@ internal class PeerGame(
                 if (handleVoice(event)) continue
                 if (event.text == "BYE" || event.local && event.text.endsWith(" LEAVE")) {
                     if (event.local) send("BYE")
-                    current.value = checkNotNull(current.value).copy(closed = true, pending = false, remaining = reading())
+                    current.value = checkNotNull(current.value).copy(
+                        closed = true, pending = false, preview = null, previous = null, remaining = reading()
+                    )
                     break
                 }
                 if (!host) {
-                    if (event.local) send("TRY ${event.text}") else applyFrame(event.text, false)
+                    if (event.local) {
+                        previewGuestMove(game, event.text)
+                        send("TRY ${event.text}")
+                    } else applyFrame(event.text, false)
                     continue
                 }
                 verify(event.local || event.text.startsWith("TRY "))
@@ -370,6 +409,7 @@ internal class PeerGame(
                         verify(command.length in 4..5 &&
                             game.submit(MoveRequest(actor, before.ply, command)) == null)
                         previous = before
+                        if (event.local) preview(before, game.state)
                         timer?.moved(actor, received)
                     }
                 }
@@ -384,7 +424,10 @@ internal class PeerGame(
         } catch (e: IOException) {
             currentCoroutineContext().ensureActive()
             val last = current.value ?: throw e
-            current.value = last.copy(remaining = reading(), disconnected = true, pending = false, previous = null, offer = null, request = null)
+            current.value = last.copy(
+                remaining = reading(), disconnected = true, pending = false,
+                preview = null, previous = null, offer = null, request = null
+            )
         } finally {
             coroutineContext.cancelChildren()
             remoteVoice.value = false

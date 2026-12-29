@@ -4,33 +4,22 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.heightIn
-import com.evglukhov.twobrotherschess.ui.kit.ChessUi
-import com.evglukhov.twobrotherschess.ui.kit.chessSelection
-import com.evglukhov.twobrotherschess.ui.theme.ChessOutline
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
@@ -38,13 +27,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.evglukhov.twobrotherschess.R
 import com.evglukhov.twobrotherschess.ui.kit.ChessPrimaryButton
-import com.evglukhov.twobrotherschess.ui.theme.ChessMutedText
 import com.evglukhov.twobrotherschess.ui.theme.ChessOnBackground
-import com.evglukhov.twobrotherschess.ui.theme.ChessOnPrimary
 import com.evglukhov.twobrotherschess.ui.theme.ChessPrimary
 import com.google.android.filament.Renderer
 import com.google.android.filament.View
@@ -102,60 +88,6 @@ internal fun rememberBoardModel(): BoardModel {
         BoardModel(modelLoader, state, materials?.getOrNull()) { retry++ }
     }
 }
-
-@Composable
-internal fun BoardModeSelector(
-    isThreeDimensional: Boolean,
-    onModeSelected: (Boolean) -> Unit
-) {
-    Row(
-        modifier = Modifier
-            .clip(ChessUi.shape)
-            .background(ChessUi.brown)
-            .border(1.dp, ChessOutline, ChessUi.shape)
-            .padding(4.dp)
-            .selectableGroup(),
-        horizontalArrangement = Arrangement.spacedBy(4.dp)
-    ) {
-        BoardModeOption(
-            label = "2D",
-            selected = !isThreeDimensional,
-            onClick = { onModeSelected(false) }
-        )
-        BoardModeOption(
-            label = "3D",
-            selected = isThreeDimensional,
-            onClick = { onModeSelected(true) }
-        )
-    }
-}
-
-@Composable
-private fun BoardModeOption(
-    label: String,
-    selected: Boolean,
-    onClick: () -> Unit
-) {
-    Box(
-        modifier = Modifier
-            .heightIn(min = 48.dp)
-            .chessSelection(selected)
-            .selectable(
-                selected = selected,
-                role = Role.RadioButton,
-                onClick = onClick
-            )
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(
-            text = label,
-            color = if (selected) ChessOnPrimary else ChessMutedText,
-            style = MaterialTheme.typography.labelLarge
-        )
-    }
-}
-
 
 @Composable
 internal fun ChessBoard3D(boardModel: BoardModel, game: GameScene) {

@@ -15,10 +15,6 @@
     <string name="pass_blitz">Блиц · 5 мин</string>
     <string name="pass_rapid">Рапид · 10 мин</string>
     <string name="pass_unlimited">Без ограничения</string>
-    <string name="pass_options">Настройки партии</string>
-    <string name="pass_rotate">Автоповорот доски</string>
-    <string name="pass_options_prompt">Настройки для этой партии.</string>
-    <string name="pass_rotate_off">Автоповорот выключен</string>
     <string name="pass_start">Начать партию</string>
     <string name="pass_device">Передайте телефон</string>
     <string name="pass_white">Ход белых</string>

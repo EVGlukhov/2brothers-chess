@@ -42,14 +42,6 @@ internal object ChessUi {
     val brownPressed = ChessSurfaceVariant
 }
 
-internal fun Modifier.chessSelection(selected: Boolean): Modifier =
-    clip(ChessUi.selectionShape)
-        .then(
-            if (selected)
-                Modifier.background(ChessUi.gold)
-            else Modifier
-        )
-
 @Composable
 internal fun ChessActionRow(
     onClick: (() -> Unit)?,

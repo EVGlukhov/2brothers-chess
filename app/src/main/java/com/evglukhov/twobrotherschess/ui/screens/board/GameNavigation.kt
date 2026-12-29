@@ -13,6 +13,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.*
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.dp
@@ -31,7 +32,7 @@ private val panelShape = RoundedCornerShape(18.dp)
 private val panelFill = Brush.verticalGradient(listOf(Color(0xFF361705), Color(0xFF140802)))
 
 @Composable
-internal fun TabIcon(tab: GameTab, tint: Color) {
+internal fun TabIcon(tab: GameTab, tint: Color, muted: Boolean = false) {
     Canvas(Modifier.size(22.dp)) {
         val u = size.width / 24
         val stroke = Stroke(2*u, cap = StrokeCap.Round, join = StrokeJoin.Round)
@@ -39,10 +40,23 @@ internal fun TabIcon(tab: GameTab, tint: Color) {
             drawLine(tint, Offset(x*u, y*u), Offset(a*u, b*u), 2*u, StrokeCap.Round)
         when (tab) {
             GameTab.Voice -> {
-                drawRoundRect(tint, Offset(8*u, 2*u), Size(8*u, 13*u), CornerRadius(4*u), style = stroke)
-                drawArc(tint, 0f, 180f, false, Offset(5*u, 5*u), Size(14*u, 14*u), style = stroke)
-                line(12,19,12,22)
-                line(9,22,15,22)
+                fun microphone() {
+                    drawRoundRect(tint, Offset(8*u, 2*u), Size(8*u, 13*u), CornerRadius(4*u), style = stroke)
+                    drawArc(tint, 0f, 180f, false, Offset(5*u, 5*u), Size(14*u, 14*u), style = stroke)
+                    line(12,19,12,22)
+                    line(9,22,15,22)
+                }
+                if (muted) {
+                    val gap = Path().apply {
+                        moveTo(0f, 4*u)
+                        lineTo(4*u, 0f)
+                        lineTo(size.width, size.height - 4*u)
+                        lineTo(size.width - 4*u, size.height)
+                        close()
+                    }
+                    clipPath(gap, ClipOp.Difference) { microphone() }
+                    line(3, 3, 21, 21)
+                } else microphone()
             }
             GameTab.Undo -> {
                 line(3, 7, 8, 2)
@@ -65,20 +79,30 @@ internal fun TabIcon(tab: GameTab, tint: Color) {
 }
 
 @Composable
-internal fun GameBar(active: GameTab?, locked: Boolean, undoEnabled: Boolean, showVoice: Boolean, select: (GameTab) -> Unit) {
+internal fun GameBar(
+    active: GameTab?,
+    locked: Boolean,
+    undoEnabled: Boolean,
+    showVoice: Boolean,
+    notifyVoice: Boolean = false,
+    select: (GameTab) -> Unit,
+) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp).clip(panelShape).background(panelFill)
         .border(1.dp, ChessOutline, panelShape).padding(5.dp)) {
         GameTab.entries.forEach { tab ->
             if (tab == GameTab.Voice && !showVoice) return@forEach
             val enabled = !locked && (tab != GameTab.Undo || undoEnabled)
             val chosen = tab == active
+            val invited = tab == GameTab.Voice && notifyVoice && !chosen
             val tint = when {
+                invited -> ChessPrimary
                 !enabled -> ChessMutedText.copy(alpha = .45f)
                 chosen -> ChessOnPrimary
                 else -> ChessOnBackground
             }
             Column(Modifier.weight(1f).clip(RoundedCornerShape(12.dp))
                 .background(if (chosen) ChessPrimary else Color.Transparent)
+                .voicePulse(invited)
                 .semantics { selected = chosen }.clickable(enabled, role = Role.Button) { select(tab) }
                 .heightIn(min = 54.dp).padding(vertical = 4.dp),
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {

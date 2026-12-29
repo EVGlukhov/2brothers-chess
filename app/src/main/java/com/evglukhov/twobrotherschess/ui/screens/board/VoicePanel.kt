@@ -1,7 +1,6 @@
 package com.evglukhov.twobrotherschess.ui.screens.board
 
 import androidx.core.net.toUri
-import android.widget.Toast
 import com.evglukhov.twobrotherschess.ui.kit.LocalAudio
 import com.evglukhov.twobrotherschess.ui.kit.Cue
 import android.Manifest
@@ -86,7 +85,6 @@ internal fun rememberVoice(match: PeerGame, available: Boolean): VoiceChat? {
             match.peerVoice.collect { enabled ->
                 if (enabled && !announced) {
                     audio.play(Cue.VoiceJoin)
-                    Toast.makeText(context, R.string.voice_peer_joined, Toast.LENGTH_SHORT).show()
                 } else if (!enabled && announced) {
                     audio.play(Cue.VoiceLeave)
                 }
@@ -141,12 +139,18 @@ private fun Person(prefs: AppPreferences, title: String, level: Float, muted: Bo
         PlayerAvatar(prefs, 40.dp)
         Text(title, color = ChessOnBackground, maxLines = 1, overflow = TextOverflow.Ellipsis,
             style = MaterialTheme.typography.labelMedium)
-        if (muted) TabIcon(GameTab.Voice, Color(0xFFFF765C)) else Meter(level, 7)
+        if (muted) TabIcon(GameTab.Voice, Color(0xFFFF765C), muted = true) else Meter(level, 7)
     }
 }
 
 @Composable
-internal fun VoicePanel(chat: VoiceChat, me: AppPreferences, opponent: String, avatar: Int) {
+internal fun VoicePanel(
+    chat: VoiceChat,
+    me: AppPreferences,
+    opponent: String,
+    avatar: Int,
+    invitation: VoiceInvitation? = null,
+) {
     val context = LocalContext.current
     val activity = LocalActivity.current
     val s by chat.state.collectAsState()
@@ -184,7 +188,7 @@ internal fun VoicePanel(chat: VoiceChat, me: AppPreferences, opponent: String, a
                 s.status == VoiceStatus.Failed -> R.string.voice_failed
                 else -> R.string.voice_hint
             }), textAlign = TextAlign.Center, color = ChessOnBackground)
-            ChessPrimaryButton({
+            val join: () -> Unit = {
                 when {
                     context.checkSelfPermission(mic) == PackageManager.PERMISSION_GRANTED -> chat.enabled.value = true
                     permanent -> context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
@@ -192,7 +196,14 @@ internal fun VoicePanel(chat: VoiceChat, me: AppPreferences, opponent: String, a
                     !rationale && activity?.shouldShowRequestPermissionRationale(mic) == true -> rationale = true
                     else -> request.launch(mic)
                 }
-            }, Modifier.fillMaxWidth()) {
+            }
+            LaunchedEffect(invitation) {
+                if (invitation?.joinRequested == true) {
+                    invitation.joinRequested = false
+                    if (chat.peerEnabled.value) join()
+                }
+            }
+            ChessPrimaryButton(join, Modifier.fillMaxWidth()) {
                 Text(stringResource(when {
                     permanent && context.checkSelfPermission(mic) != PackageManager.PERMISSION_GRANTED -> R.string.voice_open
                     rationale || s.status == VoiceStatus.Failed -> R.string.voice_retry
@@ -222,7 +233,7 @@ internal fun VoicePanel(chat: VoiceChat, me: AppPreferences, opponent: String, a
                     .then(if (icon.isEmpty() && push) Modifier.holdToTalk(chat) else Modifier.clickable(onClick = action))
                     .heightIn(min = 66.dp).padding(vertical = 6.dp),
                     horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                    if (icon.isEmpty()) TabIcon(GameTab.Voice, tint)
+                    if (icon.isEmpty()) TabIcon(GameTab.Voice, tint, muted = s.muted)
                     else Text(icon, color = tint, style = MaterialTheme.typography.titleLarge)
                     Text(stringResource(label), style = MaterialTheme.typography.labelSmall,
                         textAlign = TextAlign.Center, color = tint)
@@ -293,7 +304,7 @@ private fun VoiceButton(chat: VoiceChat, open: () -> Unit) {
                 }
             )
         }, contentAlignment = Alignment.Center) {
-        TabIcon(GameTab.Voice, color)
+        TabIcon(GameTab.Voice, color, muted = live && s.muted)
     }
 }
 

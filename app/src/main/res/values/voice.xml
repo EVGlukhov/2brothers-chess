@@ -1,5 +1,8 @@
 <resources>
     <string name="voice_peer_joined">Your opponent turned on voice chat</string>
+    <string name="voice_invite_message">%1$s invited you to voice chat</string>
+    <string name="voice_invite_later">Later</string>
+    <string name="voice_invite_join">Join</string>
     <string name="voice_tab">Voice</string>
     <string name="voice_title">Voice chat</string>
     <string name="voice_join">Join voice chat</string>

@@ -1,5 +1,8 @@
 <resources>
     <string name="voice_peer_joined">Соперник включил голосовой чат</string>
+    <string name="voice_invite_message">%1$s приглашает в голосовой чат</string>
+    <string name="voice_invite_later">Позже</string>
+    <string name="voice_invite_join">Подключиться</string>
     <string name="voice_tab">Голос</string>
     <string name="voice_title">Голосовой чат</string>
     <string name="voice_join">Включить чат</string>

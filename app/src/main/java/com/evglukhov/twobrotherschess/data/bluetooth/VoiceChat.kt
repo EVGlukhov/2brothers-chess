@@ -37,6 +37,7 @@ internal class VoiceChat(context: Context, private val match: PeerGame) {
     private val data = MutableStateFlow(VoiceState())
     val state = data.asStateFlow()
     val enabled = MutableStateFlow(false)
+    val peerEnabled = match.peerVoice
 
     private val storage = app.getSharedPreferences("voice_route", Context.MODE_PRIVATE)
     @Volatile private var options = VoiceOptions()

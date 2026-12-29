@@ -14,6 +14,7 @@ import com.evglukhov.twobrotherschess.R
 import com.evglukhov.twobrotherschess.game.*
 import com.evglukhov.twobrotherschess.ui.screens.board.BoardModel
 import com.evglukhov.twobrotherschess.ui.screens.board.GameBoardScreen
+import com.evglukhov.twobrotherschess.ui.screens.board.rememberGameExit
 import com.evglukhov.twobrotherschess.ui.screens.settings.LocalPlayerSettings
 import com.evglukhov.twobrotherschess.ui.screens.settings.Preference
 import kotlinx.coroutines.awaitCancellation
@@ -24,7 +25,6 @@ private fun nowMs() = System.nanoTime() / 1_000_000L
 internal class PassGameViewModel(private val saved: SavedStateHandle) : ViewModel() {
     private var store: PassSave? = null
     private var exiting = false
-    val rotate get() = saved.get<String>("rotate").toBoolean()
     private val minutes get() = saved.get<String>("minutes")?.toIntOrNull()?.takeIf { it > 0 }
     private var clock = minutes?.let { ChessClock(it, saved = saved["clock"]) }
     private var session: GameSession? = null
@@ -84,7 +84,7 @@ internal class PassGameViewModel(private val saved: SavedStateHandle) : ViewMode
         val current = state ?: return
         if (exiting) return
         if (current.isFinished) storage.clear()
-        else storage.write(config, rotate, swapped, current.moves.map { it.uci }, clock?.save(now))
+        else storage.write(config, swapped, current.moves.map { it.uci }, clock?.save(now))
     }
 
     fun leave(keep: Boolean) {
@@ -205,15 +205,16 @@ internal fun PassGameRoute(
             }
         }
     }
+    val exit = rememberGameExit(model)
     GameBoardScreen(
+        exiting = exit.exiting,
         state = state,
         config = model.config,
         profile = prefs,
         clock = { model.reading },
         paused = model.paused,
         onPause = model::togglePause,
-        rotate = model.rotate,
-        startIn3D = prefs[Preference.Dimensions] == 1,
+        rotate = prefs[Preference.AutoRotate] == 1,
         boardAngle = prefs[Preference.BoardAngle],
         blackAtBottom = prefs[Preference.Orientation] == 1,
         showMoves = prefs[Preference.Legal] == 1,
@@ -225,8 +226,8 @@ internal fun PassGameRoute(
         onMove = { model.move(it, animate = true) },
         onUndo = model::undo,
         boardModel = boardModel,
-        onBack = { model.leave(false); onBackClick() },
-        saveExit = if (autosave) ({ model.leave(true); onSaved() }) else null,
+        onBack = { exit.request { model.leave(false); onBackClick() } },
+        saveExit = if (autosave) ({ exit.request { model.leave(true); onSaved() } }) else null,
         onNewGame = { model.restart(false) },
         onRematch = { model.restart(true) },
         swapped = model.swapped,

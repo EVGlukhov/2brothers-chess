@@ -189,7 +189,7 @@ private fun AppNavigator(
         val guestState by viewModel<FindGameViewModel>(viewModelStoreOwner = entry).uiState.collectAsState()
         guestState.connection is ConnectionState.Accepted
     } == true
-    val inGame = route == "passDevice" || route == "passBoard/{minutes}/{rotate}" || joiningGame || uiState.status is BluetoothLobbyStatus.InvitationAccepted ||
+    val inGame = route == "passDevice" || route == "passBoard/{minutes}" || joiningGame || uiState.status is BluetoothLobbyStatus.InvitationAccepted ||
         (uiState.status as? BluetoothLobbyStatus.IncomingInvitation)?.sendingAcceptance == true
     LaunchedEffect(invitation) {
         if (invitation != null) {
@@ -280,7 +280,7 @@ private fun AppNavigator(
             ) {
                 composable("home") {
                     HomeScreen(modifier = screenModifier) {
-                        navController.navigate("passBoard/resume/false") { launchSingleTop = true }
+                        navController.navigate("passBoard/resume") { launchSingleTop = true }
                     }
                 }
                 composable("play") {
@@ -299,8 +299,8 @@ private fun AppNavigator(
                     PassAndPlayScreen(
                         modifier = screenModifier,
                         onBack = { navController.popBackStack() },
-                        onStart = { minutes, rotate ->
-                            navController.navigate("passBoard/$minutes/$rotate") { launchSingleTop = true }
+                        onStart = { minutes ->
+                            navController.navigate("passBoard/$minutes") { launchSingleTop = true }
                         }
                     )
                 }
@@ -314,7 +314,7 @@ private fun AppNavigator(
                         }
                     )
                 }
-                composable("passBoard/{minutes}/{rotate}") {
+                composable("passBoard/{minutes}") {
                     PassGameRoute(
                         onSaved = {
                             navController.navigate("home") {
