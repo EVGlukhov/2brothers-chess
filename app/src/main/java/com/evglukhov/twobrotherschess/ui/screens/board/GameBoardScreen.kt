@@ -65,6 +65,9 @@ internal fun GameBoardScreen(
     exiting: Boolean = false,
     requestPause: () -> Unit = {},
     increment: Int = 0,
+    pauseEnabled: Boolean = true,
+    newGameEnabled: Boolean = true,
+    undoEnabled: Boolean = true,
     voice: com.evglukhov.twobrotherschess.data.voice.VoiceChat? = null,
     peerDecision: (Decision) -> Unit = {},
 ) {
@@ -262,7 +265,7 @@ internal fun GameBoardScreen(
                                         }
                                     }
                                     if (!state.isFinished) {
-                                        MenuItem(R.string.game_pause, "Ⅱ") {
+                                        if (pauseEnabled) MenuItem(R.string.game_pause, "Ⅱ") {
                                             tab = null
                                             initial = null
                                             if (multiplayer) requestPause() else onPause()
@@ -271,7 +274,7 @@ internal fun GameBoardScreen(
                                             request(Decision.AGREED_DRAW)
                                         }
                                         MenuItem(R.string.game_resign, "⚑") { request(Decision.RESIGNATION) }
-                                        MenuItem(R.string.bar_restart, "↻") {
+                                        if (newGameEnabled) MenuItem(R.string.bar_restart, "↻") {
                                             tab = null
                                             if (multiplayer) onNewGame() else restart = true
                                         }
@@ -294,7 +297,7 @@ internal fun GameBoardScreen(
             CompactVoice(voice) { tab = GameTab.Voice }
         }
         GameBar(
-            tab, locked || awaitingPeer, state.ply > 0 && !state.isFinished, voice != null,
+            tab, locked || awaitingPeer, undoEnabled && state.ply > 0 && !state.isFinished, voice != null,
             notifyVoice = invitation?.unread == true,
         ) {
             if (it == GameTab.Undo) {

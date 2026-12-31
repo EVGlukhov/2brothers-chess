@@ -42,7 +42,7 @@ internal fun BluetoothLobbyRoute(
         ActivityResultContracts.RequestMultiplePermissions()
     ) { permissions ->
         if (
-            Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+            Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
             permissions[Manifest.permission.BLUETOOTH_ADVERTISE] == true &&
             permissions[Manifest.permission.BLUETOOTH_CONNECT] == true
         ) {
@@ -51,10 +51,6 @@ internal fun BluetoothLobbyRoute(
             viewModel.onVisibilityPermissionDenied()
         }
     }
-
-    val wifiPermission = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestMultiplePermissions()
-    ) { viewModel.publishWifi() }
 
     val accepting = (uiState.status as? BluetoothLobbyStatus.IncomingInvitation)?.sendingAcceptance == true
     BackHandler(enabled = accepting, onBack = viewModel::cancelHosting)
@@ -66,21 +62,14 @@ internal fun BluetoothLobbyRoute(
             else onBackClick()
         },
         onFindGameClick = onFindGameClick,
-        onPublishWifi = { wifiPermission.launch(com.evglukhov.twobrotherschess.data.wifi.wifiPermissions) },
         boardModel = boardModel,
         onTimeSelected = viewModel::chooseTime,
         onCreateGameClick = {
             viewModel.onVisibilityRequestStarted(it)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                bluetoothPermissionLauncher.launch(
-                    arrayOf(
-                        Manifest.permission.BLUETOOTH_ADVERTISE,
-                        Manifest.permission.BLUETOOTH_CONNECT
-                    )
-                )
-            } else {
-                requestDiscoverability()
-            }
+            val bluetooth = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                arrayOf(Manifest.permission.BLUETOOTH_ADVERTISE, Manifest.permission.BLUETOOTH_CONNECT)
+            } else emptyArray()
+            bluetoothPermissionLauncher.launch(bluetooth + com.evglukhov.twobrotherschess.data.wifi.wifiPermissions)
         },
         onSendInvitationDecision = viewModel::sendInvitationDecision
     )

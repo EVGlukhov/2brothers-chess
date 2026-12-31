@@ -1,7 +1,4 @@
 <resources>
-    <string name="wifi_search">Найти по Wi-Fi Direct</string>
-    <string name="wifi_hint">Поиск рядом без роутера. Для подключения нужен Bluetooth.</string>
-    <string name="wifi_publish">Включить обнаружение по Wi-Fi Direct</string>
     <string name="wifi_published">Партия также видна по Wi-Fi Direct</string>
     <string name="wifi_permission">Разрешите доступ к устройствам поблизости. На Android 12 и ниже нужен доступ к точной геопозиции.</string>
     <string name="wifi_disabled">Включите Wi-Fi и повторите попытку.</string>
@@ -10,8 +7,6 @@
     <string name="wifi_failed">Wi-Fi Direct недоступен. Проверьте Wi-Fi и повторите попытку.</string>
     <string name="wifi_starting">Запуск Wi-Fi Direct…</string>
     <string name="wifi_searching">Ищем партии по Wi-Fi Direct…</string>
-    <string name="wifi_empty">Партии по Wi-Fi Direct не найдены.</string>
-    <string name="wifi_join">Выберите партию для поиска по Bluetooth.</string>
-    <string name="wifi_room">Wi-Fi · %1$s · %2$s → Bluetooth</string>
+    <string name="wifi_room">#%1$s · %2$s</string>
     <string name="wifi_missing">Партия не найдена по Bluetooth. Проверьте оба телефона и повторите поиск.</string>
 </resources>

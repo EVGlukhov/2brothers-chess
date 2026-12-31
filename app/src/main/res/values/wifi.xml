@@ -1,7 +1,4 @@
 <resources>
-    <string name="wifi_search">Search via Wi-Fi Direct</string>
-    <string name="wifi_hint">Find nearby games without a router. Bluetooth is needed to join.</string>
-    <string name="wifi_publish">Enable Wi-Fi Direct discovery</string>
     <string name="wifi_published">Also visible via Wi-Fi Direct</string>
     <string name="wifi_permission">Allow nearby device access for Wi-Fi Direct. Android 12 and earlier require precise location permission.</string>
     <string name="wifi_disabled">Turn on Wi-Fi and try again.</string>
@@ -10,8 +7,6 @@
     <string name="wifi_failed">Wi-Fi Direct unavailable. Check Wi-Fi and try again.</string>
     <string name="wifi_starting">Starting Wi-Fi Direct…</string>
     <string name="wifi_searching">Looking for games via Wi-Fi Direct…</string>
-    <string name="wifi_empty">No Wi-Fi Direct games found.</string>
-    <string name="wifi_join">Choose a game to find it via Bluetooth.</string>
-    <string name="wifi_room">Wi-Fi · %1$s · %2$s → Bluetooth</string>
+    <string name="wifi_room">#%1$s · %2$s</string>
     <string name="wifi_missing">This game was not found via Bluetooth. Check both phones and try again.</string>
 </resources>

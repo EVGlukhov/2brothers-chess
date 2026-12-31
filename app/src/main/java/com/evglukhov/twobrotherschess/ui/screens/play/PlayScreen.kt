@@ -21,6 +21,7 @@ import com.evglukhov.twobrotherschess.ui.theme.TwoBrothersChessTheme
 @Composable
 fun PlayScreen(
     onLocalMultiplayerClick: () -> Unit,
+    onOnlineMultiplayerClick: () -> Unit,
     onPassAndPlayClick: () -> Unit,
     onMenuClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -31,6 +32,15 @@ fun PlayScreen(
             subtitle = stringResource(R.string.local_multiplayer_subtitle),
             onClick = onLocalMultiplayerClick,
             leadingIcon = { ChessBluetoothIcon(modifier = Modifier.size(40.dp)) },
+        )
+        ChessMenuActionButton(
+            title = stringResource(R.string.online_multiplayer),
+            subtitle = stringResource(R.string.online_multiplayer_subtitle),
+            onClick = onOnlineMultiplayerClick,
+            leadingIcon = {
+                LobbySymbol(LobbyIcon.Online, MaterialTheme.colorScheme.primary, Modifier.size(40.dp))
+            },
+            primary = false,
         )
         ChessMenuActionButton(
             title = stringResource(R.string.pass_and_play),
@@ -49,7 +59,12 @@ fun PlayScreen(
 private fun PlayScreenPreview() {
     TwoBrothersChessTheme {
         Surface(modifier = Modifier.fillMaxSize(), color = ChessBackground) {
-            PlayScreen(onLocalMultiplayerClick = {}, onPassAndPlayClick = {}, onMenuClick = {})
+            PlayScreen(
+                onLocalMultiplayerClick = {},
+                onOnlineMultiplayerClick = {},
+                onPassAndPlayClick = {},
+                onMenuClick = {},
+            )
         }
     }
 }

@@ -24,6 +24,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -60,6 +61,10 @@ import com.evglukhov.twobrotherschess.ui.screens.findgame.ConnectionState
 import com.evglukhov.twobrotherschess.ui.screens.findgame.FindGameRoute
 import com.evglukhov.twobrotherschess.ui.screens.findgame.FindGameViewModel
 import com.evglukhov.twobrotherschess.ui.screens.home.HomeScreen
+import com.evglukhov.twobrotherschess.ui.screens.online.OnlineGameRoute
+import com.evglukhov.twobrotherschess.ui.screens.online.OnlineGameViewModel
+import com.evglukhov.twobrotherschess.ui.screens.online.OnlineLobbyRoute
+import com.evglukhov.twobrotherschess.ui.screens.online.OnlineLobbyViewModel
 import com.evglukhov.twobrotherschess.ui.screens.play.PlayScreen
 import com.evglukhov.twobrotherschess.ui.screens.play.PassAndPlayScreen
 import com.evglukhov.twobrotherschess.ui.screens.play.PassDeviceScreen
@@ -100,6 +105,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        com.evglukhov.twobrotherschess.data.online.OnlineRuntime.initialize(application)
         if (savedInstanceState == null) readInvitation(intent)
         enableEdgeToEdge()
         setContent {
@@ -144,7 +150,13 @@ class MainActivity : ComponentActivity() {
                         )
                         ProvidePlayerSettings {
                             ProvideGameAudio {
-                                AppNavigator(bluetoothLobbyViewModel, boardModel, invitation) { invitation = null }
+                                AppNavigator(
+                                    bluetoothLobbyViewModel,
+                                    viewModel<OnlineLobbyViewModel>(viewModelStoreOwner = this@MainActivity),
+                                    viewModel<OnlineGameViewModel>(viewModelStoreOwner = this@MainActivity),
+                                    boardModel,
+                                    invitation,
+                                ) { invitation = null }
                             }
                         }
                     }
@@ -171,6 +183,8 @@ private fun ChessSecondaryButtonPreview() {
 @Composable
 private fun AppNavigator(
     bluetoothLobbyViewModel: BluetoothLobbyViewModel,
+    onlineLobbyViewModel: OnlineLobbyViewModel,
+    onlineGameViewModel: OnlineGameViewModel,
     boardModel: BoardModel?,
     invitation: String?,
     onConsumed: () -> Unit,
@@ -189,7 +203,7 @@ private fun AppNavigator(
         val guestState by viewModel<FindGameViewModel>(viewModelStoreOwner = entry).uiState.collectAsState()
         guestState.connection is ConnectionState.Accepted
     } == true
-    val inGame = route == "passDevice" || route == "passBoard/{minutes}" || joiningGame || uiState.status is BluetoothLobbyStatus.InvitationAccepted ||
+    val inGame = route == "passDevice" || route == "passBoard/{minutes}" || route == "onlineGame" || joiningGame || uiState.status is BluetoothLobbyStatus.InvitationAccepted ||
         (uiState.status as? BluetoothLobbyStatus.IncomingInvitation)?.sendingAcceptance == true
     LaunchedEffect(invitation) {
         if (invitation != null) {
@@ -202,7 +216,7 @@ private fun AppNavigator(
             onConsumed()
         }
     }
-    val showMainBottomBar = !inGame && route in setOf("home", "play", "lobby", "find", "settings")
+    val showMainBottomBar = !inGame && route in setOf("home", "play", "lobby", "online", "find", "settings")
     val selectedTab = when (route) {
         "home" -> MainTab.Home
         "settings" -> MainTab.Settings
@@ -292,6 +306,11 @@ private fun AppNavigator(
                                 launchSingleTop = true
                             }
                         },
+                        onOnlineMultiplayerClick = {
+                            navController.navigate("online") {
+                                launchSingleTop = true
+                            }
+                        },
                         onMenuClick = { drawerOpen = true }
                     )
                 }
@@ -369,6 +388,26 @@ private fun AppNavigator(
                         contentPadding = innerPadding,
                         onBackClick = { navController.popBackStack() },
                         boardModel = boardModel
+                    )
+                }
+                composable("online") {
+                    OnlineLobbyRoute(
+                        viewModel = onlineLobbyViewModel,
+                        nearby = viewModel(),
+                        game = onlineGameViewModel,
+                        onBackClick = { navController.popBackStack() },
+                        onGameStarted = {
+                            navController.navigate("onlineGame") { launchSingleTop = true }
+                        },
+                        modifier = screenModifier.consumeWindowInsets(innerPadding),
+                    )
+                }
+                composable("onlineGame") {
+                    OnlineGameRoute(
+                        viewModel = onlineGameViewModel,
+                        boardModel = boardModel,
+                        onExit = { navController.popBackStack() },
+                        modifier = screenModifier,
                     )
                 }
             }

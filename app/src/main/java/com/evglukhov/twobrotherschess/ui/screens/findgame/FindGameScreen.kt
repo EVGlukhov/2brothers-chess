@@ -95,7 +95,9 @@ internal fun FindGameScreen(
     }
     BackHandler(enabled = canReturnToList, onBack = returnToList)
 
-    val showSearch = selected == null && uiState.devices.isEmpty()
+    val rooms = rememberWifiRooms(selected == null && uiState.canConnect && uiState.scan == ScanState.Scanning)
+        .filterNot { id -> uiState.devices.any { it.gameId == id } }
+    val showSearch = selected == null && uiState.devices.isEmpty() && rooms.isEmpty()
     CompositionLocalProvider(LocalContentColor provides ChessOnBackground) {
         key(selected?.address, showSearch) {
             Column(
@@ -197,7 +199,7 @@ internal fun FindGameScreen(
                     if (target != null && uiState.scan == ScanState.Finished) {
                         Text(stringResource(R.string.wifi_missing), textAlign = TextAlign.Center)
                     }
-                    WifiSearch(uiState) { id ->
+                    WifiSearch(rooms, uiState.canSearchAgain) { id ->
                         target = id
                         onSearchAgain()
                     }

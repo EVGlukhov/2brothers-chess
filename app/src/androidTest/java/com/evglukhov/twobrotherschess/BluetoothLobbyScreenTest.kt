@@ -22,19 +22,17 @@ class BluetoothLobbyScreenTest {
     @get:Rule val compose = createComposeRule()
 
     @Test
-    fun wifiPublishingStatus() {
-        val message = mutableStateOf(R.string.wifi_permission)
+    fun hostingHidesWifiControls() {
         compose.setContent {
             TwoBrothersChessTheme {
                 BluetoothLobbyScreen(
-                    uiState = BluetoothLobbyUiState(status = BluetoothLobbyStatus.Hosting, wifiStatus = message.value),
+                    uiState = BluetoothLobbyUiState(status = BluetoothLobbyStatus.Hosting),
                     onBackClick = {}, onFindGameClick = {}, onCreateGameClick = {},
-                    onSendInvitationDecision = {}, onPublishWifi = { message.value = R.string.wifi_published },
+                    onSendInvitationDecision = {},
                 )
             }
         }
-        compose.onNodeWithText("Enable Wi-Fi Direct discovery").performScrollTo().performClick()
-        compose.onNodeWithText("Also visible via Wi-Fi Direct").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Wi-Fi Direct", substring = true).assertDoesNotExist()
     }
 
     @Test
@@ -81,7 +79,8 @@ class BluetoothLobbyScreenTest {
                 }
             }
         }
-        for (label in listOf("Create Game", "Find Game", "Game History")) {
+        compose.onNodeWithText("Game History").assertDoesNotExist()
+        for (label in listOf("Create Game", "Find Game")) {
             compose.onNodeWithText(label).assertIsDisplayed().assertHeightIsEqualTo(56.dp)
         }
     }

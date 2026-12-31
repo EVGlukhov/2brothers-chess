@@ -27,17 +27,8 @@ import kotlinx.coroutines.launch
 
 class BluetoothLobbyViewModel(application: Application) : AndroidViewModel(application) {
     private val wifi = com.evglukhov.twobrotherschess.data.wifi.WifiRooms(application)
-    private var advertisedRoom: java.util.UUID? = null
-
-    internal fun publishWifi() {
-        val room = advertisedRoom ?: return
-        wifi.start(room, { message ->
-            _uiState.update { if (it.status == BluetoothLobbyStatus.Hosting) it.copy(wifiStatus = message) else it }
-        })
-    }
 
     private fun stopAdvertising() {
-        advertisedRoom = null
         wifi.stop()
         gameBeacon.stop()
     }
@@ -229,8 +220,7 @@ class BluetoothLobbyViewModel(application: Application) : AndroidViewModel(appli
             )
         }
 
-        advertisedRoom = gameId
-        publishWifi()
+        wifi.start(gameId, status = {})
         hostingTimeoutJob = viewModelScope.launch {
             var remainingSeconds = durationSeconds
             while (remainingSeconds > 0) {

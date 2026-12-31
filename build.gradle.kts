@@ -7,12 +7,21 @@ plugins {
 }
 
 detekt {
-    source.setFrom("app/src", "core/chess/src", "core/game/src")
+    source.setFrom("app/src", "core/chess/src", "core/game/src", "core/protocol/src", "core/multiplayer/src")
     baseline = file("detekt-baseline.xml")
 }
 
 tasks.register("codeCheck") {
     group = "verification"
     description = "Runs Detekt, Android Lint and unit tests for the app and core modules."
-    dependsOn("detekt", ":app:lintDebug", ":app:testDebugUnitTest", ":core:chess:test", ":core:game:test")
+    dependsOn(
+        "detekt",
+        ":app:lintDebug",
+        ":app:testDebugUnitTest",
+        ":core:chess:test",
+        ":core:game:test",
+        ":core:protocol:test",
+        ":core:multiplayer:test",
+        ":server:test",
+    )
 }

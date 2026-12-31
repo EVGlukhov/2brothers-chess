@@ -33,6 +33,5 @@ internal data class BluetoothLobbyUiState(
     val error: BluetoothLobbyError? = null,
     val hostingSecondsRemaining: Int? = null,
     val hostSide: Side = Side.White,
-    val wifiStatus: Int? = null,
     val showDeclined: Boolean = false
 )

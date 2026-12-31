@@ -50,7 +50,8 @@ internal fun FindGameRoute(
         },
         boardModel = boardModel,
         onSearchAgain = {
-            permissionLauncher.launch(bluetoothPermissionsForSearch())
+            val wifi = com.evglukhov.twobrotherschess.data.wifi.wifiPermissions
+            permissionLauncher.launch((bluetoothPermissionsForSearch() + wifi).distinct().toTypedArray())
         },
         onDeviceClick = viewModel::connectToDevice,
         onLeaveSelection = viewModel::clearConnectionError,

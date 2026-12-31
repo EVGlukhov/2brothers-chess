@@ -28,8 +28,8 @@ internal enum class LobbyIcon {
     Next,
     Create,
     Find,
+    Online,
     Search,
-    History,
     Info,
     Person,
     Board,
@@ -83,6 +83,12 @@ internal fun LobbySymbol(icon: LobbyIcon, tint: Color, modifier: Modifier = Modi
             }
             LobbyIcon.Create,
             LobbyIcon.Find -> Unit
+            LobbyIcon.Online -> {
+                circle(12, 12, 10)
+                val globeRight = 22
+                line(2, 12, globeRight, 12)
+                drawOval(tint, p(8, 2), androidx.compose.ui.geometry.Size(8 * u, 20 * u), style = Stroke(2 * u))
+            }
             LobbyIcon.Search -> {
                 circle(10, 10, 7)
                 line(15, 15, 21, 21)
@@ -91,16 +97,6 @@ internal fun LobbySymbol(icon: LobbyIcon, tint: Color, modifier: Modifier = Modi
                 circle(12, 12, 10)
                 line(12, 11, 12, 17)
                 drawCircle(tint, 1.3f * u, p(12, 7))
-            }
-            LobbyIcon.History -> {
-                for (i in 0..2) {
-                    drawRoundRect(
-                        tint,
-                        p(2 + 7 * i, 13 - 5 * i),
-                        androidx.compose.ui.geometry.Size(5 * u, (8 + 5 * i) * u),
-                        androidx.compose.ui.geometry.CornerRadius(u),
-                    )
-                }
             }
             LobbyIcon.Check -> {
                 line(4, 12, 10, 18)

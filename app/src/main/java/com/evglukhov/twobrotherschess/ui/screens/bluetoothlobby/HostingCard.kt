@@ -29,7 +29,7 @@ import com.evglukhov.twobrotherschess.ui.kit.*
 import com.evglukhov.twobrotherschess.ui.theme.*
 
 @Composable
-internal fun HostingCard(side: Side) {
+internal fun HostingCard(side: Side, online: Boolean = false) {
     val shape = RoundedCornerShape(18.dp)
     val panel = RoundedCornerShape(14.dp)
     val surface = Brush.verticalGradient(listOf(Color(0xFF351907), Color(0xFF210E04)))
@@ -38,14 +38,15 @@ internal fun HostingCard(side: Side) {
             .background(surface, shape).border(1.dp, ChessAccent, shape).padding(14.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        ChessBluetoothIcon(
-            Modifier.size(44.dp).border(1.dp, ChessPrimary, RoundedCornerShape(11.dp)).padding(8.dp),
-            ChessPrimary,
-        )
+        val badge = Modifier.size(44.dp).border(1.dp, ChessPrimary, RoundedCornerShape(11.dp)).padding(8.dp)
+        if (online) LobbySymbol(LobbyIcon.Online, ChessPrimary, badge)
+        else ChessBluetoothIcon(badge, ChessPrimary)
         Spacer(Modifier.height(8.dp))
-        Text(stringResource(R.string.local_multiplayer), color = ChessOnBackground,
+        val title = if (online) R.string.online_multiplayer else R.string.local_multiplayer
+        Text(stringResource(title), color = ChessOnBackground,
             style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
-        Text(stringResource(R.string.hosting_description), color = ChessMutedText,
+        val subtitle = if (online) R.string.online_host_description else R.string.hosting_description
+        Text(stringResource(subtitle), color = ChessMutedText,
             style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
         Spacer(Modifier.height(12.dp))
         Row(

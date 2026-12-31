@@ -194,9 +194,26 @@ private fun Gallery.captureMain() {
     show { SplashScreen({}) }; snap("01-Splash")
     show { frame(MainTab.Home) { HomeScreen(it) } }; snap("01-Home")
     show { frame(MainTab.Home) { HomeScreen(it) {} } }; snap("01-Resume")
-    show { frame(MainTab.Play) { PlayScreen({}, {}, {}, it) } }; snap("01-Play")
     show {
-        frame(MainTab.Play) { PlayScreen({}, {}, {}, it); ChessSideDrawer({}) }
+        frame(MainTab.Play) {
+            PlayScreen(
+                onLocalMultiplayerClick = {},
+                onOnlineMultiplayerClick = {},
+                onPassAndPlayClick = {},
+                onMenuClick = {},
+            )
+        }
+    }; snap("01-Play")
+    show {
+        frame(MainTab.Play) {
+            PlayScreen(
+                onLocalMultiplayerClick = {},
+                onOnlineMultiplayerClick = {},
+                onPassAndPlayClick = {},
+                onMenuClick = {},
+            )
+            ChessSideDrawer({})
+        }
     }
     snap("01-Drawer")
 }
@@ -252,7 +269,6 @@ private fun Gallery.captureLobby() {
     }
     lobby(); snap("05-Lobby")
     if (tap(R.string.create_game)) snap("05-Create")
-    lobby(); if (tap(R.string.game_history)) snap("05-History")
     lobby(BluetoothLobbyUiState(status = BluetoothLobbyStatus.Hosting, hostingSecondsRemaining = 112))
     snap("05-Hosting")
     lobby(BluetoothLobbyUiState(status = BluetoothLobbyStatus.IncomingInvitation()))
